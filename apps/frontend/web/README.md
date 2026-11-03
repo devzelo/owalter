@@ -139,7 +139,7 @@ app/
                         blog / podcasts / videos / exercises / programs
   login/                Patient ⇄ Therapist tabs, remember me, demo login
   signup/               "Continue as?" role select → role-specific form
-  verify-email/         Enter the emailed code (live mode)
+  verify-email/         Enter the emailed code and the password (live mode)
   forgot-password/      Request + sent states
   patient/              Portal shell + 10 pages
   therapist/            Portal shell + 13 pages

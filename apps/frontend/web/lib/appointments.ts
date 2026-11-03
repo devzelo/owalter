@@ -92,7 +92,8 @@ export function toPortalAppointment(a: ApiAppointment, now = new Date()): Portal
     status,
     location: a.location,
     fee: a.priceCents / 100,
-    statusLabel: STATUS_LABELS[a.status],
+    // Its time has passed, but only the therapist can say it was held.
+    statusLabel: a.status === "confirmed" && status === "completed" ? "awaiting close-out" : STATUS_LABELS[a.status],
     reference: a.reference,
     live: a,
   };

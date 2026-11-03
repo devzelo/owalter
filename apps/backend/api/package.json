@@ -11,6 +11,7 @@
     "check-types": "tsc --noEmit",
     "test": "vitest run",
     "admin:create": "tsx src/scripts/create-admin.ts",
+    "mfa:rotate": "tsx src/scripts/rotate-mfa-key.ts",
     "dev:totp": "tsx src/scripts/dev-totp.ts"
   },
   "dependencies": {

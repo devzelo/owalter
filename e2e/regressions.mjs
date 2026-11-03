@@ -268,6 +268,17 @@ await visitor.evaluate(() => [...document.querySelectorAll("button")].find((b) =
 await visitor.waitForSelector('[role="checkbox"]');
 check("sign-up terms box keeps its state after changing role", (await visitor.$eval('[role="checkbox"]', (el) => el.getAttribute("aria-checked"))) === "true");
 
+// A refused sign-in offers email confirmation (it can't say the account is unconfirmed).
+await visitor.goto(`${WEB}/login`, { waitUntil: "networkidle2" });
+await fill(visitor, 'input[name="email"]', "nobody.synthetic@example.com");
+await fill(visitor, 'input[name="password"]', "Wrong-Password-1");
+await visitor.click('button[type="submit"]');
+check("login: a refusal links to email confirmation", await waitText(visitor, "Signed up recently?"));
+check("login: and to the right page", await visitor.evaluate(() => Boolean(document.querySelector('[role="alert"] a[href="/verify-email"]'))));
+// Confirming asks for the password too.
+await visitor.goto(`${WEB}/verify-email`, { waitUntil: "networkidle2" });
+check("verify-email: asks for the password", (await visitor.$('input[name="password"]')) !== null);
+
 for (const path of ["/contact", "/for-patients", "/for-therapists"]) {
   await visitor.goto(`${WEB}${path}`, { waitUntil: "networkidle2" });
   await sleep(500);

@@ -12,7 +12,9 @@ import {
   type AdminLoginInput,
   type AdminSetUserStatusInput,
   type AdminUsersQuery,
+  type AppointmentsQuery,
   type AuthResponse,
+  type ConfirmAppointmentInput,
   type CreateAppointmentInput,
   type ForgotPasswordInput,
   type LoginInput,
@@ -127,11 +129,13 @@ export function createApiClient(baseUrl: string) {
     saveTherapistProfile: (input: TherapistProfileInput) =>
       request("/therapist/profile", therapistProfileResponseSchema, { method: "PUT", body: input }),
 
-    appointments: () => request("/appointments", appointmentsResponseSchema),
+    /** Upcoming plus recent history; pass `olderCursor` as `before` for the next page of history. */
+    appointments: (q: AppointmentsQuery = {}) => request(`/appointments${query(q)}`, appointmentsResponseSchema),
     createAppointment: (input: CreateAppointmentInput) =>
       request("/appointments", appointmentResponseSchema, { method: "POST", body: input }),
-    confirmAppointment: (id: string) =>
-      request(`/appointments/${id}/confirm`, appointmentResponseSchema, { method: "POST" }),
+    /** `startsAt` is the time the therapist was shown; it fails if the patient has moved it since. */
+    confirmAppointment: (id: string, input: ConfirmAppointmentInput) =>
+      request(`/appointments/${id}/confirm`, appointmentResponseSchema, { method: "POST", body: input }),
     declineAppointment: (id: string) =>
       request(`/appointments/${id}/decline`, appointmentResponseSchema, { method: "POST" }),
     cancelAppointment: (id: string) =>

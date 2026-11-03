@@ -17,8 +17,8 @@ const { Schema, model, models } = mongoose;
  */
 const appointmentSchema = new Schema(
   {
-    patientId: { type: Schema.Types.ObjectId, required: true, index: true },
-    therapistId: { type: Schema.Types.ObjectId, required: true, index: true },
+    patientId: { type: Schema.Types.ObjectId, required: true },
+    therapistId: { type: Schema.Types.ObjectId, required: true },
     /** Copied from the therapist's service when booked: the server sets the price, never the client. */
     serviceId: { type: String, required: true },
     serviceType: { type: String, enum: ["in_person", "video", "home_visit", "assessment"], required: true },
@@ -36,7 +36,8 @@ const appointmentSchema = new Schema(
       default: "requested",
     },
     reason: { type: String, default: "" },
-    cancelledBy: { type: String, enum: ["patient", "therapist", null], default: null },
+    /** `practice`: cancelled because an admin suspended or rejected one of the two accounts. */
+    cancelledBy: { type: String, enum: ["patient", "therapist", "practice", null], default: null },
   },
   { collection: "appointments", timestamps: true },
 );
@@ -45,6 +46,9 @@ appointmentSchema.index(
   { therapistId: 1, slotKeys: 1 },
   { unique: true, partialFilterExpression: { active: true } },
 );
+// Each side's list: upcoming in time order, history paged newest first.
+appointmentSchema.index({ patientId: 1, startsAt: 1, _id: 1 });
+appointmentSchema.index({ therapistId: 1, startsAt: 1, _id: 1 });
 
 export type AppointmentDoc = InferSchemaType<typeof appointmentSchema>;
 

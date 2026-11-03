@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
 import { zValidator } from "@hono/zod-validator";
+import type { Types } from "mongoose";
 import {
   resendVerificationInputSchema,
   signupInputSchema,
@@ -8,12 +9,12 @@ import {
   type AuthResponse,
   type OkResponse,
 } from "@owalter/contracts";
-import { TherapistProfile, User, hashPassword } from "@owalter/db";
+import { TherapistProfile, User, hashPassword, verifyAgainstDummy, verifyPassword } from "@owalter/db";
 import type { Env } from "../env.js";
 import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
-import { emailHandle } from "../lib/identifiers.js";
+import type { Hasher } from "../lib/identifiers.js";
 import type { Mailer } from "../lib/mailer.js";
 import { NOTICES, sendNotice } from "../lib/notices.js";
 import * as limiter from "../lib/rate-limit.js";
@@ -27,11 +28,15 @@ export const SIGNUP_RULES = {
   /** Sign-ups and resends per IP per hour, and per email address per hour. */
   requestsPerIp: 10,
   requestsPerAccount: 5,
-  /** Wrong codes per IP per 15 min, across accounts. */
+  /** Failed confirmations per IP per 15 min, across accounts. */
   failuresPerIp: 20,
 } as const;
 
-const INVALID_CODE = "That code is invalid or has expired. Request a new one.";
+/** Statuses an admin set. Signing up again or confirming never clears them. */
+const BLOCKED_STATUSES = ["rejected", "suspended"];
+
+/** One answer for a wrong code and a wrong password, so neither can be tested alone. */
+const INVALID_CONFIRMATION = "That code or password isn't right. Check both, or request a new code.";
 
 /**
  * Public sign-up, with email verification.
@@ -42,49 +47,49 @@ const INVALID_CODE = "That code is invalid or has expired. Request a new one.";
  * same either way.
  *
  * An unverified account has proven nothing, so a new sign-up simply replaces
- * it. Nobody can squat on an address by signing up first with their own
- * password.
+ * it: nobody can squat on an address by signing up first. Confirming takes the
+ * emailed code *and* the password, so whoever replaced it last can't inherit
+ * the account when the owner types in their code.
  */
-export function signupRoutes(env: Env, mailer: Mailer) {
+export function signupRoutes(env: Env, mailer: Mailer, hasher: Hasher) {
   const r = new Hono<AppEnv>();
 
-  /** Counts this request against the limits; refuses once they're used up. */
-  const throttle = async (ip: string, email: string) => {
-    const ipKey = `signup:ip:${ip}`;
-    const accountKey = `signup:acct:${emailHandle(email)}`;
-    const [ipCount, accountCount] = await Promise.all([limiter.count(ipKey), limiter.count(accountKey)]);
-    if (ipCount >= SIGNUP_RULES.requestsPerIp || accountCount >= SIGNUP_RULES.requestsPerAccount) {
-      return false;
-    }
-    await Promise.all([limiter.increment(ipKey, 60 * 60), limiter.increment(accountKey, 60 * 60)]);
-    return true;
-  };
+  /** Counts a sign-up or resend against the limits shared by both. */
+  const throttle = (ip: string, account: string) =>
+    limiter.reserve([
+      { key: `signup:ip:${ip}`, max: SIGNUP_RULES.requestsPerIp, windowSeconds: 60 * 60 },
+      { key: `signup:acct:${account}`, max: SIGNUP_RULES.requestsPerAccount, windowSeconds: 60 * 60 },
+    ]);
 
   r.post("/", zValidator("json", signupInputSchema, validationHook), async (c) => {
     const input = c.req.valid("json");
-    if (!(await throttle(c.get("ip"), input.email))) {
-      await audit(c, {
-        action: "auth.signup",
-        outcome: "denied",
-        meta: { reason: "rate_limited", account: emailHandle(input.email) },
-      });
+    const account = hasher.emailHandle(input.email);
+    if (input.role === "patient" && !env.patientDataEnabled) {
+      fail(
+        403,
+        "patient_data_disabled",
+        "Patient accounts aren't open yet. Please contact the practice to book an appointment.",
+      );
+    }
+    const { blocked, firstRefusal } = await throttle(c.get("ip"), account);
+    if (blocked) {
+      if (firstRefusal) {
+        await audit(c, { action: "auth.signup", outcome: "denied", meta: { reason: "rate_limited", account } });
+      }
       fail(429, "rate_limited", "Too many attempts. Please wait a while and try again.");
     }
 
     // Hash up front, so a taken address takes as long to answer as a new one.
     const password = await hashPassword(input.password);
-    const existing = await User.findOne({ email: input.email }).select("isVerified").lean();
 
-    if (existing?.isVerified) {
-      sendNotice(mailer, input.email, NOTICES.accountExists());
-      await audit(c, {
-        action: "auth.signup",
-        outcome: "failure",
-        meta: { reason: "email_taken", account: emailHandle(input.email) },
-      });
-    } else {
-      const user = await User.findOneAndUpdate(
-        { email: input.email },
+    // Only an unconfirmed account the admins haven't blocked can be replaced.
+    // The filter does the checking, so a confirmation landing at the same
+    // moment can't be overwritten: the update then misses, the insert hits
+    // the unique email index, and the address counts as taken.
+    let user: { _id: Types.ObjectId } | null = null;
+    try {
+      user = await User.findOneAndUpdate(
+        { email: input.email, isVerified: false, status: { $nin: BLOCKED_STATUSES } },
         {
           $set: {
             name: input.name,
@@ -98,12 +103,21 @@ export function signupRoutes(env: Env, mailer: Mailer) {
           },
         },
         { upsert: true, new: true },
-      ).lean();
-      if (!user) fail(500, "internal", "Something went wrong. Please try again.");
+      )
+        .select("_id")
+        .lean();
+    } catch (err) {
+      if ((err as { code?: number }).code !== 11000) throw err;
+    }
 
+    if (!user) {
+      sendNotice(mailer, input.email, NOTICES.accountExists());
+      await audit(c, { action: "auth.signup", outcome: "failure", meta: { reason: "email_taken", account } });
+    } else {
+      const userId = user._id;
       if (input.role === "therapist") {
         await TherapistProfile.updateOne(
-          { userId: user._id },
+          { userId },
           {
             $set: {
               discipline: input.discipline ?? "",
@@ -114,12 +128,12 @@ export function signupRoutes(env: Env, mailer: Mailer) {
           { upsert: true },
         );
       } else {
-        await TherapistProfile.deleteOne({ userId: user._id });
+        await TherapistProfile.deleteOne({ userId });
       }
 
-      const code = await issueCode(user._id, "email_verification", SIGNUP_RULES.codeMinutes);
+      const code = await issueCode(hasher, userId, "email_verification", SIGNUP_RULES.codeMinutes);
       sendNotice(mailer, input.email, NOTICES.verifyEmailCode(code, SIGNUP_RULES.codeMinutes));
-      await audit(c, { action: "auth.signup", outcome: "success", actorId: String(user._id) });
+      await audit(c, { action: "auth.signup", outcome: "success", actorId: String(userId) });
     }
 
     const body: OkResponse = { ok: true };
@@ -127,33 +141,45 @@ export function signupRoutes(env: Env, mailer: Mailer) {
   });
 
   r.post("/verify", zValidator("json", verifyEmailInputSchema, validationHook), async (c) => {
-    const { email, code } = c.req.valid("json");
+    const { email, code, password } = c.req.valid("json");
     const ip = c.get("ip");
-    const ipKey = `signup:try:ip:${ip}`;
+    const tries = [{ key: `signup:try:ip:${ip}`, max: SIGNUP_RULES.failuresPerIp, windowSeconds: 15 * 60 }];
 
-    if ((await limiter.count(ipKey)) >= SIGNUP_RULES.failuresPerIp) {
+    const { blocked, firstRefusal } = await limiter.reserve(tries);
+    if (blocked) {
+      if (firstRefusal) {
+        await audit(c, { action: "auth.verify_email", outcome: "denied", meta: { reason: "rate_limited" } });
+      }
       fail(429, "rate_limited", "Too many attempts. Please wait 15 minutes and try again.");
     }
 
-    const rejectCode = async (reason: string, actorId?: string) => {
-      await limiter.increment(ipKey, 15 * 60);
+    const reject = async (reason: string, actorId?: string) => {
       await audit(c, { action: "auth.verify_email", outcome: "failure", actorId, meta: { reason } });
-      fail(400, "invalid_code", INVALID_CODE);
+      fail(400, "invalid_code", INVALID_CONFIRMATION);
     };
 
-    const user = await User.findOne({ email }).select("name email userType isVerified").lean();
+    const user = await User.findOne({ email }).select("+password name email userType isVerified status").lean();
+    const passwordOk = user?.password ? await verifyPassword(password, user.password) : await verifyAgainstDummy(password);
     const role = user ? roleForUserType(user.userType) : null;
-    if (!user || !role || user.isVerified) return rejectCode("no_pending_account");
+    if (!user || !role || user.isVerified || BLOCKED_STATUSES.includes(user.status ?? "")) {
+      return reject("no_pending_account");
+    }
     const userId = String(user._id);
+    // A wrong password leaves the code alone: the owner may still need it.
+    if (!passwordOk) return reject("bad_password", userId);
 
-    const result = await consumeCode(user._id, "email_verification", code);
-    if (result !== "ok") return rejectCode(result, userId);
+    const result = await consumeCode(hasher, user._id, "email_verification", code);
+    if (result !== "ok") return reject(result, userId);
 
     const pendingApproval = role === "therapist";
-    await User.updateOne(
-      { _id: user._id },
+    const confirmed = await User.updateOne(
+      { _id: user._id, isVerified: false, status: { $nin: BLOCKED_STATUSES } },
       { $set: { isVerified: true, status: pendingApproval ? "pending" : "approved", isOnboarded: !pendingApproval } },
     );
+    // An admin blocked the account in the moment between the checks above and here.
+    if (confirmed.modifiedCount !== 1) return reject("no_pending_account", userId);
+    await limiter.release(tries);
+
     const token = await createSession({
       userId,
       role,
@@ -178,12 +204,23 @@ export function signupRoutes(env: Env, mailer: Mailer) {
 
   r.post("/resend", zValidator("json", resendVerificationInputSchema, validationHook), async (c) => {
     const { email } = c.req.valid("json");
-    if (!(await throttle(c.get("ip"), email))) {
-      fail(429, "rate_limited", "Too many requests. Please wait a while and try again.");
+    const account = hasher.emailHandle(email);
+    const { blocked, firstRefusal } = await throttle(c.get("ip"), account);
+    if (blocked) {
+      if (firstRefusal) {
+        await audit(c, { action: "auth.verify_resend", outcome: "denied", meta: { reason: "rate_limited", account } });
+      }
+      fail(
+        429,
+        "rate_limited",
+        "Too many requests. Any code we've already emailed still works until it expires; otherwise please wait an hour.",
+      );
     }
-    const user = await User.findOne({ email }).select("isVerified").lean();
-    if (user && !user.isVerified) {
-      const code = await issueCode(user._id, "email_verification", SIGNUP_RULES.codeMinutes);
+    const user = await User.findOne({ email, isVerified: false, status: { $nin: BLOCKED_STATUSES } })
+      .select("_id")
+      .lean();
+    if (user) {
+      const code = await issueCode(hasher, user._id, "email_verification", SIGNUP_RULES.codeMinutes);
       sendNotice(mailer, email, NOTICES.verifyEmailCode(code, SIGNUP_RULES.codeMinutes));
     }
     const body: OkResponse = { ok: true };

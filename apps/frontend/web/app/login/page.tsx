@@ -13,7 +13,6 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import { cn } from "@owalter/ui/lib/utils";
 import { api } from "@/lib/api";
-import { rememberPendingEmail } from "@/lib/pending-email";
 
 type Role = "patient" | "therapist";
 type Notice = { tone: "info" | "success"; text: string };
@@ -41,6 +40,8 @@ export default function LoginPage() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
+  /** After a refused sign-in, point to email confirmation. Shown for every refusal, so it reveals nothing. */
+  const [confirmHint, setConfirmHint] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const [busy, setBusy] = useState(false);
 
@@ -57,6 +58,7 @@ export default function LoginPage() {
   const signIn = async (e?: FormEvent) => {
     e?.preventDefault();
     setFormError(undefined);
+    setConfirmHint(false);
     const parsed = loginInputSchema.safeParse({ ...form, portal: role });
     if (!parsed.success) {
       const next: Record<string, string> = {};
@@ -79,12 +81,9 @@ export default function LoginPage() {
       router.replace(destinationFor(role, new URLSearchParams(window.location.search).get("next")));
     } catch (err) {
       setBusy(false);
-      if (err instanceof ApiError && err.code === "email_unverified") {
-        rememberPendingEmail(parsed.data.email);
-        await api.resendVerification({ email: parsed.data.email }).catch(() => undefined);
-        router.push("/verify-email");
-        return;
-      }
+      // An unconfirmed account gets the same refusal as a wrong password, so
+      // the way to confirm is offered after every one.
+      setConfirmHint(err instanceof ApiError && err.code === "invalid_credentials");
       setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     }
   };
@@ -241,12 +240,21 @@ export default function LoginPage() {
         </div>
 
         {formError && (
-          <p
+          <div
             role="alert"
             className="mt-5 rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-[0.8125rem] leading-relaxed font-medium text-rose-600"
           >
-            {formError}
-          </p>
+            <p>{formError}</p>
+            {confirmHint && (
+              <p className="mt-1.5 text-rose-700">
+                Signed up recently?{" "}
+                <Link href="/verify-email" className="font-bold underline underline-offset-2 hover:text-rose-800">
+                  Confirm your email
+                </Link>{" "}
+                before you sign in.
+              </p>
+            )}
+          </div>
         )}
 
         <Button type="submit" variant="coral" size="lg" fullWidth disabled={busy} className="mt-6">

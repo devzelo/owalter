@@ -157,17 +157,17 @@ export function therapistRoutes() {
       const profile = user ? await TherapistProfile.findOne({ userId: user._id }).lean() : null;
       if (!user || !profile) fail(404, "not_found", "Therapist not found.");
 
-      const service = profile.services.find((s) => s.id === serviceId);
-      if (!service) fail(404, "not_found", "That service isn't available.");
-
       // Only the requester's own appointment can be treated as free.
       const ownerField = viewer.role === "patient" ? "patientId" : "therapistId";
-      const excludeId =
-        excludeAppointment &&
-        mongoose.isValidObjectId(excludeAppointment) &&
-        (await Appointment.exists({ _id: excludeAppointment, [ownerField]: viewer.id }))
-          ? excludeAppointment
-          : undefined;
+      const own =
+        excludeAppointment && mongoose.isValidObjectId(excludeAppointment)
+          ? await Appointment.findOne({ _id: excludeAppointment, [ownerField]: viewer.id }).select("serviceId").lean()
+          : null;
+      const excludeId = own ? excludeAppointment : undefined;
+
+      // A retired service takes no new bookings; an existing booking for it can still move.
+      const service = profile.services.find((s) => s.id === serviceId && (s.active || own?.serviceId === serviceId));
+      if (!service) fail(404, "not_found", "That service isn't available.");
 
       const start = from ?? today(profile.timeZone);
       const now = new Date();

@@ -111,6 +111,24 @@ Still open: 0.5 (countersigned contracts and the deposit date), 0.7 (governance 
 
 **Goal:** safe to deploy.
 
+**Status (2026-11-03):** mostly done, on branch `section-2/backend-hardening` (based on `section-0/foundations`). Verified by 130 API tests (44 new), 118 regression checks, the 63-step journey, 40 follow-up checks, 61 demo-mode checks, clean type checks and builds, and 0 audit findings.
+
+Done:
+- **2.1, 2.2, 2.7, 2.8** Startup refusals, `TRUST_PROXY_HOPS`, router-level default deny, separate `ADMIN_ORIGINS`, host-only cookies.
+- **2.3** An unconfirmed login gets the same 401 as a wrong password, and counts against the limits like one. The login page links to email confirmation after every refusal. Confirming takes the code and the password. Sign-up only replaces an unconfirmed, unblocked account, guarded by the unique index. Suspended or rejected accounts are never revived.
+- **2.4** Every limit counts the attempt before the work it guards, atomically. Login adds an account-wide counter (20 per 15 minutes). Admin login adds a per-account limit on wrong authenticator codes (10 per hour), which can't be used to test passwords. Up to 3 live codes are kept per person. Each flood writes one denial row.
+- **2.5** The list returns every upcoming appointment plus history in pages of 50, with "Load older appointments" on both screens. A patient can have at most 5 open requests. Bookings and moves are limited to 20 per hour. Confirming checks the time the therapist was shown.
+- **2.6** Suspending or rejecting an account cancels its future appointments (`cancelledBy: "practice"`) and sends notice emails. Reschedule checks the therapist is still approved. Overdue confirmed sessions are no longer auto-completed; they show "awaiting close-out" until the therapist marks them.
+- **2.9** `PATIENT_DATA_ENABLED` closes patient sign-up, booking and moves with `patient_data_disabled`. Off by default in production; therapists can still apply.
+- **2.10 (part)** `npm run mfa:rotate` re-seals admin authenticator secrets during a key rotation, and is tested end to end.
+- **2.11** Real calendar dates only; no slots for retired services (an existing booking can still move); a code can be used once, even in parallel; HMAC (`HMAC_KEY`) for codes and email handles; new passwords capped at 72 bytes; logs carry the error name, code and location only; graceful shutdown.
+
+Still to do in §2:
+- **2.10** Optional therapist MFA (enrolment, sign-in step, turning it off), and admin tools to send a user a password reset or clear their authenticator. Both need screens in the web and admin apps.
+- **2.12** The security reviewer's re-check of B1–B21.
+
+New production secret: `HMAC_KEY` (32 random bytes, base64, different from `MFA_ENCRYPTION_KEY`). It's listed in the README and refused if missing in production.
+
 | Task | Fixes |
 |---|---|
 | 2.1 `NODE_ENV` required. Refuse to start in non-production when `K_SERVICE` (Cloud Run) is set, or when `MONGODB_URI` is set with `NODE_ENV` unset | B1 |

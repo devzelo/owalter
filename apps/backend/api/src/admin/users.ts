@@ -10,6 +10,7 @@ import {
   type AdminUsersResponse,
 } from "@owalter/contracts";
 import { TherapistProfile, User } from "@owalter/db";
+import { cancelFutureAppointments } from "../appointments/routes.js";
 import { requireRole } from "../auth/middleware.js";
 import { revokeAllSessions } from "../auth/session.js";
 import { validationHook } from "../auth/validation.js";
@@ -110,8 +111,17 @@ export function adminUserRoutes(mailer: Mailer) {
       .lean();
     if (!updated) fail(404, "not_found", "Account not found.");
 
-    // Removing access takes effect now, not when their session runs out.
-    if (status !== "approved") await revokeAllSessions(id);
+    // Removing access takes effect now, not when their session runs out, and
+    // their future appointments go with it: the other side is told, instead
+    // of turning up for a session that won't happen.
+    let cancelledAppointments = 0;
+    if (status !== "approved") {
+      await revokeAllSessions(id);
+      cancelledAppointments = await cancelFutureAppointments(
+        current.userType === "doctor" ? { therapistId: id } : { patientId: id },
+        mailer,
+      );
+    }
     if (status === "approved" && current.status === "pending" && current.userType === "doctor") {
       sendNotice(mailer, current.email, NOTICES.therapistApproved());
     }
@@ -120,7 +130,7 @@ export function adminUserRoutes(mailer: Mailer) {
       outcome: "success",
       targetType: "user",
       targetId: id,
-      meta: { from: current.status ?? "none", to: status },
+      meta: { from: current.status ?? "none", to: status, cancelledAppointments },
     });
 
     const [user] = await toDtos([updated as UserRow]);

@@ -9,14 +9,21 @@ const csv = (value: string) =>
 /** Public, dev-only key for encrypting TOTP secrets. Refused in production. */
 export const DEV_MFA_ENCRYPTION_KEY = "b3dhbHRlci1kZXYtb25seS1tZmEta2V5LTMyYnl0ZXM=";
 
+/** Public, dev-only key for the HMACs of codes and email handles. Refused in production. */
+export const DEV_HMAC_KEY = "b3dhbHRlci1kZXYtb25seS1obWFjLWtleS0zMmJ5dGU=";
+
+const isBase64Key = (value: string) => Buffer.from(value, "base64").length === 32;
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().positive().default(4000),
     /** Unset in development → an in-memory MongoDB seeded with synthetic data. */
     MONGODB_URI: z.string().min(1).optional(),
-    /** Browser origins allowed to call the API with credentials. */
-    WEB_ORIGINS: z.string().default("http://localhost:3000,http://localhost:3001").transform(csv),
+    /** Origins allowed to call the patient and therapist routes with credentials. */
+    WEB_ORIGINS: z.string().default("http://localhost:3000").transform(csv),
+    /** Origins allowed to call the admin routes. Kept apart, so a flaw on the public site can't drive admin calls. */
+    ADMIN_ORIGINS: z.string().default("http://localhost:3001").transform(csv),
     /** Idle timeout (BAA §8.2 "reasonable automatic session timeouts"). */
     SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(120).default(30),
     /** Absolute session lifetime, regardless of activity. */
@@ -24,38 +31,96 @@ const envSchema = z
     /** Admin sessions are shorter: they can reach every account. */
     ADMIN_SESSION_IDLE_MINUTES: z.coerce.number().int().min(5).max(60).default(15),
     ADMIN_SESSION_MAX_HOURS: z.coerce.number().int().min(1).max(12).default(8),
-    /** Set to the parent domain in production so web and admin share the cookie. */
-    COOKIE_DOMAIN: z.string().min(1).optional(),
-    /** "true" behind Cloud Run / a load balancer: client IP is the last X-Forwarded-For hop. */
-    TRUST_PROXY: z.string().default("false").transform((v) => v === "true"),
-    /** 32 random bytes, base64. Encrypts admin TOTP secrets at rest (AES-256-GCM). */
+    /**
+     * How many proxies in front of the API append to X-Forwarded-For. The
+     * client IP is that many hops from the right; anything further left is
+     * client-supplied. Cloud Run on its own URL is 1. Required in production.
+     */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
+    /** 32 random bytes, base64. Encrypts TOTP secrets at rest (AES-256-GCM). */
     MFA_ENCRYPTION_KEY: z.string().default(DEV_MFA_ENCRYPTION_KEY),
+    /** The key being rotated out: secrets sealed with it still open while `npm run mfa:rotate` re-seals them. */
+    MFA_ENCRYPTION_KEY_PREVIOUS: z.string().optional(),
+    /**
+     * 32 random bytes, base64. Keys the hashes of emailed codes and of the
+     * email handles in rate limits and audit rows, so a database copy can't
+     * reverse them. Separate from MFA_ENCRYPTION_KEY, so rotating that one
+     * doesn't change every handle in the audit log.
+     */
+    HMAC_KEY: z.string().default(DEV_HMAC_KEY),
     /** `console` prints mail to the terminal (development only); `ses` sends via Amazon SES. */
     MAIL_TRANSPORT: z.enum(["console", "ses"]).default("console"),
     MAIL_FROM: z.string().min(3).optional(),
     /** SES region. Schedule A pins AWS to us-east-1. */
     AWS_REGION: z.string().default("us-east-1"),
+    /**
+     * Patient-data functions (sign-up and booking). Off in production until the
+     * client authorizes them in writing (BAA §9.4); on elsewhere, with synthetic data.
+     */
+    PATIENT_DATA_ENABLED: z.enum(["true", "false"]).optional(),
   })
   .refine((e) => e.NODE_ENV !== "production" || Boolean(e.MONGODB_URI), {
     message: "MONGODB_URI is required in production",
     path: ["MONGODB_URI"],
   })
-  .refine((e) => Buffer.from(e.MFA_ENCRYPTION_KEY, "base64").length === 32, {
+  .refine((e) => e.NODE_ENV !== "production" || /^mongodb\+srv:\/\/|[?&]tls=true\b|[?&]ssl=true\b/.test(e.MONGODB_URI ?? ""), {
+    message: "Production MONGODB_URI must use TLS (mongodb+srv:// or tls=true)",
+    path: ["MONGODB_URI"],
+  })
+  .refine((e) => isBase64Key(e.MFA_ENCRYPTION_KEY), {
     message: "MFA_ENCRYPTION_KEY must be 32 bytes, base64-encoded",
     path: ["MFA_ENCRYPTION_KEY"],
+  })
+  .refine((e) => !e.MFA_ENCRYPTION_KEY_PREVIOUS || isBase64Key(e.MFA_ENCRYPTION_KEY_PREVIOUS), {
+    message: "MFA_ENCRYPTION_KEY_PREVIOUS must be 32 bytes, base64-encoded",
+    path: ["MFA_ENCRYPTION_KEY_PREVIOUS"],
   })
   .refine((e) => e.NODE_ENV !== "production" || e.MFA_ENCRYPTION_KEY !== DEV_MFA_ENCRYPTION_KEY, {
     message: "Set a real MFA_ENCRYPTION_KEY in production (the default is public)",
     path: ["MFA_ENCRYPTION_KEY"],
   })
+  .refine((e) => isBase64Key(e.HMAC_KEY), {
+    message: "HMAC_KEY must be 32 bytes, base64-encoded",
+    path: ["HMAC_KEY"],
+  })
+  .refine((e) => e.NODE_ENV !== "production" || (e.HMAC_KEY !== DEV_HMAC_KEY && e.HMAC_KEY !== e.MFA_ENCRYPTION_KEY), {
+    message: "Set a real HMAC_KEY in production, different from MFA_ENCRYPTION_KEY (the default is public)",
+    path: ["HMAC_KEY"],
+  })
   .refine((e) => e.NODE_ENV !== "production" || (e.MAIL_TRANSPORT === "ses" && Boolean(e.MAIL_FROM)), {
     message: "Production mail must use MAIL_TRANSPORT=ses with MAIL_FROM set",
     path: ["MAIL_TRANSPORT"],
-  });
+  })
+  .refine((e) => e.NODE_ENV !== "production" || e.TRUST_PROXY_HOPS !== undefined, {
+    message: "Set TRUST_PROXY_HOPS in production (1 for Cloud Run on its own URL)",
+    path: ["TRUST_PROXY_HOPS"],
+  })
+  .transform(({ PATIENT_DATA_ENABLED, TRUST_PROXY_HOPS, ...e }) => ({
+    ...e,
+    TRUST_PROXY_HOPS: TRUST_PROXY_HOPS ?? 0,
+    patientDataEnabled: PATIENT_DATA_ENABLED ? PATIENT_DATA_ENABLED === "true" : e.NODE_ENV !== "production",
+  }));
 
 export type Env = z.infer<typeof envSchema>;
 
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
+  // Development defaults are only safe on a developer's machine. A cloud
+  // runtime or a real database must say explicitly that it's production, so a
+  // forgotten variable can't quietly turn off every production safeguard.
+  const declared = source.NODE_ENV;
+  if (source.K_SERVICE && declared !== "production") {
+    throw new Error("Invalid API environment:\n✖ Running on Cloud Run (K_SERVICE is set) requires NODE_ENV=production");
+  }
+  if (source.MONGODB_URI && !declared) {
+    throw new Error("Invalid API environment:\n✖ MONGODB_URI is set but NODE_ENV isn't: set NODE_ENV explicitly");
+  }
+  if ("TRUST_PROXY" in source) {
+    throw new Error("Invalid API environment:\n✖ TRUST_PROXY was replaced by TRUST_PROXY_HOPS (a number)");
+  }
+  if ("COOKIE_DOMAIN" in source) {
+    throw new Error("Invalid API environment:\n✖ COOKIE_DOMAIN was removed: session cookies stay on the API host");
+  }
+
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
     throw new Error(`Invalid API environment:\n${z.prettifyError(parsed.error)}`);

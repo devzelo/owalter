@@ -26,11 +26,18 @@ export const emailSchema = z
   .max(254)
   .pipe(z.email("Enter a valid email address"));
 
-/** Rules for any password set through the web platform. */
+/**
+ * Rules for any password set through the web platform. bcrypt reads only the
+ * first 72 bytes, so a longer password would quietly have a weaker tail.
+ */
 export const newPasswordSchema = z
   .string()
   .min(10, "Use at least 10 characters")
-  .max(200, "Use 200 characters or fewer");
+  .max(72, "Use 72 characters or fewer")
+  .refine(
+    (v) => new TextEncoder().encode(v).length <= 72,
+    "That's too long: accented letters and symbols count as more than one character",
+  );
 
 /** Six-digit codes: password-reset codes and authenticator (TOTP) codes. */
 export const sixDigitCodeSchema = z
@@ -121,7 +128,16 @@ export const signupInputSchema = z
   });
 export type SignupInput = z.infer<typeof signupInputSchema>;
 
-export const verifyEmailInputSchema = z.object({ email: emailSchema, code: sixDigitCodeSchema });
+/**
+ * The password too, not just the code: proving the inbox alone would let
+ * whoever last signed up with the address (and chose its password) inherit
+ * the confirmed account.
+ */
+export const verifyEmailInputSchema = z.object({
+  email: emailSchema,
+  code: sixDigitCodeSchema,
+  password: z.string().min(1, "Enter your password").max(200),
+});
 export type VerifyEmailInput = z.infer<typeof verifyEmailInputSchema>;
 
 export const resendVerificationInputSchema = z.object({ email: emailSchema });
@@ -245,7 +261,8 @@ export type TherapistListing = z.infer<typeof therapistListingSchema>;
 export const therapistsResponseSchema = z.object({ therapists: z.array(therapistListingSchema) });
 export type TherapistsResponse = z.infer<typeof therapistsResponseSchema>;
 
-export const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a YYYY-MM-DD date");
+/** A real calendar date: 2026-02-30 is refused here, not left to fail deeper down. */
+export const isoDateSchema = z.iso.date({ error: "Use a YYYY-MM-DD date" });
 
 /** How far into the future booking is open. */
 export const MAX_ADVANCE_DAYS = 90;
@@ -284,6 +301,31 @@ export const rescheduleAppointmentInputSchema = z.object({
 });
 export type RescheduleAppointmentInput = z.infer<typeof rescheduleAppointmentInputSchema>;
 
+/**
+ * The start time the therapist was looking at. If the patient moved the
+ * request in the meantime, confirming fails instead of accepting a time the
+ * therapist never saw.
+ */
+export const confirmAppointmentInputSchema = z.object({
+  startsAt: z.iso.datetime(),
+});
+export type ConfirmAppointmentInput = z.infer<typeof confirmAppointmentInputSchema>;
+
+/** Unanswered requests a patient can have open at once. */
+export const MAX_OPEN_REQUESTS = 5;
+
+/** Past appointments per page, newest first. */
+export const APPOINTMENT_HISTORY_PAGE = 50;
+
+export const appointmentsQuerySchema = z.object({
+  /** `olderCursor` from the previous page: returns the past appointments before it. */
+  before: z
+    .string()
+    .regex(/^\d{1,15}_[a-f\d]{24}$/i, "Invalid cursor")
+    .optional(),
+});
+export type AppointmentsQuery = z.infer<typeof appointmentsQuerySchema>;
+
 export const appointmentSchema = z.object({
   id: z.string(),
   /** Short reference for support conversations. */
@@ -299,14 +341,23 @@ export const appointmentSchema = z.object({
   reason: z.string(),
   therapist: z.object({ id: z.string(), name: z.string(), title: z.string() }),
   patient: z.object({ id: z.string(), name: z.string() }),
-  cancelledBy: z.enum(["patient", "therapist"]).nullable(),
+  /** `practice` when an admin's suspension cancelled it; null when an unanswered request lapsed. */
+  cancelledBy: z.enum(["patient", "therapist", "practice"]).nullable(),
 });
 export type Appointment = z.infer<typeof appointmentSchema>;
 
 export const appointmentResponseSchema = z.object({ appointment: appointmentSchema });
 export type AppointmentResponse = z.infer<typeof appointmentResponseSchema>;
 
-export const appointmentsResponseSchema = z.object({ appointments: z.array(appointmentSchema) });
+/**
+ * Every appointment from now on, plus the most recent page of past ones, all
+ * soonest first. `olderCursor` is set when there's more history to load.
+ * With `before`, only that next page of history.
+ */
+export const appointmentsResponseSchema = z.object({
+  appointments: z.array(appointmentSchema),
+  olderCursor: z.string().nullable(),
+});
 export type AppointmentsResponse = z.infer<typeof appointmentsResponseSchema>;
 
 /* ---- Admin: user accounts ---- */
@@ -363,8 +414,9 @@ export const ERROR_CODES = [
   "invalid_credentials",
   "invalid_code",
   "account_disabled",
-  "email_unverified",
   "wrong_portal",
+  /** Patient sign-up and booking are closed until the client authorizes them (BAA §9.4). */
+  "patient_data_disabled",
   "slot_unavailable",
   "invalid_state",
   "unauthenticated",

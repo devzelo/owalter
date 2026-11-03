@@ -7,23 +7,28 @@ import type { Env } from "../env.js";
 import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
-import { emailHandle } from "../lib/identifiers.js";
+import type { Hasher } from "../lib/identifiers.js";
 import * as limiter from "../lib/rate-limit.js";
 import { requireSession } from "./middleware.js";
 import { roleForUserType } from "./roles.js";
 import { SESSION_COOKIE, createSession, revokeSession, sessionCookieOptions } from "./session.js";
 import { validationHook } from "./validation.js";
 
-/** Failed attempts allowed per account+IP, and per IP across all accounts. */
+/**
+ * Failed attempts allowed per account from one IP, per account from all IPs
+ * (so guessing spread across many addresses still stops), and per IP across
+ * all accounts.
+ */
 export const LOGIN_LIMITS = {
-  perAccount: 5,
+  perAccountIp: 5,
+  perAccount: 20,
   perIp: 30,
   windowSeconds: 15 * 60,
 } as const;
 
 const INVALID_CREDENTIALS = "That email and password don't match. Please try again.";
 
-export function authRoutes(env: Env) {
+export function authRoutes(env: Env, hasher: Hasher) {
   const r = new Hono<AppEnv>();
 
   r.post(
@@ -32,19 +37,22 @@ export function authRoutes(env: Env) {
     async (c) => {
       const { email, password, portal } = c.req.valid("json");
       const ip = c.get("ip");
-      const accountKey = `login:acct:${emailHandle(email)}:${ip}`;
-      const ipKey = `login:ip:${ip}`;
+      const account = hasher.emailHandle(email);
+      const { windowSeconds } = LOGIN_LIMITS;
+      const pairKey = `login:acct:${account}:${ip}`;
+      const limits: limiter.Limit[] = [
+        { key: pairKey, max: LOGIN_LIMITS.perAccountIp, windowSeconds },
+        { key: `login:acct:${account}`, max: LOGIN_LIMITS.perAccount, windowSeconds },
+        { key: `login:ip:${ip}`, max: LOGIN_LIMITS.perIp, windowSeconds },
+      ];
 
-      const [accountFails, ipFails] = await Promise.all([
-        limiter.count(accountKey),
-        limiter.count(ipKey),
-      ]);
-      if (accountFails >= LOGIN_LIMITS.perAccount || ipFails >= LOGIN_LIMITS.perIp) {
-        await audit(c, {
-          action: "auth.login",
-          outcome: "denied",
-          meta: { reason: "rate_limited", account: emailHandle(email) },
-        });
+      // Counted before the password check, so parallel guesses can't race past
+      // the limit; handed back below once the password turns out to be right.
+      const { blocked, firstRefusal } = await limiter.reserve(limits);
+      if (blocked) {
+        if (firstRefusal) {
+          await audit(c, { action: "auth.login", outcome: "denied", meta: { reason: "rate_limited", account } });
+        }
         fail(429, "rate_limited", "Too many sign-in attempts. Please wait 15 minutes and try again.");
       }
 
@@ -55,19 +63,20 @@ export function authRoutes(env: Env) {
         ? await verifyPassword(password, user.password)
         : await verifyAgainstDummy(password);
 
-      if (!user || !ok) {
-        await Promise.all([
-          limiter.increment(accountKey, LOGIN_LIMITS.windowSeconds),
-          limiter.increment(ipKey, LOGIN_LIMITS.windowSeconds),
-        ]);
+      // An unconfirmed account gets the same answer as a wrong password, and
+      // counts against the limits like one. Otherwise signing up with someone's
+      // address and then signing in would show whether they already have an
+      // account (a "confirm first" reply would mean they don't).
+      if (!user || !ok || !user.isVerified) {
         await audit(c, {
           action: "auth.login",
           outcome: "failure",
           actorId: user ? String(user._id) : undefined,
-          meta: user ? { reason: "bad_password" } : { reason: "unknown_account", account: emailHandle(email) },
+          meta: !user ? { reason: "unknown_account", account } : { reason: ok ? "email_unverified" : "bad_password" },
         });
         fail(401, "invalid_credentials", INVALID_CREDENTIALS);
       }
+      await limiter.release(limits);
 
       const userId = String(user._id);
       const role = roleForUserType(user.userType);
@@ -80,12 +89,7 @@ export function authRoutes(env: Env) {
         });
         fail(403, "account_disabled", "This account can't sign in. Please contact the practice.");
       }
-      // Past the password check, so this reveals nothing to someone guessing.
-      if (!user.isVerified) {
-        await audit(c, { action: "auth.login", outcome: "denied", actorId: userId, meta: { reason: "email_unverified" } });
-        fail(403, "email_unverified", "Please confirm your email first. We can send you a new code.");
-      }
-      // Likewise: naming the right tab reveals nothing new.
+      // Past the password check, so naming the right tab reveals nothing new.
       if (portal && portal !== role) {
         await audit(c, {
           action: "auth.login",
@@ -103,7 +107,7 @@ export function authRoutes(env: Env) {
         );
       }
 
-      await limiter.reset(accountKey);
+      await limiter.reset(pairKey);
       const token = await createSession({
         userId,
         role,
@@ -133,7 +137,7 @@ export function authRoutes(env: Env) {
       await revokeSession(token);
       if (c.get("user")) await audit(c, { action: "auth.logout", outcome: "success" });
     }
-    deleteCookie(c, SESSION_COOKIE, { path: "/", domain: env.COOKIE_DOMAIN });
+    deleteCookie(c, SESSION_COOKIE, { path: "/" });
     return c.body(null, 204);
   });
 

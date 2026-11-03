@@ -28,3 +28,22 @@ export async function createAdminAccount(opts: {
   });
   return { id: String(admin._id), email, secret, otpauthUri: otpauthUri(secret, email) };
 }
+
+/**
+ * Re-seals every stored authenticator secret still sealed with the previous
+ * key. Each write is conditional on the value it read, so a secret changed
+ * meanwhile is left alone, and running it twice does nothing the second time.
+ * Returns how many were re-sealed.
+ */
+export async function resealAuthenticatorSecrets(box: SecretBox) {
+  let resealed = 0;
+  for await (const admin of AdminUser.find({}).select("+totpSecretEnc").lean().cursor()) {
+    if (!box.needsReseal(admin.totpSecretEnc)) continue;
+    const result = await AdminUser.updateOne(
+      { _id: admin._id, totpSecretEnc: admin.totpSecretEnc },
+      { $set: { totpSecretEnc: box.seal(box.open(admin.totpSecretEnc)) } },
+    );
+    resealed += result.modifiedCount;
+  }
+  return resealed;
+}

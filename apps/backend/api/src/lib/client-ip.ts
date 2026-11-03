@@ -4,18 +4,20 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 /**
  * The client's IP, for rate limiting and the audit log.
  *
- * Behind Cloud Run the socket address is Google's front end, which appends
- * the real client IP to X-Forwarded-For. Anything earlier in that header is
- * client-supplied and spoofable, so only the last hop is trusted, and only
- * when TRUST_PROXY is on.
+ * Each trusted proxy appends the address it received the request from to
+ * X-Forwarded-For, so the client is `hops` entries from the right. Entries
+ * further left are client-supplied and spoofable. With no trusted proxies
+ * (local development), the socket address is the client.
  */
-export function clientIp(c: Context, trustProxy: boolean): string {
-  if (trustProxy) {
-    const hops = (c.req.header("x-forwarded-for") ?? "")
+export function clientIp(c: Context, hops: number): string {
+  if (hops > 0) {
+    const chain = (c.req.header("x-forwarded-for") ?? "")
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean);
-    if (hops.length > 0) return hops[hops.length - 1]!;
+    if (chain.length >= hops) return chain[chain.length - hops]!;
+    // Fewer entries than proxies: the request didn't come through them all.
+    return "unknown";
   }
   try {
     return getConnInfo(c).remote.address ?? "unknown";
