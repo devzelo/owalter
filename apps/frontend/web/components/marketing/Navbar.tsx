@@ -83,7 +83,7 @@ export function Navbar() {
       )}
     >
       {/* Utility strip — the practice phone number, as on the original site */}
-      <div className="hidden bg-ink-900 text-white lg:block">
+      <div className="hidden bg-blue-950 text-white lg:block">
         <div className="mx-auto flex h-9 max-w-[84rem] items-center justify-end gap-6 px-8 text-[0.75rem]">
           <a
             href={PRACTICE.phoneHref}
@@ -195,20 +195,28 @@ export function Navbar() {
         </nav>
 
         <div className="ml-auto hidden items-center gap-2.5 xl:flex">
-          <Button href="/login" variant="ghost" size="sm">
+          <Button href="/login" variant="ghost" size="sm" pill>
             Log In
           </Button>
-          <Button href="/contact" variant="primary" size="sm">
+          <Button href="/contact" variant="primary" size="sm" pill>
             <CalendarCheck size={15} />
-            Book an Appointment
+            Book an evaluation
           </Button>
         </div>
 
+        {/* Below xl: the call button is always one tap away (MASTER §4). */}
+        <a
+          href={PRACTICE.phoneHref}
+          aria-label={`Call ${PRACTICE.phone}`}
+          className="ml-auto flex h-11 w-11 items-center justify-center rounded-full bg-flame-550 text-white xl:hidden"
+        >
+          <Phone size={18} aria-hidden />
+        </a>
         <button
           onClick={() => setOpen((o) => !o)}
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
-          className="ml-auto flex h-11 w-11 items-center justify-center rounded-xl border border-ink-200 text-ink-700 xl:hidden"
+          className="ml-2 flex h-11 w-11 items-center justify-center rounded-full border border-ink-200 text-ink-700 xl:hidden"
         >
           {open ? <X size={19} /> : <Menu size={19} />}
         </button>
@@ -267,18 +275,18 @@ export function Navbar() {
           </nav>
 
           <div className="mt-5 grid gap-2.5">
-            <Button href="/login" variant="outline" size="md" fullWidth>
+            <Button href="/login" variant="outline" size="md" fullWidth pill>
               Log In
             </Button>
-            <Button href="/contact" variant="primary" size="md" fullWidth>
+            <Button href="/contact" variant="primary" size="md" fullWidth pill>
               <CalendarCheck size={16} />
-              Book an Appointment
+              Book an evaluation
             </Button>
           </div>
 
           <a
             href={PRACTICE.phoneHref}
-            className="mt-5 flex items-center justify-center gap-2 rounded-xl bg-ink-900 py-3 text-sm font-bold text-white"
+            className="mt-5 flex items-center justify-center gap-2 rounded-full bg-blue-950 py-3 text-sm font-bold text-white"
           >
             <Phone size={15} />
             {PRACTICE.phone}

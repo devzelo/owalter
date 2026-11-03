@@ -39,11 +39,21 @@ const VARIANTS: Record<Variant, string> = {
 /* Compact sizes grow to the 44px touch minimum on touch screens only, so the
    dense desktop layouts keep their rhythm. */
 const SIZES: Record<Size, string> = {
-  sm: "h-9 pointer-coarse:h-11 px-3.5 text-[0.8125rem] gap-1.5 rounded-xl",
-  md: "h-11 px-5 text-sm gap-2 rounded-xl",
-  lg: "h-13 px-7 text-[0.9375rem] gap-2.5 rounded-2xl",
-  xl: "h-15 px-9 text-base gap-3 rounded-2xl",
-  icon: "h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 rounded-xl",
+  sm: "h-9 pointer-coarse:h-11 px-3.5 text-[0.8125rem] gap-1.5",
+  md: "h-11 px-5 text-sm gap-2",
+  lg: "h-13 px-7 text-[0.9375rem] gap-2.5",
+  xl: "h-15 px-9 text-base gap-3",
+  icon: "h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11",
+};
+
+/* Rounding is separate from size, so `pill` can replace it outright. (`cn`
+   only joins classes; two radius classes would fight over CSS order.) */
+const ROUNDING: Record<Size, string> = {
+  sm: "rounded-xl",
+  md: "rounded-xl",
+  lg: "rounded-2xl",
+  xl: "rounded-2xl",
+  icon: "rounded-xl",
 };
 
 const BASE =
@@ -56,6 +66,8 @@ export type ButtonProps = {
   className?: string;
   children?: ReactNode;
   fullWidth?: boolean;
+  /** Fully rounded ends: the public site's button shape (docs/design/MASTER.md §6). */
+  pill?: boolean;
   /** Opens the link in a new tab; implies rel="noopener noreferrer". */
   external?: boolean;
 } & Omit<ComponentProps<"button">, "ref">;
@@ -67,6 +79,7 @@ export function Button({
   className,
   children,
   fullWidth,
+  pill,
   external,
   ...props
 }: ButtonProps) {
@@ -74,6 +87,7 @@ export function Button({
     BASE,
     VARIANTS[variant],
     SIZES[size],
+    pill ? "rounded-full" : ROUNDING[size],
     fullWidth && "w-full",
     className,
   );
