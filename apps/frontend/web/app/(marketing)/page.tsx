@@ -20,12 +20,13 @@ import { Button } from "@owalter/ui/components/Button";
 import { FAQ } from "@/components/marketing/FAQ";
 import { GoogleReviewsBadge } from "@/components/marketing/GoogleReviews";
 import { HeroBooking } from "@/components/marketing/HeroBooking";
-import { HeroPortrait } from "@/components/marketing/HeroPortrait";
+import { HeroDepth } from "@/components/marketing/HeroDepth";
 import { Marquee } from "@/components/marketing/Marquee";
 import { MediaFrame } from "@/components/marketing/MediaFrame";
 import { Parallax } from "@/components/marketing/Parallax";
 import { Reveal } from "@/components/marketing/Reveal";
 import { ReviewSpotlight } from "@/components/marketing/ReviewSpotlight";
+import { ScrollHighlight } from "@/components/marketing/ScrollHighlight";
 import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { CONDITION_IMAGE, IMAGE_BRIEFS, SERVICE_IMAGE } from "@/lib/data/images";
@@ -101,11 +102,9 @@ export default function HomePage() {
     <>
       {/* ============================== HERO ============================== */}
       <section className="relative isolate overflow-hidden bg-blue-950 text-white">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_70%_at_62%_8%,rgb(43_91_169/0.55),transparent_65%),radial-gradient(40%_50%_at_0%_100%,rgb(232_81_31/0.16),transparent_70%)]" />
-        {/* A fine dot grid, fading out: texture without noise. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.07)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,#000,transparent_75%)]" />
+        <HeroDepth />
 
-        <div className="relative mx-auto grid max-w-[84rem] gap-10 px-5 pt-10 pb-14 sm:px-8 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-12 lg:pt-16 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_14rem_29rem] xl:gap-6">
+        <div className="relative mx-auto grid max-w-[84rem] items-center gap-10 px-5 pt-10 pb-14 sm:px-8 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_29rem] lg:gap-16 lg:pt-16 lg:pb-24 xl:gap-24">
           <div className="relative z-10 min-w-0 lg:pt-6">
             <Reveal>
               <Eyebrow tone="light">Physical therapy · Pembroke Pines & Fort Lauderdale</Eyebrow>
@@ -121,8 +120,7 @@ export default function HomePage() {
               </p>
             </Reveal>
 
-            {/* Below xl the portrait becomes a name plate. */}
-            <Reveal delay={180} className="mt-8 xl:hidden">
+            <Reveal delay={180} className="mt-8">
               <div className="inline-flex items-center gap-3.5 rounded-full border border-white/12 bg-white/[0.06] py-2 pr-5 pl-2">
                 <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-ink-900 ring-2 ring-flame-550/70">
                   {/* eslint-disable-next-line @next/next/no-img-element -- static export: plain <img> */}
@@ -156,10 +154,6 @@ export default function HomePage() {
                 </li>
               </ul>
             </Reveal>
-          </div>
-
-          <div className="relative hidden xl:block">
-            <HeroPortrait />
           </div>
 
           <div id="book" className="relative z-20 min-w-0 scroll-mt-28">
@@ -250,14 +244,18 @@ export default function HomePage() {
               {PRACTICE.practitioner.experience}. Every patient works with him directly, from the first assessment to
               the last session, with a plan written for them alone.
             </p>
-            <blockquote className="mt-8 border-l-2 border-flame-500 pl-5 font-display text-xl leading-snug font-light text-ink-900 sm:text-2xl">
-              {PRACTICE.mission}
-            </blockquote>
+            {/* The mission itself is the band below, so it isn't quoted twice. */}
             <ul className="mt-8 grid gap-3 sm:grid-cols-2">
               {APPROACH.map((a) => (
-                <li key={a.title} className="flex items-start gap-3 text-[0.9375rem] text-ink-700">
-                  <BadgeCheck size={20} className="mt-0.5 shrink-0 text-blue-500" aria-hidden />
-                  {a.title}
+                <li
+                  key={a.title}
+                  className="group rounded-[1.25rem] border border-ink-100 bg-white p-5 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[var(--shadow-soft)] motion-reduce:hover:translate-y-0"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <BadgeCheck size={20} className="shrink-0 text-blue-500 transition-colors group-hover:text-flame-500" aria-hidden />
+                    <span className="font-display text-[0.9375rem] leading-snug font-bold text-ink-900">{a.title}</span>
+                  </span>
+                  <span className="mt-2 block text-[0.8125rem] leading-relaxed text-ink-600">{a.body}</span>
                 </li>
               ))}
             </ul>
@@ -319,10 +317,11 @@ export default function HomePage() {
         </Parallax>
         <div className="relative mx-auto max-w-[70rem] px-5 text-center sm:px-8">
           <Reveal>
-            <p className="font-display text-[2rem] leading-[1.2] font-light text-balance sm:text-[3.25rem]">
-              &ldquo;{PRACTICE.mission.replace("pain-free life, with full mobility.", "")}
-              <span className="font-bold text-flame-400">pain-free life, with full mobility.</span>&rdquo;
-            </p>
+            <ScrollHighlight
+              text={PRACTICE.mission.replace("pain-free life, with full mobility.", "").trim()}
+              accent="pain-free life, with full mobility."
+              className="font-display text-[2rem] leading-[1.2] font-light text-balance sm:text-[3.25rem]"
+            />
             <p className="mt-8 text-sm font-semibold tracking-[0.14em] text-blue-100 uppercase">
               {PRACTICE.practitioner.name}, {PRACTICE.practitioner.credential}
             </p>
@@ -458,6 +457,8 @@ export default function HomePage() {
               meta: `${POSTS.length} articles on pain, movement and recovery`,
               href: "/blog",
               cta: "Read the blog",
+              cover: "bg-cream-100 text-flame-600",
+              verb: "Read",
               items: latestPosts.map((p) => ({ key: p.slug, href: `/blog/${p.slug}`, title: p.title, sub: p.date })),
             },
             {
@@ -466,6 +467,8 @@ export default function HomePage() {
               meta: `${EPISODES.length} episodes across two seasons`,
               href: "/podcasts",
               cta: "All episodes",
+              cover: "bg-blue-950 text-white",
+              verb: "Listen",
               items: latestEpisodes.map((e) => ({ key: e.slug, href: `/podcasts/${e.slug}`, title: e.title, sub: `S${e.season} E${e.episode} · ${e.date}` })),
             },
             {
@@ -474,30 +477,50 @@ export default function HomePage() {
               meta: `${VIDEO_CATEGORIES.length} series, from guided stretches to interviews`,
               href: "/videos",
               cta: "Watch now",
+              cover: "bg-blue-500 text-white",
+              verb: "Watch",
               items: VIDEO_CATEGORIES.slice(0, 3).map((c) => ({ key: c.slug, href: `/videos/${c.slug}`, title: c.name, sub: "Video series" })),
             },
           ].map((card, i) => (
             <Reveal key={card.title} delay={i * 80}>
-              <div className="flex h-full flex-col rounded-[1.75rem] border border-ink-100 bg-white p-7 transition-shadow duration-300 hover:shadow-[var(--shadow-lift)]">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-                  <card.icon size={21} aria-hidden />
-                </span>
-                <h3 className="mt-5 font-display text-xl font-bold text-ink-900">{card.title}</h3>
-                <p className="mt-1.5 text-sm text-ink-600">{card.meta}</p>
-                <ul className="mt-6 flex-1 divide-y divide-ink-100 border-t border-ink-100">
-                  {card.items.map((item) => (
-                    <li key={item.key}>
-                      <Link href={item.href} className="group block py-3.5">
-                        <span className="block text-[0.9375rem] leading-snug font-semibold text-ink-800 group-hover:text-blue-600">{item.title}</span>
-                        <span className="mt-1 block text-[0.8125rem] text-ink-500">{item.sub}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                <Link href={card.href} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-blue-600 underline-offset-4 hover:underline">
-                  {card.cta}
-                  <ArrowRight size={15} aria-hidden />
-                </Link>
+              <div className="group/card flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-ink-100 bg-white transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] motion-reduce:hover:translate-y-0">
+                <div className={`relative flex h-32 items-end justify-between overflow-hidden px-7 pb-5 ${card.cover}`}>
+                  {/* Rings echo the hero; the icon grows a little on hover. */}
+                  <svg aria-hidden viewBox="0 0 200 200" className="absolute -top-16 -right-14 h-56 w-56 opacity-20">
+                    {[90, 66, 42].map((r) => (
+                      <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="currentColor" strokeWidth="1.5" />
+                    ))}
+                  </svg>
+                  <card.icon size={34} aria-hidden className="relative transition-transform duration-300 group-hover/card:scale-110 motion-reduce:group-hover/card:scale-100" />
+                  <span aria-hidden className="relative text-xs font-semibold tracking-[0.12em] uppercase">{card.verb}</span>
+                </div>
+                <div className="flex flex-1 flex-col p-7 pt-6">
+                  <h3 className="font-display text-xl font-bold text-ink-900">{card.title}</h3>
+                  <p className="mt-1.5 text-sm text-ink-600">{card.meta}</p>
+                  <ul className="mt-5 flex-1 divide-y divide-ink-100 border-t border-ink-100">
+                    {card.items.map((item) => (
+                      <li key={item.key}>
+                        <Link href={item.href} className="group flex items-start gap-3 py-3.5 focus-visible:outline-none">
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-[0.9375rem] leading-snug font-semibold text-ink-800 underline-offset-2 group-hover:text-blue-600 group-focus-visible:underline">
+                              {item.title}
+                            </span>
+                            <span className="mt-1 block text-[0.8125rem] text-ink-500">{item.sub}</span>
+                          </span>
+                          <ArrowUpRight
+                            size={16}
+                            aria-hidden
+                            className="mt-0.5 shrink-0 -translate-x-1 text-blue-600 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100"
+                          />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href={card.href} className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-blue-600 underline-offset-4 hover:underline">
+                    {card.cta}
+                    <ArrowRight size={15} aria-hidden />
+                  </Link>
+                </div>
               </div>
             </Reveal>
           ))}
@@ -507,7 +530,7 @@ export default function HomePage() {
       {/* ================================ FAQ ============================= */}
       <Section id="faq" tone="cream">
         <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
-          <Reveal>
+          <Reveal className="lg:sticky lg:top-36 lg:self-start">
             <Headline light="Before" strong="you book" />
             <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
               Answers to what people ask most. Anything else, ask Dr. Walters directly.

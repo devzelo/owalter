@@ -38,9 +38,7 @@ export default function AboutPage() {
   return (
     <>
       <PageHero
-        image="portrait"
-        imageRatio="640/718"
-        imageParallax={0}
+        portrait
         label="About"
         title={`${PRACTICE.practitioner.name},`}
         highlight="Doctor of Physical Therapy"

@@ -70,18 +70,22 @@ up.
 
 ## 4. Layout recipes (public site)
 
-1. **Portrait hero with booking.** Brand-dark, with soft radial glows and a
-   fading dot grid.
-   - **Left:** eyebrow, Display XL headline, lead, the Google badge and phone,
-     then areas and hours.
-   - **Centre (xl and up):** the studio portrait, its dark backdrop blended
-     into the navy (`mix-blend-lighten` plus a radial mask), the printed name
-     cropped off, and two floating chips over the polo (name and credential;
-     years licensed). Below xl it shrinks to a round name plate.
+1. **Hero with booking.** Brand-dark, its depth from layers rather than a
+   photo (`HeroDepth`): radial glows, a fading dot grid, concentric rings
+   behind the card and two blurred orbs, each drifting at its own speed, plus
+   a faint light that follows the pointer on desktop. All still under
+   reduced motion.
+   - **Left:** eyebrow, Display XL headline, lead, a round name plate (portrait
+     and credential), the Google badge and phone, then areas and hours.
    - **Right:** the booking widget (`HeroBooking`), id `#book`; every "Book an
-     evaluation" button on the site links there.
+     evaluation" button on the site links there. It renders from the last
+     answer this tab saw, retries quietly, and fetches open times ahead
+     (`lib/public-booking.ts`).
    - Immediately below, a white **trust strip** of four true facts (2×2 on
      phones). Never invented statistics.
+   - **About** uses `PageHero` with `portrait`: the studio portrait standing
+     at the foot of the band, its backdrop blended into the navy
+     (`BlendedPortrait`), with name and years chips.
 2. **Statement.** One large (32–40 px, weight 300) paragraph that says what
    the practice is, with a small portrait and signature line beside it.
 3. **Image cards.**
@@ -89,10 +93,14 @@ up.
      and a circular arrow chip.
    - **Grid:** 3 columns on desktop, 2 on tablet, a 1-column stack on phones.
 4. **Marquee band.** Slow-scrolling condition names in Display L light,
-   separated by a vermilion ✦ glyph drawn as SVG. It stops when the user
-   prefers reduced motion.
+   separated by a vermilion ✦ glyph drawn as SVG. It pauses under the
+   pointer and stops when the user prefers reduced motion. The statement
+   above it lights up word by word as it scrolls past (`ScrollHighlight`;
+   unlit words stay at 3:1 or better).
 5. **Collage + badge.** Two photos overlapped, with a brand-dark badge
-   ("15+ years licensed"), next to the story and a single CTA.
+   ("15+ years licensed"), next to the story, the four approach points as
+   small cards, and a CTA. The mission isn't quoted here: the statement band
+   below carries it.
 6. **Step timeline.** Numbered step cards joined by a line that fills as the
    reader scrolls, each step lighting up as it passes 60% of the viewport
    (`StepTimeline`; all lit under reduced motion). Beside it, a sticky
@@ -109,7 +117,8 @@ up.
    - No photos of reviewers we don't have, no stars we weren't given.
 9. **Split dark band.** A photo on one side and brand-dark text on the other.
    For home visits and service areas.
-10. **FAQ.** An accordion, plus a "Have a different question? Call …" bar.
+10. **FAQ.** A numbered accordion (01–06) beside a sticky intro and a "Have a
+    different question? Call …" bar.
 11. **Closing CTA card.** A brand-dark rounded card on a white band: the
     headline, Book and Call on the left, and a photo fading in from the right
     (on top on phones). The white band keeps it from merging with the dark

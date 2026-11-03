@@ -12,7 +12,8 @@ function Spark() {
 /**
  * A slow band of words (docs/design/MASTER.md §4.4). The list is drawn twice
  * so the loop is seamless; the copy is hidden from screen readers, which get
- * the list once. Stands still for anyone who prefers reduced motion.
+ * the list once. Pauses under the pointer; stands still for anyone who
+ * prefers reduced motion.
  */
 export function Marquee({ items, label }: { items: string[]; label: string }) {
   const row = (hidden: boolean) => (
@@ -30,7 +31,7 @@ export function Marquee({ items, label }: { items: string[]; label: string }) {
 
   return (
     <section aria-label={label} className="overflow-hidden border-y border-ink-100 bg-white py-8 sm:py-10">
-      <div className="flex w-max animate-[var(--animate-marquee)] motion-reduce:animate-none">
+      <div className="flex w-max animate-[var(--animate-marquee)] hover:[animation-play-state:paused] motion-reduce:animate-none">
         {row(false)}
         {row(true)}
       </div>

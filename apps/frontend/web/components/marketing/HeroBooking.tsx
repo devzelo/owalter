@@ -35,6 +35,7 @@ import { cn } from "@owalter/ui/lib/utils";
 import { api } from "@/lib/api";
 import { formatDay, formatTime, viewerTimeZoneName } from "@/lib/appointments";
 import { draftReason, saveBookingDraft } from "@/lib/booking-draft";
+import { cachedBookingInfo, loadBookingInfo, loadSlots, peekSlots } from "@/lib/public-booking";
 import { CONDITIONS, PRACTICE } from "@/lib/data/site";
 import { addDays, dayLabel, daysFrom, DAYS_SHOWN, localDate, slotRange } from "@/lib/slot-days";
 import { HeroBookingForm } from "./HeroBookingForm";
@@ -110,24 +111,32 @@ function LiveHeroBooking({ className }: { className?: string }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
+  // Keeps the visitor's choice when fresher data arrives, unless it's gone.
+  const selection = useRef({ therapistId, serviceId });
+  selection.current = { therapistId, serviceId };
+
   useEffect(() => {
     let stale = false;
-    setLoadFailed(false);
-    client
-      .publicBooking()
-      .then((res) => {
-        if (stale) return;
-        setInfo(res);
-        setTherapistId(res.therapists[0]?.id ?? "");
-        setServiceId(res.therapists[0]?.services[0]?.id ?? "");
-      })
+    const apply = (res: PublicBookingResponse) => {
+      if (stale) return;
+      const t = res.therapists.find((x) => x.id === selection.current.therapistId) ?? res.therapists[0];
+      setInfo(res);
+      setLoadFailed(false);
+      setTherapistId(t?.id ?? "");
+      setServiceId(t?.services.some((x) => x.id === selection.current.serviceId) ? selection.current.serviceId : (t?.services[0]?.id ?? ""));
+    };
+    // Last answer first, so the form shows at once; then the current one.
+    const cached = cachedBookingInfo();
+    if (cached) apply(cached);
+    loadBookingInfo()
+      .then(apply)
       .catch(() => {
-        if (!stale) setLoadFailed(true);
+        if (!stale && !cached) setLoadFailed(true);
       });
     return () => {
       stale = true;
     };
-  }, [client, attempt]);
+  }, [attempt]);
 
   const therapist = info?.therapists.find((t) => t.id === therapistId);
   const service = therapist?.services.find((s) => s.id === serviceId);
@@ -135,17 +144,31 @@ function LiveHeroBooking({ className }: { className?: string }) {
   const start = from ?? today;
   const wantSlots = step >= 1;
 
+  // While they choose a visit type, fetch its open times in the background.
+  useEffect(() => {
+    if (therapistId && serviceId) void loadSlots(therapistId, { serviceId, ...slotRange(today) }).catch(() => undefined);
+  }, [therapistId, serviceId, today]);
+
   useEffect(() => {
     if (!wantSlots || !therapistId || !serviceId) return;
     let stale = false;
+    const q = { serviceId, ...slotRange(start) };
+    const show = (res: SlotsResponse) => {
+      setSlots(res);
+      const open = daysFrom(start, res).filter((d) => d.slots.length > 0);
+      setDay((current) => (open.some((d) => d.date === current) ? current : (open[0]?.date ?? null)));
+    };
+    const ready = refresh === 0 ? peekSlots(therapistId, q) : undefined;
+    if (ready) {
+      show(ready);
+      setLoadingSlots(false);
+      return;
+    }
     setLoadingSlots(true);
-    client
-      .publicSlots(therapistId, { serviceId, ...slotRange(start) })
+    setError(undefined);
+    loadSlots(therapistId, q, refresh > 0)
       .then((res) => {
-        if (stale) return;
-        setSlots(res);
-        const open = daysFrom(start, res).filter((d) => d.slots.length > 0);
-        setDay((current) => (open.some((d) => d.date === current) ? current : (open[0]?.date ?? null)));
+        if (!stale) show(res);
       })
       .catch((err) => {
         if (!stale) setError(err instanceof ApiError ? err.message : "We couldn't load open times. Please try again.");
@@ -156,7 +179,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
     return () => {
       stale = true;
     };
-  }, [client, wantSlots, therapistId, serviceId, start, refresh]);
+  }, [wantSlots, therapistId, serviceId, start, refresh]);
 
   useEffect(() => {
     if (step !== 2 || viewer !== undefined) return;

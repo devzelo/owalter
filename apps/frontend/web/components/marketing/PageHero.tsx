@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import type { ImageSlot } from "@/lib/data/images";
+import { BlendedPortrait } from "./BlendedPortrait";
 import { MediaFrame } from "./MediaFrame";
 import { Parallax } from "./Parallax";
 import { Reveal } from "./Reveal";
@@ -22,6 +23,7 @@ export function PageHero({
   image,
   imageRatio = "4/5",
   imageParallax = 0.08,
+  portrait = false,
 }: {
   label: string;
   title: string;
@@ -33,17 +35,19 @@ export function PageHero({
   imageRatio?: string;
   /** 0 for a photo that must show whole, like the portrait with his name printed on it. */
   imageParallax?: number;
+  /** The studio portrait blended into the band instead of a framed photo (About). */
+  portrait?: boolean;
 }) {
   return (
-    <section className="relative overflow-hidden bg-blue-950 text-white">
+    <section className="relative isolate overflow-hidden bg-blue-950 text-white">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_75%_at_90%_0%,rgb(43_91_169/0.5),transparent_60%),radial-gradient(40%_55%_at_0%_100%,rgb(232_81_31/0.16),transparent_70%)]" />
-      {!image && (
+      {!image && !portrait && (
         <Parallax speed={0.15} className="pointer-events-none absolute -top-10 -right-24 hidden opacity-[0.07] md:block">
           <LogoMark tone="white" className="h-[26rem] w-auto" idSuffix={`-hero-${label}`} />
         </Parallax>
       )}
 
-      <div className={`relative mx-auto grid max-w-[84rem] items-center gap-12 px-5 pt-10 pb-16 sm:px-8 sm:pb-20 lg:pt-14 lg:pb-24 ${image ? "lg:grid-cols-[1.1fr_0.9fr] lg:gap-16" : ""}`}>
+      <div className={`relative mx-auto grid max-w-[84rem] items-center gap-12 px-5 pt-10 pb-16 sm:px-8 sm:pb-20 lg:pt-14 lg:pb-24 ${image || portrait ? "lg:grid-cols-[1.1fr_0.9fr] lg:gap-16" : ""}`}>
         <div className="min-w-0">
           <Reveal>
             <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-1.5 text-[0.8125rem] text-blue-100">
@@ -71,7 +75,13 @@ export function PageHero({
           )}
         </div>
 
-        {image && (
+        {portrait && (
+          // Stretches into the band's bottom padding so he stands on its edge. No Reveal: its fade would break the blend.
+          <div className="relative -mb-16 min-h-[24rem] self-stretch sm:-mb-20 sm:min-h-[30rem] lg:-mb-24 lg:min-h-[34rem]">
+            <BlendedPortrait />
+          </div>
+        )}
+        {image && !portrait && (
           <Reveal delay={120} className="relative mx-auto w-full max-w-[30rem] lg:mx-0 lg:justify-self-end">
             <MediaFrame slot={image} ratio={imageRatio} parallax={imageParallax} priority rounded="rounded-[2rem]" className="shadow-[0_40px_80px_-32px_rgba(0,0,0,0.6)]" />
             <Parallax speed={-0.06} className="absolute -bottom-5 -left-5 sm:-left-8">
