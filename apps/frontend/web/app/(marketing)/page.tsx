@@ -232,7 +232,8 @@ export default function HomePage() {
                 <MediaFrame slot="session-treatment" ratio="1/1" rounded="rounded-[1.1rem]" />
               </div>
             </Parallax>
-            <Parallax speed={-0.06} className="absolute top-10 -left-3 sm:-left-6">
+            {/* Bottom left, clear of his face; the session photo takes the bottom right. */}
+            <Parallax speed={-0.06} className="absolute bottom-6 -left-3 sm:-left-6 lg:bottom-2">
               <div className="rounded-[1.25rem] bg-blue-950 px-6 py-5 text-white shadow-[var(--shadow-lift)]">
                 <p className="font-display text-4xl font-bold">15+</p>
                 <p className="mt-1 text-sm text-blue-100">years licensed</p>
