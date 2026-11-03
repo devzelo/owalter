@@ -425,6 +425,51 @@ export type AdminSetUserStatusInput = z.infer<typeof adminSetUserStatusInputSche
 export const adminUserResponseSchema = z.object({ user: adminUserSchema });
 export type AdminUserResponse = z.infer<typeof adminUserResponseSchema>;
 
+/**
+ * Everything the platform holds about one person, for a records request or
+ * before deletion (Agreement §11.1, BAA §2.5). Contains patient information.
+ */
+export const adminUserExportSchema = z.object({
+  exportedAt: z.string(),
+  account: z.object({
+    id: z.string(),
+    name: z.string(),
+    email: z.string(),
+    phone: z.string().nullable(),
+    gender: z.string().nullable(),
+    role: portalSchema,
+    status: accountStatusSchema,
+    emailVerified: z.boolean(),
+    mfaEnabled: z.boolean(),
+    createdAt: z.string(),
+    termsAcceptedAt: z.string().nullable(),
+  }),
+  therapistProfile: therapistProfileSchema.nullable(),
+  /** As patient or as therapist, oldest first, with reasons opened. */
+  appointments: z.array(appointmentSchema),
+});
+export type AdminUserExport = z.infer<typeof adminUserExportSchema>;
+
+/** Deleting takes the person's email, typed in full, so it can't be done by a slip. */
+export const adminDeleteUserInputSchema = z.object({ confirmEmail: emailSchema });
+export type AdminDeleteUserInput = z.infer<typeof adminDeleteUserInputSchema>;
+
+export const adminDeleteUserResponseSchema = z.object({
+  deleted: z.literal(true),
+  /** What happened to the person's appointment history. */
+  appointments: z.object({
+    mode: z.enum(["anonymise", "delete"]),
+    cancelled: z.number(),
+    anonymised: z.number(),
+    removed: z.number(),
+  }),
+});
+export type AdminDeleteUserResponse = z.infer<typeof adminDeleteUserResponseSchema>;
+
+/** How a deleted account appears in the appointment records that remain: this id, and this name. */
+export const DELETED_ACCOUNT_ID = "000000000000000000000000";
+export const DELETED_ACCOUNT_NAME = "Deleted account";
+
 /* ---- Admin: audit log (Agreement §11.1, BAA §8.4) ---- */
 
 export const AUDIT_OUTCOMES = ["success", "failure", "denied"] as const;

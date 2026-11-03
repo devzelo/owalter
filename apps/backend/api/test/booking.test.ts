@@ -2,7 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DateTime } from "luxon";
 import {
   APPOINTMENT_HISTORY_PAGE,
+  DELETED_ACCOUNT_ID,
+  DELETED_ACCOUNT_NAME,
   MAX_OPEN_REQUESTS,
+  adminDeleteUserResponseSchema,
+  adminUserExportSchema,
   adminUsersResponseSchema,
   apiErrorSchema,
   appointmentResponseSchema,
@@ -810,6 +814,98 @@ describe("admin user management", () => {
     } finally {
       await User.updateOne({ _id: therapistId }, { $set: { status: "approved" } });
     }
+  });
+
+  describe("export and deletion", () => {
+    const dataBox = createSecretBox(env.DATA_ENCRYPTION_KEY);
+    const weekAgo = () => new Date(Date.now() - 7 * 86_400_000);
+    /** A past session written straight to the database. */
+    const pastVisit = (patientId: unknown, therapist: unknown, reason: string) => {
+      const startsAt = weekAgo();
+      return Appointment.create({
+        patientId,
+        therapistId: therapist,
+        serviceId: "in-person-45",
+        serviceType: "in_person",
+        durationMinutes: 45,
+        priceCents: 9500,
+        startsAt,
+        endsAt: new Date(startsAt.getTime() + 45 * 60_000),
+        slotKeys: [],
+        active: false,
+        status: "completed",
+        reasonEnc: dataBox.seal(reason),
+      });
+    };
+
+    it("exports everything held about a person, with their reasons readable, and audits it", async () => {
+      await book(clinicTime(10));
+      const patient = await User.findOne({ email: "patient@example.com" }).lean();
+      const cookie = await adminCookie();
+      const body = adminUserExportSchema.parse(await (await get(`/admin/users/${patient!._id}/export`, cookie)).json());
+      expect(body.account).toMatchObject({ email: "patient@example.com", role: "patient", status: "approved" });
+      expect(body.appointments.map((a) => a.reason)).toContain("Synthetic knee pain");
+      expect(JSON.stringify(body)).not.toMatch(/"password"|totp/i);
+      expect(await AuditLog.countDocuments({ action: "admin.user_export", targetId: String(patient!._id) })).toBe(1);
+      expect((await get(`/admin/users/${patient!._id}/export`, patientCookie)).status).toBe(401);
+    });
+
+    it("deletes a patient only once suspended and confirmed, and leaves nothing that identifies them", async () => {
+      const leaving = await createUser("leaving@example.com", "patient", "approved", "Leaving Synthetic");
+      const theirSession = await login("leaving@example.com");
+      expect((await book(clinicTime(11), theirSession)).status).toBe(201);
+      await pastVisit(leaving._id, therapistId, "Old synthetic visit");
+      const cookie = await adminCookie();
+      const url = `/admin/users/${leaving._id}/delete`;
+
+      expect(await errorOf(await post(url, { confirmEmail: "leaving@example.com" }, cookie))).toMatchObject({ code: "invalid_state" });
+      await post(`/admin/users/${leaving._id}/status`, { status: "suspended" }, cookie);
+      expect(await errorOf(await post(url, { confirmEmail: "someone-else@example.com" }, cookie))).toMatchObject({ code: "invalid_input" });
+
+      const res = await post(url, { confirmEmail: "leaving@example.com" }, cookie);
+      expect(adminDeleteUserResponseSchema.parse(await res.json()).appointments).toMatchObject({ mode: "anonymise", anonymised: 2 });
+
+      expect(await User.exists({ _id: leaving._id })).toBeNull();
+      expect(await WebSession.countDocuments({ userId: leaving._id })).toBe(0);
+      expect(await Appointment.countDocuments({ patientId: leaving._id })).toBe(0);
+      const kept = await Appointment.find({ patientId: DELETED_ACCOUNT_ID }).lean();
+      expect(kept).toHaveLength(2);
+      expect(kept.every((a) => !a.reasonEnc && !a.active)).toBe(true);
+      // The therapist's records keep their shape, pointing at nobody.
+      const { appointments } = appointmentsResponseSchema.parse(await (await get("/appointments", therapistCookie)).json());
+      expect(appointments.filter((a) => a.patient.id === DELETED_ACCOUNT_ID).map((a) => a.patient.name)).toEqual([
+        DELETED_ACCOUNT_NAME,
+        DELETED_ACCOUNT_NAME,
+      ]);
+      expect(await AuditLog.countDocuments({ action: "admin.user_delete", targetId: String(leaving._id) })).toBe(1);
+    });
+
+    it("removes the patient's history instead when the retention rule says so", async () => {
+      const strict = createApp(
+        loadEnv({ NODE_ENV: "test", WEB_ORIGINS: ORIGIN, ADMIN_ORIGINS: ADMIN_ORIGIN, DELETED_ACCOUNT_APPOINTMENTS: "delete" }),
+        { mailer: { send: async (m) => void outbox.push(m) } },
+      );
+      const leaving = await createUser("leaving2@example.com", "patient", "suspended");
+      await pastVisit(leaving._id, therapistId, "Another synthetic visit");
+      const res = await strict.request(`/admin/users/${leaving._id}/delete`, {
+        method: "POST",
+        headers: { origin: ADMIN_ORIGIN, "content-type": "application/json", cookie: await adminCookie() },
+        body: JSON.stringify({ confirmEmail: "leaving2@example.com" }),
+      });
+      expect(adminDeleteUserResponseSchema.parse(await res.json()).appointments).toMatchObject({ mode: "delete", removed: 1 });
+      expect(await Appointment.countDocuments({ patientId: { $in: [leaving._id, DELETED_ACCOUNT_ID] } })).toBe(0);
+    });
+
+    it("never removes other patients' records when a therapist is deleted", async () => {
+      const leavingDoc = await createUser("leaving-doc@example.com", "doctor", "rejected", "Dr. Leaving");
+      const patient = await User.findOne({ email: "patient@example.com" }).lean();
+      await pastVisit(patient!._id, leavingDoc._id, "Visit with a therapist who left");
+      const res = await post(`/admin/users/${leavingDoc._id}/delete`, { confirmEmail: "leaving-doc@example.com" }, await adminCookie());
+      expect(res.status).toBe(200);
+      const { appointments } = appointmentsResponseSchema.parse(await (await get("/appointments", patientCookie)).json());
+      const visit = appointments.find((a) => a.reason === "Visit with a therapist who left");
+      expect(visit?.therapist).toMatchObject({ id: DELETED_ACCOUNT_ID, name: DELETED_ACCOUNT_NAME });
+    });
   });
 
   it("won't approve an account whose email isn't confirmed", async () => {

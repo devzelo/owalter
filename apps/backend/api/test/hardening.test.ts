@@ -67,6 +67,12 @@ describe("environment", () => {
     expect(() => loadEnv({ NODE_ENV: "test", COOKIE_DOMAIN: "example.com" })).toThrow(/COOKIE_DOMAIN/);
   });
 
+  it("keeps account deletion closed in production until the retention rule is set", () => {
+    expect(loadEnv(PROD).deletedAccountAppointments).toBeNull();
+    expect(loadEnv({ ...PROD, DELETED_ACCOUNT_APPOINTMENTS: "delete" }).deletedAccountAppointments).toBe("delete");
+    expect(loadEnv({ NODE_ENV: "test" }).deletedAccountAppointments).toBe("anonymise");
+  });
+
   it("keeps patient-data functions off in production until authorized", () => {
     expect(loadEnv(PROD).patientDataEnabled).toBe(false);
     expect(loadEnv({ ...PROD, PATIENT_DATA_ENABLED: "true" }).patientDataEnabled).toBe(true);

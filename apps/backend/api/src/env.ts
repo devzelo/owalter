@@ -86,6 +86,14 @@ const envSchema = z
      * client authorizes them in writing (BAA §9.4); on elsewhere, with synthetic data.
      */
     PATIENT_DATA_ENABLED: z.enum(["true", "false"]).optional(),
+    /**
+     * What happens to a deleted patient's appointment history: `anonymise`
+     * keeps the rows with nothing that identifies them, `delete` removes them.
+     * The client's retention rule decides; until it's set in production,
+     * accounts can't be deleted. (Other patients' records are never removed
+     * when a therapist's account is deleted: the therapist is anonymised.)
+     */
+    DELETED_ACCOUNT_APPOINTMENTS: z.enum(["anonymise", "delete"]).optional(),
   })
   .refine((e) => e.NODE_ENV !== "production" || Boolean(e.MONGODB_URI), {
     message: "MONGODB_URI is required in production",
@@ -143,10 +151,13 @@ const envSchema = z
     message: "Set TRUST_PROXY_HOPS in production (1 for Cloud Run on its own URL)",
     path: ["TRUST_PROXY_HOPS"],
   })
-  .transform(({ PATIENT_DATA_ENABLED, TRUST_PROXY_HOPS, ...e }) => ({
+  .transform(({ PATIENT_DATA_ENABLED, TRUST_PROXY_HOPS, DELETED_ACCOUNT_APPOINTMENTS, ...e }) => ({
     ...e,
     TRUST_PROXY_HOPS: TRUST_PROXY_HOPS ?? 0,
     patientDataEnabled: PATIENT_DATA_ENABLED ? PATIENT_DATA_ENABLED === "true" : e.NODE_ENV !== "production",
+    /** Null in production until the client's retention rule is set: deletion stays closed. */
+    deletedAccountAppointments:
+      DELETED_ACCOUNT_APPOINTMENTS ?? (e.NODE_ENV === "production" ? null : ("anonymise" as const)),
   }));
 
 export type Env = z.infer<typeof envSchema>;

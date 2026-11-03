@@ -2,9 +2,11 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import mongoose from "mongoose";
 import {
+  adminDeleteUserInputSchema,
   adminSetUserStatusInputSchema,
   adminUsersQuerySchema,
   type AccountStatus,
+  type AdminDeleteUserResponse,
   type AdminUser,
   type AdminUserResponse,
   type AdminUsersResponse,
@@ -12,6 +14,9 @@ import {
 } from "@owalter/contracts";
 import { TherapistProfile, User } from "@owalter/db";
 import { cancelFutureAppointments } from "../appointments/routes.js";
+import type { Env } from "../env.js";
+import type { SecretBox } from "../lib/secret-box.js";
+import { deleteAccount, exportAccount } from "./account-data.js";
 import { MFA_FIELDS } from "../auth/mfa.js";
 import { requireRole } from "../auth/middleware.js";
 import { issueCode } from "../auth/one-time-code.js";
@@ -78,7 +83,7 @@ async function toDtos(users: UserRow[]): Promise<AdminUser[]> {
  * authenticator so the person can sign in with their password and set it up
  * again.
  */
-export function adminUserRoutes(mailer: Mailer, hasher: Hasher) {
+export function adminUserRoutes(env: Env, mailer: Mailer, hasher: Hasher, dataBox: SecretBox) {
   const r = new Hono<AppEnv>();
   r.use("*", requireRole("admin"));
 
@@ -183,6 +188,62 @@ export function adminUserRoutes(mailer: Mailer, hasher: Hasher) {
     sendNotice(mailer, user.email, NOTICES.passwordResetCode(code, RESET_RULES.codeMinutes));
     await audit(c, { action: "admin.user_password_reset", outcome: "success", targetType: "user", targetId: id });
     const body: OkResponse = { ok: true };
+    return c.json(body);
+  });
+
+  /**
+   * Everything held about the person, as JSON, for a records request or
+   * before deletion. It contains patient information, so it's audited.
+   */
+  r.get("/:id/export", async (c) => {
+    const id = accountId(c.req.param("id"));
+    const body = await exportAccount(id, dataBox);
+    if (!body) fail(404, "not_found", "Account not found.");
+    await audit(c, {
+      action: "admin.user_export",
+      outcome: "success",
+      targetType: "user",
+      targetId: id,
+      meta: { appointments: body.appointments.length },
+    });
+    return c.json(body);
+  });
+
+  /**
+   * Deletes an account for good (Agreement §11.1, BAA §2.5). Only once it's
+   * suspended or rejected, so it's already signed out and off the directory,
+   * and only with its email typed in full.
+   */
+  r.post("/:id/delete", zValidator("json", adminDeleteUserInputSchema, validationHook), async (c) => {
+    const id = accountId(c.req.param("id"));
+    const mode = env.deletedAccountAppointments;
+    if (!mode) {
+      fail(
+        409,
+        "invalid_state",
+        "Account deletion isn't available yet: the practice hasn't set how long to keep a deleted patient's appointment history.",
+      );
+    }
+    const user = await User.findById(id).select("email userType status").lean();
+    if (!user || !roleForUserType(user.userType)) fail(404, "not_found", "Account not found.");
+    if (user.status !== "suspended" && user.status !== "rejected") {
+      fail(409, "invalid_state", "Suspend the account first, then delete it.");
+    }
+    if (c.req.valid("json").confirmEmail !== user.email) {
+      fail(400, "invalid_input", "That isn't this account's email address.");
+    }
+
+    const result = await deleteAccount(user, mode);
+    for (const email of result.notify) sendNotice(mailer, email, NOTICES.appointmentUpdate());
+    const { notify: _notify, ...appointments } = result;
+    await audit(c, {
+      action: "admin.user_delete",
+      outcome: "success",
+      targetType: "user",
+      targetId: id,
+      meta: { role: user.userType === "doctor" ? "therapist" : "patient", ...appointments },
+    });
+    const body: AdminDeleteUserResponse = { deleted: true, appointments };
     return c.json(body);
   });
 

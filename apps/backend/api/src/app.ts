@@ -158,7 +158,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));
   app.route("/", therapistRoutes());
   app.route("/appointments", appointmentRoutes(env, mailer, dataBox));
-  app.route("/admin/users", adminUserRoutes(mailer, hasher));
+  app.route("/admin/users", adminUserRoutes(env, mailer, hasher, dataBox));
   app.route("/admin/audit", adminAuditRoutes());
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found." } }, 404));

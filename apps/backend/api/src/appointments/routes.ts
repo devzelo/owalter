@@ -3,6 +3,8 @@ import { zValidator } from "@hono/zod-validator";
 import mongoose from "mongoose";
 import {
   APPOINTMENT_HISTORY_PAGE,
+  DELETED_ACCOUNT_ID,
+  DELETED_ACCOUNT_NAME,
   MAX_OPEN_REQUESTS,
   appointmentsQuerySchema,
   confirmAppointmentInputSchema,
@@ -77,6 +79,7 @@ export async function appointmentDtos(docs: Lean[], dataBox: SecretBox): Promise
     TherapistProfile.find({ userId: { $in: ids } }).select("userId title").lean(),
   ]);
   const names = new Map(users.map((u) => [String(u._id), u.name ?? ""]));
+  names.set(DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME);
   const titles = new Map(profiles.map((p) => [String(p.userId), p.title]));
 
   return docs.map((d) => {
