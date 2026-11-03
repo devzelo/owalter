@@ -35,12 +35,12 @@ import { PROGRAMS, RECOVERY_SERIES, EXERCISES, type Program } from "@/lib/data/c
 import { cn } from "@owalter/ui/lib/utils";
 
 const ACCENT: Record<string, { grad: string; chip: string; ring: string }> = {
-  flame: { grad: "from-flame-500 to-flame-600", chip: "bg-flame-50 text-flame-600", ring: "#e8511f" },
-  blue: { grad: "from-blue-500 to-blue-700", chip: "bg-blue-50 text-blue-600", ring: "#2b5ba9" },
-  magenta: { grad: "from-magenta-500 to-magenta-600", chip: "bg-magenta-50 text-magenta-600", ring: "#ce1e86" },
-  mint: { grad: "from-mint-500 to-mint-600", chip: "bg-mint-50 text-mint-600", ring: "#16a86a" },
-  violet: { grad: "from-violet-500 to-violet-600", chip: "bg-violet-50 text-violet-600", ring: "#7355d6" },
-  amber: { grad: "from-amber-500 to-amber-600", chip: "bg-amber-50 text-amber-600", ring: "#e0930a" },
+  flame: { grad: "bg-flame-550", chip: "bg-flame-50 text-flame-700", ring: "#e8511f" },
+  blue: { grad: "bg-blue-600", chip: "bg-blue-50 text-blue-600", ring: "#2b5ba9" },
+  magenta: { grad: "bg-magenta-600", chip: "bg-magenta-50 text-magenta-600", ring: "#ce1e86" },
+  mint: { grad: "bg-mint-600", chip: "bg-mint-50 text-mint-600", ring: "#16a86a" },
+  violet: { grad: "bg-violet-600", chip: "bg-violet-50 text-violet-600", ring: "#7355d6" },
+  amber: { grad: "bg-amber-600", chip: "bg-amber-50 text-amber-600", ring: "#e0930a" },
 };
 
 const CATEGORIES = ["All", "Rehabilitation", "Wellness Plan", "Mental Wellness"];
@@ -132,7 +132,6 @@ export default function ProgramsPage() {
           trend="up"
           icon={TrendingUp}
           tone="violet"
-          spark={[78, 81, 84, 86, 88, 90, 92]}
         />
       </div>
 
@@ -166,8 +165,8 @@ export default function ProgramsPage() {
                 className={cn(
                   "rounded-lg border px-3.5 py-2 text-[0.75rem] font-semibold transition-colors",
                   category === c
-                    ? "border-flame-550 bg-flame-550 text-white"
-                    : "border-ink-200 bg-white text-ink-600 hover:border-flame-300",
+                    ? "border-accent bg-accent text-white"
+                    : "border-ink-200 bg-white text-ink-600 hover:border-accent-line",
                 )}
               >
                 {c}
@@ -202,7 +201,7 @@ export default function ProgramsPage() {
                 const a = ACCENT[p.accent];
                 return (
                   <Card key={p.id} hover className="flex flex-col overflow-hidden">
-                    <div className={cn("relative h-24 bg-gradient-to-br p-5", a.grad)}>
+                    <div className={cn("relative h-24 p-5", a.grad)}>
                       <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-15" />
                       <div className="relative flex items-start justify-between">
                         <Badge className="bg-white/20 text-white ring-white/25">
@@ -326,7 +325,7 @@ export default function ProgramsPage() {
                   { v: "184", l: "Total sessions" },
                 ].map((s) => (
                   <div key={s.l} className="rounded-xl bg-ink-50 py-3 text-center">
-                    <p className="font-display text-xl font-extrabold">{s.v}</p>
+                    <p className="font-display text-xl font-bold">{s.v}</p>
                     <p className="text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
                   </div>
                 ))}
@@ -354,7 +353,7 @@ export default function ProgramsPage() {
           </Card>
 
           <Card className="overflow-hidden">
-            <div className="bg-gradient-to-br from-violet-500 to-violet-600 p-5 text-white">
+            <div className="bg-violet-600 p-5 text-white">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/20">
                 <Sparkles size={18} />
               </span>
@@ -416,7 +415,7 @@ export default function ProgramsPage() {
                 { v: `${detail.progress}%`, l: "Complete" },
               ].map((s) => (
                 <div key={s.l} className="rounded-2xl bg-ink-50 p-4 text-center">
-                  <p className="font-display text-2xl font-extrabold">{s.v}</p>
+                  <p className="font-display text-2xl font-bold">{s.v}</p>
                   <p className="mt-0.5 text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
                 </div>
               ))}

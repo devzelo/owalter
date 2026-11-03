@@ -114,7 +114,7 @@ export default function PatientsPage() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total patients" value={String(counts.all)} delta="2 added this week" trend="up" icon={Users} tone="magenta" />
         <StatCard label="Active care" value={String(counts.active)} delta="On a live program" trend="flat" icon={UserCheck} tone="mint" />
-        <StatCard label="Avg. adherence" value="85%" delta="+3 vs. last month" trend="up" icon={Activity} tone="blue" spark={[76, 78, 80, 81, 83, 84, 85]} />
+        <StatCard label="Avg. adherence" value="85%" delta="+3 vs. last month" trend="up" icon={Activity} tone="blue" />
         <StatCard label="Discharged" value={String(counts.completed)} delta="Goals met" trend="up" icon={CheckCircle2} tone="violet" />
       </div>
 
@@ -380,7 +380,7 @@ export default function PatientsPage() {
                 { v: detail.lastSeen, l: "Last seen" },
               ].map((s) => (
                 <div key={s.l} className="rounded-2xl border border-ink-100 p-4 text-center">
-                  <p className="font-display text-xl font-extrabold">{s.v}</p>
+                  <p className="font-display text-xl font-bold">{s.v}</p>
                   <p className="mt-0.5 text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
                 </div>
               ))}

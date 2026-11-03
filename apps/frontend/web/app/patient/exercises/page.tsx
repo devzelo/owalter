@@ -128,7 +128,6 @@ export default function ExercisesPage() {
           trend="up"
           icon={Clock}
           tone="flame"
-          spark={[24, 30, 28, 35, 34, 38, 42]}
         />
         <StatCard
           label="Current streak"
@@ -154,7 +153,7 @@ export default function ExercisesPage() {
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline justify-between">
               <h2 className="text-sm font-bold">Today&apos;s progress</h2>
-              <span className="font-display text-lg font-extrabold text-flame-600">
+              <span className="font-display text-lg font-bold text-accent-ink">
                 {pct}%
               </span>
             </div>
@@ -241,8 +240,8 @@ export default function ExercisesPage() {
                 className={cn(
                   "rounded-lg border px-3 py-1.5 pointer-coarse:min-h-11 text-[0.75rem] font-semibold transition-colors",
                   part === b
-                    ? "border-flame-550 bg-flame-550 text-white"
-                    : "border-ink-200 bg-white text-ink-600 hover:border-flame-300",
+                    ? "border-accent bg-accent text-white"
+                    : "border-ink-200 bg-white text-ink-600 hover:border-accent-line",
                 )}
               >
                 {b}
@@ -288,7 +287,7 @@ export default function ExercisesPage() {
                       >
                         <Dumbbell size={44} strokeWidth={1.2} className="text-ink-300" />
                         <span className="absolute inset-0 flex items-center justify-center bg-ink-900/0 transition-colors group-hover:bg-ink-900/40 group-focus-visible:bg-ink-900/40">
-                          <span className="flex h-12 w-12 scale-90 items-center justify-center rounded-full bg-white text-flame-600 opacity-0 shadow-lg transition-all group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100">
+                          <span className="flex h-12 w-12 scale-90 items-center justify-center rounded-full bg-white text-accent-ink opacity-0 shadow-lg transition-all group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100">
                             <Play size={19} className="ml-0.5 fill-current" />
                           </span>
                         </span>
@@ -306,7 +305,7 @@ export default function ExercisesPage() {
                           size={15}
                           className={cn(
                             favs.includes(e.id)
-                              ? "fill-flame-500 text-flame-500"
+                              ? "fill-accent text-accent"
                               : "text-ink-400",
                           )}
                         />
@@ -380,7 +379,7 @@ export default function ExercisesPage() {
                               "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
                               isDone
                                 ? "bg-mint-500 text-white"
-                                : "border-2 border-ink-200 text-transparent hover:border-flame-400",
+                                : "border-2 border-ink-200 text-transparent hover:border-accent",
                             )}
                           >
                             <CheckCircle2 size={15} />
@@ -446,7 +445,7 @@ export default function ExercisesPage() {
                 "Quality beats reps. Eight clean repetitions beat twelve sloppy ones.",
               ].map((t) => (
                 <div key={t} className="flex gap-2.5">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-flame-500" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
                   <p className="text-[0.8125rem] leading-relaxed text-ink-600">{t}</p>
                 </div>
               ))}
@@ -482,7 +481,7 @@ export default function ExercisesPage() {
         {detail && (
           <div className="min-w-0 space-y-5">
             <div className="flex aspect-video items-center justify-center rounded-2xl bg-gradient-to-br from-ink-100 to-ink-200">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-flame-600 shadow-lg">
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-accent-ink shadow-lg">
                 <Play size={24} className="ml-1 fill-current" />
               </span>
             </div>
@@ -494,7 +493,7 @@ export default function ExercisesPage() {
                 { v: detail.equipment, l: "Equipment" },
               ].map((s) => (
                 <div key={s.l} className="rounded-2xl bg-ink-50 p-3.5 text-center">
-                  <p className="font-display text-sm font-extrabold">{s.v}</p>
+                  <p className="font-display text-sm font-bold">{s.v}</p>
                   <p className="mt-0.5 text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
                 </div>
               ))}

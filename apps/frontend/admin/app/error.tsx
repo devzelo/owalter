@@ -15,10 +15,10 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
     <main
       id="main"
       tabIndex={-1}
-      className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-ink-50 px-6 text-center"
+      className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-cream-50 px-6 text-center"
     >
       <LogoMark className="h-12 w-auto" idSuffix="-admin-error" />
-      <h1 className="font-display text-2xl font-extrabold">Something went wrong</h1>
+      <h1 className="font-display text-2xl font-bold">Something went wrong</h1>
       <p className="max-w-sm text-sm leading-relaxed text-ink-600">
         This page hit a problem. Try again; if it keeps happening, sign out and back in.
       </p>

@@ -14,7 +14,9 @@ type Variant =
   | "ghost"
   | "soft"
   | "dark"
-  | "danger";
+  | "danger"
+  /** For dark surfaces: white text on a faint glass fill. */
+  | "glass";
 
 type Size = "sm" | "md" | "lg" | "xl" | "icon";
 
@@ -34,6 +36,7 @@ const VARIANTS: Record<Variant, string> = {
   soft: "bg-flame-50 text-flame-700 hover:bg-flame-100",
   dark: "bg-ink-900 text-white hover:bg-ink-800",
   danger: "bg-rose-500 text-white hover:bg-rose-600",
+  glass: "border border-white/25 bg-white/10 text-white hover:border-white/50 hover:bg-white/20",
 };
 
 /* Compact sizes grow to the 44px touch minimum on touch screens only, so the

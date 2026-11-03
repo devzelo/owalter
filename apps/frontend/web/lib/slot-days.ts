@@ -1,5 +1,4 @@
 import type { SlotsResponse } from "@owalter/contracts";
-import { formatDay } from "@/lib/appointments";
 
 /* Open times grouped by the viewer's own calendar: shared by the portal's
    booking dialog and the website's booking widget. */
@@ -12,10 +11,11 @@ export const addDays = (date: string, days: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-/** The label for a calendar date, whatever zone the browser is in. */
+/** Weekday, day number and month for a calendar date, whatever zone the browser is in. */
 export const dayLabel = (date: string) => {
   const d = new Date(`${date}T12:00:00`);
-  return formatDay(d).split(" ");
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", options).format(d);
+  return [part({ weekday: "short" }), part({ day: "numeric" }), part({ month: "short" })];
 };
 
 /** A date on the viewer's own calendar. */

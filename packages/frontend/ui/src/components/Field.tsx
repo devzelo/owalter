@@ -12,9 +12,9 @@ import { cn } from "../lib/utils";
 
 const SHELL =
   "group relative flex items-center gap-3 rounded-2xl border bg-ink-50/70 px-4 transition-all duration-200";
-const SHELL_IDLE = "border-flame-100";
+const SHELL_IDLE = "border-ink-200";
 const SHELL_FOCUS =
-  "focus-within:border-flame-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-flame-500/10";
+  "focus-within:border-accent-line focus-within:bg-white focus-within:ring-4 focus-within:ring-accent/10";
 const SHELL_ERROR = "border-rose-300 bg-rose-50/50";
 
 export function Field({
@@ -60,7 +60,7 @@ export function Field({
               "shrink-0 transition-colors",
               error
                 ? "text-rose-500"
-                : "text-ink-800 group-focus-within:text-flame-500",
+                : "text-ink-800 group-focus-within:text-accent",
             )}
           >
             {icon}
@@ -162,7 +162,7 @@ export function PasswordInput({
         onClick={() => setShown((s) => !s)}
         aria-label={shown ? "Hide password" : "Show password"}
         aria-pressed={shown}
-        className="-mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-800 transition-colors hover:text-flame-500"
+        className="-mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-800 transition-colors hover:text-accent"
       >
         {shown ? <Eye size={19} /> : <EyeOff size={19} />}
       </button>
@@ -236,7 +236,7 @@ export function TextArea({
       <textarea
         id={id}
         className={cn(
-          "w-full rounded-2xl border border-flame-100 bg-ink-50/70 px-4 py-3.5 text-[0.9375rem] font-medium text-ink-900 outline-none transition-all placeholder:text-ink-400 focus:border-flame-300 focus:bg-white focus:ring-4 focus:ring-flame-500/10",
+          "w-full rounded-2xl border border-ink-200 bg-ink-50/70 px-4 py-3.5 text-[0.9375rem] font-medium text-ink-900 outline-none transition-all placeholder:text-ink-400 focus:border-accent-line focus:bg-white focus:ring-4 focus:ring-accent/10",
           error && "border-rose-300 bg-rose-50/50",
           className,
         )}
@@ -285,8 +285,8 @@ export function Checkbox({
         className={cn(
           "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[6px] border-2 transition-all duration-150",
           on
-            ? "border-flame-550 bg-flame-550 text-white"
-            : "border-ink-400 bg-white group-hover:border-flame-300",
+            ? "border-accent bg-accent text-white"
+            : "border-ink-400 bg-white group-hover:border-accent-line",
         )}
       >
         {on && <Check size={12} strokeWidth={3.5} />}
@@ -328,8 +328,9 @@ export function Toggle({
       aria-label={label ?? ariaLabel ?? "Toggle"}
       onClick={toggle}
       className={cn(
-        "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-['']",
-        on ? "bg-flame-550" : "bg-ink-300",
+        "relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500",
+        // Off has a visible outline (3:1 against white), not just a pale track.
+        on ? "bg-accent" : "bg-ink-200 ring-1 ring-ink-400 ring-inset",
       )}
     >
       <span

@@ -33,7 +33,7 @@ const KIND_ICON = {
 
 const KIND_TONE: Record<string, string> = {
   appointment: "bg-blue-50 text-blue-600",
-  message: "bg-flame-50 text-flame-600",
+  message: "bg-accent-soft text-accent-ink",
   program: "bg-violet-50 text-violet-600",
   billing: "bg-mint-50 text-mint-600",
   system: "bg-ink-100 text-ink-500",
@@ -76,7 +76,7 @@ export function NotificationCenter({
     return [...set.entries()];
   }, [live]);
 
-  const accentBg = accent === "flame" ? "bg-flame-550" : "bg-magenta-500";
+  const accentBg = accent === "flame" ? "bg-accent" : "bg-magenta-500";
 
   return (
     <>
@@ -156,7 +156,7 @@ export function NotificationCenter({
                       key={n.id}
                       className={cn(
                         "group flex gap-4 p-4 transition-colors hover:bg-ink-50/70 sm:p-5",
-                        isUnread && "bg-flame-50/30",
+                        isUnread && "bg-accent-soft/30",
                       )}
                     >
                       <span
@@ -189,7 +189,7 @@ export function NotificationCenter({
                             <Link
                               href={n.href}
                               onClick={() => setRead((r) => [...r, n.id])}
-                              className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-flame-600 transition-colors hover:text-flame-700 pointer-coarse:-my-3 pointer-coarse:py-3"
+                              className="inline-flex items-center gap-1 text-[0.6875rem] font-bold text-accent-ink transition-colors hover:text-accent-ink pointer-coarse:-my-3 pointer-coarse:py-3"
                             >
                               View
                               <ArrowRight size={11} />
@@ -247,7 +247,7 @@ export function NotificationCenter({
         <aside className="min-w-0 space-y-5">
           <Card className="p-5">
             <h3 className="flex items-center gap-2 text-sm font-bold">
-              <Bell size={15} className="text-flame-500" />
+              <Bell size={15} className="text-accent" />
               Summary
             </h3>
             <div className="mt-4 space-y-3">

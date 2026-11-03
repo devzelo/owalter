@@ -309,7 +309,7 @@ export default function TherapistExercisesPage() {
             <CardBody className="space-y-3">
               {mostUsed.map((e, i) => (
                 <div key={e.id} className="flex items-center gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-magenta-50 text-[0.6875rem] font-extrabold text-magenta-600">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-magenta-50 text-[0.6875rem] font-bold text-magenta-600">
                     {i + 1}
                   </span>
                   <div className="min-w-0 flex-1">

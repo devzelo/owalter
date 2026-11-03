@@ -248,16 +248,16 @@ export function BookingModal({ open, onClose, onDone, therapist, reschedule }: B
                   className={cn(
                     "flex min-h-11 flex-col items-center rounded-xl border-2 px-1 py-2 text-center transition-colors",
                     day === d.date
-                      ? "border-flame-550 bg-flame-50 text-flame-700"
+                      ? "border-accent bg-accent-soft text-accent-ink"
                       : loadingSlots
                         ? "cursor-wait border-ink-100 text-ink-400"
                         : empty
                           ? "cursor-not-allowed border-ink-100 bg-ink-50 text-ink-400 line-through"
-                          : "border-ink-100 text-ink-700 hover:border-flame-300",
+                          : "border-ink-100 text-ink-700 hover:border-accent-line",
                   )}
                 >
                   <span className="text-[0.6875rem] font-semibold">{weekday}</span>
-                  <span className="font-display text-sm font-extrabold">{date}</span>
+                  <span className="font-display text-sm font-bold">{date}</span>
                   <span className="text-[0.6875rem]">{month}</span>
                 </button>
               );
@@ -283,7 +283,7 @@ export function BookingModal({ open, onClose, onDone, therapist, reschedule }: B
               {times.map((iso) => (
                 <label
                   key={iso}
-                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 border-ink-100 px-2 text-center text-[0.8125rem] font-bold transition-colors hover:border-flame-300 has-[:checked]:border-flame-550 has-[:checked]:bg-flame-550 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-500"
+                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 border-ink-100 px-2 text-center text-[0.8125rem] font-bold transition-colors hover:border-accent-line has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-500"
                 >
                   <input
                     type="radio"

@@ -55,7 +55,7 @@ export default function AdminHome() {
 
   return (
     <>
-      <h1 className="text-2xl font-extrabold sm:text-[1.75rem]">
+      <h1 className="font-display text-[1.625rem] leading-tight font-bold tracking-[-0.02em] text-ink-900 sm:text-[2rem]">
         {user ? `Welcome, ${firstName(user.name)}` : "Admin portal"}
       </h1>
       <p className="mt-1 max-w-2xl text-sm text-ink-500">
@@ -87,7 +87,7 @@ export default function AdminHome() {
         {MODULES.map((m) => {
           const content = (
             <Card hover={Boolean(m.href)} className="flex h-full items-start gap-4 p-5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-flame-50 text-flame-600">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
                 <m.icon size={20} aria-hidden />
               </span>
               <div className="min-w-0">

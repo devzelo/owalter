@@ -254,6 +254,34 @@
    Base
    ============================================================ */
 
+/*
+ * Accent (docs/plan §4.2): flame on the public site and in the patient portal,
+ * magenta for therapists and admin. Components use bg-accent, text-accent-ink,
+ * bg-accent-soft and border-accent-line; a portal sets data-accent on its
+ * shell (and <html>, so dialogs follow).
+ */
+@theme inline {
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-line: var(--accent-line);
+}
+
+:root,
+[data-accent="flame"] {
+  --accent: var(--color-flame-550);
+  --accent-soft: var(--color-flame-50);
+  --accent-ink: var(--color-flame-700);
+  --accent-line: var(--color-flame-200);
+}
+
+[data-accent="magenta"] {
+  --accent: var(--color-magenta-500);
+  --accent-soft: var(--color-magenta-50);
+  --accent-ink: var(--color-magenta-700);
+  --accent-line: var(--color-magenta-200);
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;

@@ -114,8 +114,8 @@ export default function ReportsPage() {
       {tab === "overview" && (
         <div className="min-w-0 space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Sessions delivered" value="131" delta="+5.6% vs. January" trend="up" icon={CalendarCheck} tone="magenta" spark={[86, 95, 92, 108, 101, 124, 131]} />
-            <StatCard label="Utilisation" value="82%" delta="Target is 78%" trend="up" icon={Clock} tone="blue" spark={[71, 74, 73, 78, 76, 80, 82]} />
+            <StatCard label="Sessions delivered" value="131" delta="+5.6% vs. January" trend="up" icon={CalendarCheck} tone="magenta" />
+            <StatCard label="Utilisation" value="82%" delta="Target is 78%" trend="up" icon={Clock} tone="blue" />
             <StatCard label="Active patients" value="148" delta="+4 this month" trend="up" icon={Users} tone="violet" />
             <StatCard label="Patient rating" value="4.9" delta="218 reviews" trend="flat" icon={Star} tone="amber" />
           </div>
@@ -223,7 +223,7 @@ export default function ReportsPage() {
                 <Tr key={o.measure}>
                   <Td className="font-semibold text-ink-900">{o.measure}</Td>
                   <Td className="text-ink-400">{o.baseline}</Td>
-                  <Td className="font-display font-extrabold text-ink-900">{o.current}</Td>
+                  <Td className="font-display font-bold text-ink-900">{o.current}</Td>
                   <Td>{o.target}</Td>
                   <Td>
                     <div className="w-32">
@@ -269,8 +269,8 @@ export default function ReportsPage() {
       {tab === "retention" && (
         <div className="min-w-0 space-y-6">
           <div className="grid gap-4 sm:grid-cols-3">
-            <StatCard label="Retention rate" value="91%" delta="+3 pts vs. January" trend="up" icon={Users} tone="mint" spark={RETENTION.retained} />
-            <StatCard label="Program completion" value="79%" delta="+5 pts vs. January" trend="up" icon={CalendarCheck} tone="magenta" spark={RETENTION.completed} />
+            <StatCard label="Retention rate" value="91%" delta="+3 pts vs. January" trend="up" icon={Users} tone="mint" />
+            <StatCard label="Program completion" value="79%" delta="+5 pts vs. January" trend="up" icon={CalendarCheck} tone="magenta" />
             <StatCard label="No-show rate" value="3.1%" delta="−0.8 pts vs. January" trend="down" icon={Clock} tone="blue" />
           </div>
 

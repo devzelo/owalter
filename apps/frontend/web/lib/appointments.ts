@@ -14,10 +14,15 @@ export type PortalAppointment = Appointment & {
   live?: ApiAppointment;
 };
 
-/** "Tue 3 Nov": the format the date blocks split on spaces. */
+/** "Tue, Nov 3": US order (docs/plan §4.6). */
 export function formatDay(date: Date) {
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", options).format(date);
-  return `${part({ weekday: "short" })} ${part({ day: "numeric" })} ${part({ month: "short" })}`;
+  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+/** The pieces of a "Tue, Nov 3" label, for date blocks: never split the text yourself. */
+export function dayParts(label: string) {
+  const m = /^(\w+),? (\w+) (\d{1,2})/.exec(label);
+  return m ? { weekday: m[1]!, month: m[2]!, day: m[3]! } : { weekday: label, month: "", day: "" };
 }
 
 export function timeGreeting(now = new Date()) {

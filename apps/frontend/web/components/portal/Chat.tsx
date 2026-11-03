@@ -88,7 +88,7 @@ export function Chat({
     }, 2600);
   };
 
-  const accentBg = accent === "flame" ? "bg-flame-550" : "bg-magenta-500";
+  const accentBg = accent === "flame" ? "bg-accent" : "bg-magenta-500";
 
   return (
     <div className="flex h-[calc(100dvh-10.5rem)] min-h-[34rem] overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-[var(--shadow-soft)]">
@@ -127,7 +127,7 @@ export function Chat({
                 }}
                 className={cn(
                   "flex w-full items-start gap-3 border-b border-ink-100 p-4 text-left transition-colors",
-                  c.id === activeId ? "bg-flame-50/60" : "hover:bg-ink-50",
+                  c.id === activeId ? "bg-accent-soft/60" : "hover:bg-ink-50",
                 )}
               >
                 <Avatar
@@ -271,7 +271,7 @@ export function Chat({
                       className={cn(
                         "mt-1.5 flex items-center gap-3 rounded-2xl border p-3",
                         mine
-                          ? "border-flame-200 bg-flame-50"
+                          ? "border-accent-line bg-accent-soft"
                           : "border-ink-100 bg-white",
                       )}
                     >
@@ -345,7 +345,7 @@ export function Chat({
             >
               <Paperclip size={18} />
             </IconButton>
-            <div className="flex min-h-11 flex-1 items-center gap-2 rounded-2xl border border-ink-200 bg-ink-50/70 px-4 transition-all focus-within:border-flame-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-flame-500/10">
+            <div className="flex min-h-11 flex-1 items-center gap-2 rounded-2xl border border-ink-200 bg-ink-50/70 px-4 transition-all focus-within:border-accent-line focus-within:bg-white focus-within:ring-4 focus-within:ring-accent/10">
               <input
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
@@ -360,7 +360,7 @@ export function Chat({
               />
               <button
                 aria-label="Add emoji"
-                className="shrink-0 text-ink-400 transition-colors hover:text-flame-500"
+                className="shrink-0 text-ink-400 transition-colors hover:text-accent"
               >
                 <Smile size={18} />
               </button>

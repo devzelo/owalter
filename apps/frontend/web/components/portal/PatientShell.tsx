@@ -22,16 +22,16 @@ import { PATIENT_NOTIFICATIONS } from "@/lib/data/clinical";
 const GROUPS: NavGroup[] = [
   {
     items: [
-      { label: "Dashboard", href: "/patient", icon: LayoutDashboard },
-      { label: "My Appointments", href: "/patient/appointments", icon: CalendarDays, badge: 4 },
-      { label: "Find Therapist", href: "/patient/find-therapist", icon: Search },
+      { label: "Dashboard", short: "Home", href: "/patient", icon: LayoutDashboard },
+      { label: "My Appointments", short: "Sessions", href: "/patient/appointments", icon: CalendarDays, badge: 4 },
+      { label: "Find Therapist", short: "Therapists", href: "/patient/find-therapist", icon: Search },
     ],
   },
   {
     title: "Care",
     items: [
       { label: "Messages", href: "/patient/messages", icon: MessageSquare, badge: 3 },
-      { label: "Video Consultation", href: "/patient/video", icon: Video },
+      { label: "Video Consultation", short: "Video", href: "/patient/video", icon: Video },
       { label: "Programs", href: "/patient/programs", icon: ClipboardList },
       { label: "Exercises", href: "/patient/exercises", icon: Dumbbell },
     ],

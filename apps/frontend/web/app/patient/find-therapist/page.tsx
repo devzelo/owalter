@@ -170,7 +170,7 @@ export default function FindTherapistPage() {
               className={cn(
                 "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[0.8125rem] font-medium transition-colors",
                 specialty === s
-                  ? "bg-flame-50 font-bold text-flame-700"
+                  ? "bg-accent-soft font-bold text-accent-ink"
                   : "text-ink-600 hover:bg-ink-100",
               )}
             >
@@ -197,8 +197,8 @@ export default function FindTherapistPage() {
               className={cn(
                 "rounded-lg border px-3 py-2 text-[0.75rem] font-semibold transition-colors",
                 mode === m
-                  ? "border-flame-550 bg-flame-550 text-white"
-                  : "border-ink-200 text-ink-600 hover:border-flame-300",
+                  ? "border-accent bg-accent text-white"
+                  : "border-ink-200 text-ink-600 hover:border-accent-line",
               )}
             >
               {m}
@@ -212,7 +212,7 @@ export default function FindTherapistPage() {
           <p className="text-[0.6875rem] font-bold tracking-[0.08em] text-ink-400 uppercase">
             Max session fee
           </p>
-          <span className="font-display text-sm font-extrabold text-flame-600">
+          <span className="font-display text-sm font-bold text-accent-ink">
             ${maxRate}
           </span>
         </div>
@@ -279,8 +279,8 @@ export default function FindTherapistPage() {
             className={cn(
               "flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-[0.8125rem] font-semibold transition-all duration-200",
               specialty === c.label
-                ? "border-flame-550 bg-flame-550 text-white shadow-[var(--shadow-glow-flame)]"
-                : "border-ink-200 bg-white text-ink-600 hover:-translate-y-0.5 hover:border-flame-300 hover:text-flame-600",
+                ? "border-accent bg-accent text-white shadow-[var(--shadow-glow-flame)]"
+                : "border-ink-200 bg-white text-ink-600 hover:-translate-y-0.5 hover:border-accent-line hover:text-accent-ink",
             )}
           >
             <c.icon size={15} />
@@ -294,7 +294,7 @@ export default function FindTherapistPage() {
         <aside className="hidden lg:block">
           <Card className="sticky top-24 p-5">
             <div className="mb-5 flex items-center gap-2">
-              <SlidersHorizontal size={16} className="text-flame-500" />
+              <SlidersHorizontal size={16} className="text-accent" />
               <h3 className="text-sm font-bold">Filters</h3>
               {activeFilters > 0 && <Badge tone="flame">{activeFilters}</Badge>}
             </div>
@@ -404,7 +404,7 @@ export default function FindTherapistPage() {
                               className={cn(
                                 "transition-colors",
                                 saved.includes(t.id)
-                                  ? "fill-flame-500 text-flame-500"
+                                  ? "fill-accent text-accent"
                                   : "text-ink-300",
                               )}
                             />
@@ -465,7 +465,7 @@ export default function FindTherapistPage() {
 
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-4">
                     <div className="min-w-0">
-                      <p className="font-display text-xl font-extrabold">
+                      <p className="font-display text-xl font-bold">
                         {api && <span className="text-xs font-semibold text-ink-500">from </span>}${t.rate}
                       </p>
                       <p className="flex items-center gap-1 text-[0.6875rem] text-ink-400">
@@ -560,7 +560,7 @@ export default function FindTherapistPage() {
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-display text-3xl font-extrabold">${profile.rate}</p>
+                <p className="font-display text-3xl font-bold">${profile.rate}</p>
                 <p className="text-[0.6875rem] text-ink-400">{api ? "starting price" : "per session"}</p>
               </div>
             </div>
@@ -699,7 +699,7 @@ export default function FindTherapistPage() {
                   (t, i) => (
                     <label
                       key={t}
-                      className="cursor-pointer rounded-xl border-2 border-ink-100 px-2 py-2.5 text-center text-[0.6875rem] font-bold transition-all has-[:checked]:border-flame-550 has-[:checked]:bg-flame-550 has-[:checked]:text-white"
+                      className="cursor-pointer rounded-xl border-2 border-ink-100 px-2 py-2.5 text-center text-[0.6875rem] font-bold transition-all has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white"
                     >
                       <input type="radio" name="slot2" defaultChecked={i === 0} className="sr-only" />
                       {t}

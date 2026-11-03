@@ -38,12 +38,12 @@ import { PATIENTS } from "@/lib/data/people";
 import { cn } from "@owalter/ui/lib/utils";
 
 const ACCENT: Record<string, string> = {
-  flame: "from-flame-500 to-flame-600",
-  blue: "from-blue-500 to-blue-700",
-  magenta: "from-magenta-500 to-magenta-600",
-  mint: "from-mint-500 to-mint-600",
-  violet: "from-violet-500 to-violet-600",
-  amber: "from-amber-500 to-amber-600",
+  flame: "bg-flame-550",
+  blue: "bg-blue-600",
+  magenta: "bg-magenta-600",
+  mint: "bg-mint-600",
+  violet: "bg-violet-600",
+  amber: "bg-amber-600",
 };
 
 /** How many patients are currently on each template. */
@@ -102,7 +102,7 @@ export default function TherapistProgramsPage() {
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Templates" value={String(live.length)} delta="2 built this month" trend="up" icon={ClipboardList} tone="magenta" />
         <StatCard label="Active assignments" value={String(totalAssigned)} delta="Across 8 patients" trend="up" icon={Users} tone="blue" />
-        <StatCard label="Avg. adherence" value="85%" delta="+3 vs. last month" trend="up" icon={TrendingUp} tone="mint" spark={[76, 78, 80, 81, 83, 84, 85]} />
+        <StatCard label="Avg. adherence" value="85%" delta="+3 vs. last month" trend="up" icon={TrendingUp} tone="mint" />
         <StatCard label="Exercises in library" value={String(EXERCISES.length * 8)} delta="12 added recently" trend="up" icon={Layers} tone="violet" />
       </div>
 
@@ -146,7 +146,7 @@ export default function TherapistProgramsPage() {
                   key={p.id}
                   className="group flex flex-col overflow-hidden rounded-2xl border border-ink-100 transition-all duration-300 hover:-translate-y-1 hover:border-magenta-200 hover:shadow-[var(--shadow-lift)]"
                 >
-                  <div className={cn("relative h-20 bg-gradient-to-br p-4", ACCENT[p.accent])}>
+                  <div className={cn("relative h-20 p-4", ACCENT[p.accent])}>
                     <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-15" />
                     <div className="relative flex items-start justify-between">
                       <Badge className="bg-white/20 text-white ring-white/25">
@@ -211,7 +211,7 @@ export default function TherapistProgramsPage() {
                         { v: p.level.slice(0, 3), l: "Level" },
                       ].map((s) => (
                         <div key={s.l} className="rounded-lg bg-ink-50 py-2 text-center">
-                          <p className="font-display text-[0.8125rem] font-extrabold">{s.v}</p>
+                          <p className="font-display text-[0.8125rem] font-bold">{s.v}</p>
                           <p className="text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
                         </div>
                       ))}

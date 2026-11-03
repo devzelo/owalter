@@ -43,22 +43,22 @@ export const PODCAST = {
 const rss = (id: string) => `https://rss.com/podcasts/theowpodcast/${id}/`;
 
 export const EPISODES: Episode[] = [
-  { slug: "s2e5-desk-job-bad-back", season: 2, episode: 5, title: "Desk Job, Bad Back? 3 Things You Can Do Today", date: "28 July 2025", isoDate: "2025-07-28", listenUrl: rss("2087871") },
-  { slug: "s2e4-balance-over-60", season: 2, episode: 4, title: "Balance Over 60: The One Muscle Group You're Ignoring", date: "21 July 2025", isoDate: "2025-07-21", listenUrl: rss("2087865") },
-  { slug: "s2e3-stretching-before-a-workout", season: 2, episode: 3, title: "Stretching Before a Workout? The Truth You Didn't Expect", date: "14 July 2025", isoDate: "2025-07-14", listenUrl: rss("2087861") },
-  { slug: "s2e2-knee-pain-isnt-age", season: 2, episode: 2, title: "Your Knee Pain Isn't Age, It's Movement", date: "7 July 2025", isoDate: "2025-07-07", listenUrl: rss("2087854") },
-  { slug: "s2e1-hamstrings-always-tight", season: 2, episode: 1, title: "Why Your Hamstrings Always Feel Tight (Even When You Stretch)", date: "30 June 2025", isoDate: "2025-06-30", listenUrl: rss("2087851") },
-  { slug: "s1e11-vegan-athletes-road-to-recovery", season: 1, episode: 11, title: "Triumph Over Trials: A Vegan Athlete's Road to Recovery", date: "4 November 2024", isoDate: "2024-11-04", listenUrl: rss("1734194") },
-  { slug: "s1e10-stretching-borders", season: 1, episode: 10, title: "Stretching Borders: South African Athletics, Ocean Depths, and Cross-Cultural Insights", date: "29 October 2024", isoDate: "2024-10-29", listenUrl: rss("1725182") },
-  { slug: "s1e9-flames-to-gains", season: 1, episode: 9, title: "Flames to Gains: A Firefighter's Path to Strength", date: "20 October 2024", isoDate: "2024-10-20", listenUrl: rss("1700411") },
-  { slug: "s1e8-movement-mastery", season: 1, episode: 8, title: "Movement Mastery: A PT Student's Perspective on CrossFit, Powerlifting, and Injury Prevention", date: "13 October 2024", isoDate: "2024-10-13", listenUrl: rss("1681293") },
-  { slug: "s1e7-child-dreamer-to-pro-boxer", season: 1, episode: 7, title: "From a Child Dreamer to a Pro Boxer: Abel Gonzalez's Journey in the Super Middleweight Division", date: "7 October 2024", isoDate: "2024-10-07", listenUrl: rss("1681175") },
-  { slug: "s1e6-bbl-rehabilitation", season: 1, episode: 6, title: "Booty Bliss: The Ultimate Guide to BBL Rehabilitation with Kevaughn Anderson", date: "28 April 2024", isoDate: "2024-04-28", listenUrl: rss("1455260") },
-  { slug: "s1e5-mental-health-in-physical-therapy", season: 1, episode: 5, title: "Integrating Mental Health in Physical Therapy", date: "4 March 2024", isoDate: "2024-03-04", listenUrl: rss("1371786") },
-  { slug: "s1e4-mindful-connections", season: 1, episode: 4, title: "Mindful Connections: Exploring Social Dynamics with a Psychologist", date: "19 February 2024", isoDate: "2024-02-19", listenUrl: rss("1342126") },
-  { slug: "s1e3-beyond-the-summit", season: 1, episode: 3, title: "Beyond the Summit: A Rock Climber's Perspective", date: "17 February 2024", isoDate: "2024-02-17", listenUrl: rss("1348785") },
-  { slug: "s1e2-power-of-transformation", season: 1, episode: 2, title: "The Power of Transformation: Journey with a Fitness Entrepreneur and Life Coach", date: "8 February 2024", isoDate: "2024-02-08", listenUrl: rss("1336357") },
-  { slug: "s1e1-mending-the-miles", season: 1, episode: 1, title: "Mending the Miles: How a Physical Therapist Supports Marathon Runners", date: "7 February 2024", isoDate: "2024-02-07", listenUrl: rss("1335327") },
+  { slug: "s2e5-desk-job-bad-back", season: 2, episode: 5, title: "Desk Job, Bad Back? 3 Things You Can Do Today", date: "July 28, 2025", isoDate: "2025-07-28", listenUrl: rss("2087871") },
+  { slug: "s2e4-balance-over-60", season: 2, episode: 4, title: "Balance Over 60: The One Muscle Group You're Ignoring", date: "July 21, 2025", isoDate: "2025-07-21", listenUrl: rss("2087865") },
+  { slug: "s2e3-stretching-before-a-workout", season: 2, episode: 3, title: "Stretching Before a Workout? The Truth You Didn't Expect", date: "July 14, 2025", isoDate: "2025-07-14", listenUrl: rss("2087861") },
+  { slug: "s2e2-knee-pain-isnt-age", season: 2, episode: 2, title: "Your Knee Pain Isn't Age, It's Movement", date: "July 7, 2025", isoDate: "2025-07-07", listenUrl: rss("2087854") },
+  { slug: "s2e1-hamstrings-always-tight", season: 2, episode: 1, title: "Why Your Hamstrings Always Feel Tight (Even When You Stretch)", date: "June 30, 2025", isoDate: "2025-06-30", listenUrl: rss("2087851") },
+  { slug: "s1e11-vegan-athletes-road-to-recovery", season: 1, episode: 11, title: "Triumph Over Trials: A Vegan Athlete's Road to Recovery", date: "November 4, 2024", isoDate: "2024-11-04", listenUrl: rss("1734194") },
+  { slug: "s1e10-stretching-borders", season: 1, episode: 10, title: "Stretching Borders: South African Athletics, Ocean Depths, and Cross-Cultural Insights", date: "October 29, 2024", isoDate: "2024-10-29", listenUrl: rss("1725182") },
+  { slug: "s1e9-flames-to-gains", season: 1, episode: 9, title: "Flames to Gains: A Firefighter's Path to Strength", date: "October 20, 2024", isoDate: "2024-10-20", listenUrl: rss("1700411") },
+  { slug: "s1e8-movement-mastery", season: 1, episode: 8, title: "Movement Mastery: A PT Student's Perspective on CrossFit, Powerlifting, and Injury Prevention", date: "October 13, 2024", isoDate: "2024-10-13", listenUrl: rss("1681293") },
+  { slug: "s1e7-child-dreamer-to-pro-boxer", season: 1, episode: 7, title: "From a Child Dreamer to a Pro Boxer: Abel Gonzalez's Journey in the Super Middleweight Division", date: "October 7, 2024", isoDate: "2024-10-07", listenUrl: rss("1681175") },
+  { slug: "s1e6-bbl-rehabilitation", season: 1, episode: 6, title: "Booty Bliss: The Ultimate Guide to BBL Rehabilitation with Kevaughn Anderson", date: "April 28, 2024", isoDate: "2024-04-28", listenUrl: rss("1455260") },
+  { slug: "s1e5-mental-health-in-physical-therapy", season: 1, episode: 5, title: "Integrating Mental Health in Physical Therapy", date: "March 4, 2024", isoDate: "2024-03-04", listenUrl: rss("1371786") },
+  { slug: "s1e4-mindful-connections", season: 1, episode: 4, title: "Mindful Connections: Exploring Social Dynamics with a Psychologist", date: "February 19, 2024", isoDate: "2024-02-19", listenUrl: rss("1342126") },
+  { slug: "s1e3-beyond-the-summit", season: 1, episode: 3, title: "Beyond the Summit: A Rock Climber's Perspective", date: "February 17, 2024", isoDate: "2024-02-17", listenUrl: rss("1348785") },
+  { slug: "s1e2-power-of-transformation", season: 1, episode: 2, title: "The Power of Transformation: Journey with a Fitness Entrepreneur and Life Coach", date: "February 8, 2024", isoDate: "2024-02-08", listenUrl: rss("1336357") },
+  { slug: "s1e1-mending-the-miles", season: 1, episode: 1, title: "Mending the Miles: How a Physical Therapist Supports Marathon Runners", date: "February 7, 2024", isoDate: "2024-02-07", listenUrl: rss("1335327") },
 ];
 
 export const getEpisode = (slug: string) => EPISODES.find((e) => e.slug === slug);

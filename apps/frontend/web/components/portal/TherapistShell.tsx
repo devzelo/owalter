@@ -24,8 +24,8 @@ import { THERAPIST_NOTIFICATIONS } from "@/lib/data/clinical";
 const GROUPS: NavGroup[] = [
   {
     items: [
-      { label: "Dashboard", href: "/therapist", icon: LayoutDashboard },
-      { label: "Appointments", href: "/therapist/appointments", icon: CalendarDays, badge: 6 },
+      { label: "Dashboard", short: "Home", href: "/therapist", icon: LayoutDashboard },
+      { label: "Appointments", short: "Sessions", href: "/therapist/appointments", icon: CalendarDays, badge: 6 },
       { label: "Patients", href: "/therapist/patients", icon: Users },
       { label: "Calendar", href: "/therapist/calendar", icon: CalendarRange },
     ],
@@ -34,7 +34,7 @@ const GROUPS: NavGroup[] = [
     title: "Care delivery",
     items: [
       { label: "Messages", href: "/therapist/messages", icon: MessageSquare, badge: 4 },
-      { label: "Video Consultation", href: "/therapist/video", icon: Video },
+      { label: "Video Consultation", short: "Video", href: "/therapist/video", icon: Video },
       { label: "Programs", href: "/therapist/programs", icon: ClipboardList },
       { label: "Exercises", href: "/therapist/exercises", icon: Dumbbell },
     ],

@@ -32,7 +32,7 @@ export function Breadcrumbs({
           {item.href && i < items.length - 1 ? (
             <Link
               href={item.href}
-              className="font-medium text-ink-500 transition-colors hover:text-flame-600 pointer-coarse:-my-3.5 pointer-coarse:py-3.5"
+              className="font-medium text-ink-500 transition-colors hover:text-accent-ink pointer-coarse:-my-3.5 pointer-coarse:py-3.5"
             >
               {item.label}
             </Link>
@@ -55,11 +55,11 @@ export function SearchInput({
   return (
     <label
       className={cn(
-        "group flex h-11 cursor-text items-center gap-2.5 rounded-xl border border-ink-200 bg-white px-3.5 transition-all focus-within:border-flame-300 focus-within:ring-4 focus-within:ring-flame-500/10",
+        "group flex h-11 cursor-text items-center gap-2.5 rounded-xl border border-ink-200 bg-white px-3.5 transition-all focus-within:border-accent-line focus-within:ring-4 focus-within:ring-accent/10",
         wrapClassName,
       )}
     >
-      <Search size={17} className="shrink-0 text-ink-400 group-focus-within:text-flame-500" />
+      <Search size={17} className="shrink-0 text-ink-400 group-focus-within:text-accent" />
       <input
         type="search"
         className={cn(
@@ -97,7 +97,7 @@ export function Tabs({
             className={cn(
               "relative -mb-px shrink-0 border-b-2 pb-3 pointer-coarse:pt-3 text-sm font-semibold transition-colors",
               value === t.key
-                ? "border-flame-500 text-flame-600"
+                ? "border-accent text-accent-ink"
                 : "border-transparent text-ink-500 hover:text-ink-800",
             )}
           >
@@ -106,7 +106,7 @@ export function Tabs({
               <span
                 className={cn(
                   "ml-2 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-bold",
-                  value === t.key ? "bg-flame-50 text-flame-600" : "bg-ink-100 text-ink-500",
+                  value === t.key ? "bg-accent-soft text-accent-ink" : "bg-ink-100 text-ink-600",
                 )}
               >
                 {t.count}
@@ -355,16 +355,17 @@ export function Rating({
 
 export function Progress({
   value,
-  tone = "flame",
+  tone = "accent",
   className,
   size = "md",
 }: {
   value: number;
-  tone?: "flame" | "blue" | "mint" | "magenta" | "violet";
+  tone?: "accent" | "flame" | "blue" | "mint" | "magenta" | "violet";
   className?: string;
   size?: "sm" | "md";
 }) {
   const bar = {
+    accent: "bg-accent",
     flame: "bg-flame-500",
     blue: "bg-blue-500",
     mint: "bg-mint-500",
@@ -401,13 +402,14 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-100 text-ink-400">
+    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+      {/* A soft halo in the portal's accent, so an empty list looks designed rather than broken. */}
+      <span className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-accent-soft text-accent ring-8 ring-accent-soft/50">
         {icon}
       </span>
-      <p className="font-display text-base font-bold text-ink-900">{title}</p>
-      {body && <p className="mt-1.5 max-w-sm text-sm text-ink-500">{body}</p>}
-      {action && <div className="mt-5">{action}</div>}
+      <p className="font-display text-lg font-bold text-ink-900">{title}</p>
+      {body && <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-ink-600">{body}</p>}
+      {action && <div className="mt-6">{action}</div>}
     </div>
   );
 }
@@ -429,8 +431,8 @@ export function PageHeading({
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
         {crumbs && <Breadcrumbs items={crumbs} />}
-        <h1 className="mt-2 text-2xl font-extrabold sm:text-[1.75rem]">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-ink-500">{subtitle}</p>}
+        <h1 className="mt-2 font-display text-[1.625rem] leading-tight font-bold tracking-[-0.02em] text-ink-900 sm:text-[2rem]">{title}</h1>
+        {subtitle && <p className="mt-1.5 text-sm text-ink-600">{subtitle}</p>}
       </div>
       {action && (
         <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">

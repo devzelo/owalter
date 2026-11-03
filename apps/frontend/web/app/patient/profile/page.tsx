@@ -93,7 +93,7 @@ export default function PatientProfilePage() {
 
       {/* Banner */}
       <Card className="mb-6 overflow-hidden">
-        <div className="relative h-32 bg-gradient-to-br from-blue-500 via-blue-600 to-flame-500 sm:h-36">
+        <div className="relative h-32 bg-blue-950 bg-[radial-gradient(60%_120%_at_90%_0%,rgb(43_91_169/0.55),transparent_70%),radial-gradient(45%_110%_at_0%_100%,rgb(232_81_31/0.22),transparent_70%)] sm:h-36">
           <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-15" />
         </div>
         <CardBody className="pt-0">
@@ -103,14 +103,14 @@ export default function PatientProfilePage() {
               {editing && (
                 <button
                   aria-label="Change photo"
-                  className="absolute right-0 bottom-0 flex h-9 w-9 items-center justify-center rounded-full bg-flame-500 text-white ring-4 ring-white transition-transform hover:scale-110"
+                  className="absolute right-0 bottom-0 flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white ring-4 ring-white transition-transform hover:scale-110"
                 >
                   <Camera size={15} />
                 </button>
               )}
             </div>
             <div className="min-w-[11rem] flex-1">
-              <h2 className="font-display text-2xl font-extrabold">{p.name}</h2>
+              <h2 className="font-display text-2xl font-bold">{p.name}</h2>
               <p className="mt-1 text-sm text-ink-500">
                 {p.age} years · {p.gender} · Patient since November 2025
               </p>
@@ -129,7 +129,7 @@ export default function PatientProfilePage() {
                 { v: "92%", l: "Adherence" },
               ].map((s) => (
                 <div key={s.l} className="text-center">
-                  <p className="font-display text-2xl font-extrabold">{s.v}</p>
+                  <p className="font-display text-2xl font-bold">{s.v}</p>
                   <p className="text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
                 </div>
               ))}
@@ -210,7 +210,7 @@ export default function PatientProfilePage() {
             <Card>
               <CardHeader title="Insurance" icon={<CreditCard size={17} />} />
               <CardBody>
-                <div className="rounded-2xl bg-gradient-to-br from-blue-600 to-ink-900 p-5 text-white">
+                <div className="rounded-2xl bg-blue-950 p-5 text-white">
                   <p className="text-[0.6875rem] font-bold tracking-wider text-blue-200 uppercase">
                     Plan
                   </p>
@@ -244,7 +244,7 @@ export default function PatientProfilePage() {
               <CardHeader title="Profile completeness" icon={<FileText size={17} />} />
               <CardBody>
                 <div className="flex items-end justify-between">
-                  <span className="font-display text-3xl font-extrabold text-flame-600">
+                  <span className="font-display text-3xl font-bold text-accent-ink">
                     86%
                   </span>
                   <span className="text-xs text-ink-500">2 items outstanding</span>
@@ -285,7 +285,7 @@ export default function PatientProfilePage() {
                     >
                       <m.icon size={16} />
                     </span>
-                    <p className="mt-2.5 font-display text-base font-extrabold">{m.v}</p>
+                    <p className="mt-2.5 font-display text-base font-bold">{m.v}</p>
                     <p className="text-[0.6875rem] font-semibold text-ink-400">{m.l}</p>
                   </div>
                 ))}
@@ -431,7 +431,7 @@ export default function PatientProfilePage() {
                     className="flex items-center justify-between rounded-xl border border-ink-100 p-3.5"
                   >
                     <span className="text-[0.8125rem] font-semibold text-ink-700">{c.l}</span>
-                    <span className="font-display text-sm font-extrabold text-rose-600">
+                    <span className="font-display text-sm font-bold text-rose-600">
                       {c.v}
                     </span>
                   </div>

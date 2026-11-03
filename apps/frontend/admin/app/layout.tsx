@@ -35,7 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${outfit.variable} ${jakarta.variable}`}>
+    <html data-accent="magenta" lang="en" className={`${outfit.variable} ${jakarta.variable}`}>
       <body className="antialiased">
         <a href="#main" className="skip-link">
           Skip to main content

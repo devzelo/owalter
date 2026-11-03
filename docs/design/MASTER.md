@@ -147,6 +147,29 @@ a pill "Back to Home". Patient actions are flame, therapist actions magenta.
 **Dead ends** (404, errors) use `StatusScreen`: brand dark, a big light
 number with one vermilion digit, plain words, pill buttons.
 
+## Portals and admin
+
+- **Accent tokens:** `bg-accent`, `bg-accent-soft`, `text-accent-ink` and
+  `border-accent-line` follow `data-accent`. Flame is the default, for the
+  public site and the patient portal. Magenta is for the therapist portal
+  (set on its shell) and admin (set on `<html>`). Shared components (tabs,
+  fields, checkboxes, toggles, cards, empty states) use only these tokens.
+  Keep `flame-*` and `magenta-*` for category colours that mean something
+  (calendar session types, program categories).
+- **Surfaces:** a warm `cream-50` page background; white cards with a
+  hairline border and a soft shadow only on hover. Hero cards (next
+  appointment, balance, profile banner) are brand navy with a faint accent
+  glow, never a colour-to-colour gradient. Text on dark uses the `glass`
+  button variant.
+- **Stats:** `StatCard` is a figure, a label and the change. No sparklines.
+- **States:** `LoadingState` shows placeholder rows shaped like the list;
+  `ErrorState` and `EmptyState` show a soft icon halo, one line and one
+  action.
+- **Dates:** US order everywhere ("Tue, Nov 3"; "Feb 3, 2026"). Date blocks
+  read their pieces with `dayParts()`; never split the text yourself.
+- **Phones:** a bottom tab bar with the first four sections and "More",
+  which opens the full menu. Pages leave room for it at the bottom.
+
 ## 5. Images
 
 - **Real first.** Dr. Walters, his clinic, and his sessions are shown only in

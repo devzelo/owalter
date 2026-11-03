@@ -22,7 +22,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <div className="min-h-dvh bg-ink-50">
+    <div className="min-h-dvh bg-cream-50">
       <header className="border-b border-ink-100 bg-white">
         <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2 sm:px-6">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
@@ -39,7 +39,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition-colors",
-                      active ? "bg-magenta-50 text-magenta-700" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
+                      active ? "bg-accent-soft text-accent-ink" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
                     )}
                   >
                     {item.label}
