@@ -28,10 +28,13 @@ try {
   await runMigrations(MIGRATIONS);
 } catch (err) {
   // A database error's message can quote the offending value (a duplicate
-  // email, say), so only its type and code are printed. Our own errors carry
-  // index names and instructions only.
+  // email, say), so only its type and code are printed. Permission errors
+  // (13 Unauthorized, Atlas's 8000) name only an action and a collection, and
+  // say exactly what to fix, so they're shown. Our own errors carry index
+  // names and instructions only.
   const { name, code, codeName, message } = err as { name: string; code?: number; codeName?: string; message: string };
-  console.error(`[migrate] failed: ${code === undefined ? message : `${name} ${codeName ?? ""} (code ${code})`}`);
+  const safe = code === undefined || code === 13 || code === 8000;
+  console.error(`[migrate] failed: ${safe ? message : `${name} ${codeName ?? ""} (code ${code})`}`);
   process.exitCode = 1;
 } finally {
   await disconnectDb();
