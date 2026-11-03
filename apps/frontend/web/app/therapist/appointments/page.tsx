@@ -44,7 +44,8 @@ import { api } from "@/lib/api";
 import { toPortalAppointment, type PortalAppointment } from "@/lib/appointments";
 import { PATIENTS } from "@/lib/data/people";
 import { THERAPIST_SCHEDULE } from "@/lib/data/clinical";
-import { apiErrorMessage, redirectIfSessionEnded, useApi } from "@/lib/use-api";
+import { useAppointments } from "@/lib/use-appointments";
+import { apiErrorMessage, redirectIfSessionEnded } from "@/lib/use-api";
 import { cn } from "@owalter/ui/lib/utils";
 
 type Row = {
@@ -128,14 +129,22 @@ export default function TherapistAppointmentsPage() {
   const [acting, setActing] = useState(false);
 
   // Live: this therapist's appointments from the API. Demo: the sample rows.
-  const live = useApi(api?.appointments ?? null);
+  const live = useAppointments();
   // Until real data arrives (or if it can't), never show zeros or "all clear".
   const ready = !api || (!live.loading && !live.error);
   const display = (value: number | string) => (ready ? String(value) : "—");
+  /** History counts are a floor while older pages are still unloaded. */
+  const displayHistory = (value: number) => display(live.hasOlder ? `${value}+` : value);
   const rows: Row[] = useMemo(
-    () => (api ? (live.data?.appointments ?? []).map((a) => toRow(toPortalAppointment(a))) : ROWS),
-    [live.data],
+    () => (api ? live.appointments.map((a) => toRow(toPortalAppointment(a))) : ROWS),
+    [live.appointments],
   );
+  const loadOlder = () =>
+    live.loadOlder().catch((err: unknown) => {
+      if (!redirectIfSessionEnded(err)) {
+        toast({ title: "Couldn't load older appointments", body: apiErrorMessage(err), tone: "warning" });
+      }
+    });
   const requests = rows.filter((r) => r.live?.status === "requested" && r.status === "upcoming");
   const todayRows = rows.filter((r) => r.day.startsWith("Today") && r.live?.status === "confirmed");
 
@@ -292,7 +301,7 @@ export default function TherapistAppointmentsPage() {
         <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <StatCard label="Today's sessions" value={display(todayRows.length)} delta="Confirmed for today" trend="flat" icon={CalendarClock} tone="magenta" />
           <StatCard label="Pending requests" value={display(requests.length)} delta="Awaiting your answer" trend="flat" icon={Bell} tone="amber" />
-          <StatCard label="Completed" value={display(counts.completed)} delta="All time" trend="flat" icon={CheckCircle2} tone="mint" />
+          <StatCard label="Completed" value={displayHistory(counts.completed)} delta="All time" trend="flat" icon={CheckCircle2} tone="mint" />
           <StatCard label="Expected today" value={display(`$${todayRows.reduce((sum, r) => sum + r.fee, 0)}`)} delta="Session fees" trend="flat" icon={FileText} tone="blue" />
         </div>
       ) : (
@@ -312,8 +321,9 @@ export default function TherapistAppointmentsPage() {
               <Tabs
                 tabs={[
                   { key: "upcoming", label: "Upcoming", count: counts.upcoming },
-                  { key: "completed", label: "Completed", count: counts.completed },
-                  { key: "cancelled", label: "Cancelled", count: counts.cancelled },
+                  // No number while older history is unloaded: it would undercount.
+                  { key: "completed", label: "Completed", count: live.hasOlder ? undefined : counts.completed },
+                  { key: "cancelled", label: "Cancelled", count: live.hasOlder ? undefined : counts.cancelled },
                 ]}
                 value={tab}
                 onChange={(k) => {
@@ -405,6 +415,13 @@ export default function TherapistAppointmentsPage() {
                 <Pagination page={current} pages={pages} onChange={setPage} total={filtered.length} perPage={PER_PAGE} />
               </>
             )}
+            {api && live.hasOlder && tab !== "upcoming" && !live.loading && !live.error && (
+              <div className="flex justify-center border-t border-ink-100 p-4">
+                <Button size="sm" variant="outline" disabled={live.loadingOlder} onClick={() => void loadOlder()}>
+                  {live.loadingOlder ? "Loading…" : "Load older appointments"}
+                </Button>
+              </div>
+            )}
           </Card>
         </div>
 
@@ -457,7 +474,7 @@ export default function TherapistAppointmentsPage() {
                           size="sm"
                           className="flex-1"
                           disabled={acting}
-                          onClick={() => void act(() => api!.confirmAppointment(r.id), { title: "Appointment confirmed", body: `${r.patient} · ${r.day} · ${r.time}` })}
+                          onClick={() => void act(() => api!.confirmAppointment(r.id, { startsAt: r.live!.startsAt }), { title: "Appointment confirmed", body: `${r.patient} · ${r.day} · ${r.time}` })}
                         >
                           <Check size={13} />
                           Accept

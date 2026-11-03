@@ -23,6 +23,16 @@ const userSchema = new Schema(
     isOnboarded: Boolean,
     photo: String,
     termsAcceptedAt: Date,
+    /**
+     * Optional two-step sign-in (therapists). The authenticator secret is
+     * sealed with MFA_ENCRYPTION_KEY; `totpLastStep` stops a code being used
+     * twice. A secret being set up waits in `totpPendingEnc` until the person
+     * proves their app has it.
+     */
+    mfaEnabledAt: Date,
+    totpSecretEnc: { type: String, select: false },
+    totpLastStep: { type: Number, select: false },
+    totpPendingEnc: { type: String, select: false },
   },
   { collection: "users", timestamps: true },
 );

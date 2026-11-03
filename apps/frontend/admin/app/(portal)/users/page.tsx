@@ -46,6 +46,26 @@ const COPY: Record<Change["status"], { verb: string; title: string; body: (name:
   },
 };
 
+/** Help for someone locked out. Admins never see or set a password. */
+type Help = { user: AdminUser; action: "password" | "mfa" };
+
+const HELP_COPY: Record<Help["action"], { verb: string; title: string; body: (name: string) => string; done: string }> = {
+  password: {
+    verb: "Send reset",
+    title: "Send a password reset?",
+    body: (name) =>
+      `${name} gets an email with a reset code, just like "Forgot Password". Their current password keeps working until they choose a new one.`,
+    done: "Reset email sent",
+  },
+  mfa: {
+    verb: "Remove authenticator",
+    title: "Remove their authenticator?",
+    body: (name) =>
+      `Only do this once you're sure it's really ${name} asking. They're signed out everywhere, and can sign in with just their password until they set up two-step sign-in again.`,
+    done: "Authenticator removed",
+  },
+};
+
 const dateOf = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
@@ -59,6 +79,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(Boolean(api));
   const [error, setError] = useState<string | null>(null);
   const [change, setChange] = useState<Change | null>(null);
+  const [help, setHelp] = useState<Help | null>(null);
   const [saving, setSaving] = useState(false);
 
   // Search as the person pauses typing, not on every keystroke.
@@ -110,6 +131,40 @@ export default function AdminUsersPage() {
     }
   };
 
+  const applyHelp = async () => {
+    if (!help || !api) return;
+    setSaving(true);
+    try {
+      if (help.action === "password") await api.adminSendPasswordReset(help.user.id);
+      else await api.adminResetMfa(help.user.id);
+      toast({ title: HELP_COPY[help.action].done, body: help.user.name || help.user.email, tone: "success" });
+      setHelp(null);
+      await load();
+    } catch (err) {
+      toast({
+        title: "That didn't work",
+        body: err instanceof ApiError ? err.message : "Please try again.",
+        tone: "warning",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  /** Ways to help someone locked out of an account they can otherwise use. */
+  const helpFor = (u: AdminUser) => (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setHelp({ user: u, action: "password" })}>
+        Send reset
+      </Button>
+      {u.mfaEnabled && (
+        <Button size="sm" variant="ghost" onClick={() => setHelp({ user: u, action: "mfa" })}>
+          Remove authenticator
+        </Button>
+      )}
+    </>
+  );
+
   const actionsFor = (u: AdminUser) => {
     if (u.status === "pending") {
       if (!u.emailVerified) return <span className="text-xs text-ink-500">Email not confirmed</span>;
@@ -126,9 +181,12 @@ export default function AdminUsersPage() {
     }
     if (u.status === "approved") {
       return (
-        <Button size="sm" variant="outline" onClick={() => setChange({ user: u, status: "suspended" })}>
-          Suspend
-        </Button>
+        <>
+          {helpFor(u)}
+          <Button size="sm" variant="outline" onClick={() => setChange({ user: u, status: "suspended" })}>
+            Suspend
+          </Button>
+        </>
       );
     }
     return (
@@ -142,7 +200,7 @@ export default function AdminUsersPage() {
     <>
       <PageHeading
         title="Users"
-        subtitle="Approve therapists, and suspend or reactivate accounts. Every change is logged."
+        subtitle="Approve therapists, suspend or reactivate accounts, and help people who are locked out. Every change is logged."
       />
 
       <Card>
@@ -213,7 +271,7 @@ export default function AdminUsersPage() {
                       {u.discipline} · {u.registrationNumber || "No number given"}
                     </p>
                   )}
-                  <div className="flex items-center justify-end gap-2">{actionsFor(u)}</div>
+                  <div className="flex flex-wrap items-center justify-end gap-2">{actionsFor(u)}</div>
                 </li>
               ))}
             </ul>
@@ -291,6 +349,32 @@ export default function AdminUsersPage() {
       >
         <p className="text-sm leading-relaxed text-ink-600">
           {change ? COPY[change.status].body(change.user.name || change.user.email) : ""}
+        </p>
+      </Modal>
+
+      <Modal
+        open={!!help}
+        onClose={() => setHelp(null)}
+        title={help ? HELP_COPY[help.action].title : undefined}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" size="md" onClick={() => setHelp(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant={help?.action === "mfa" ? "danger" : "magenta"}
+              size="md"
+              disabled={saving}
+              onClick={() => void applyHelp()}
+            >
+              {saving ? "Working…" : help ? HELP_COPY[help.action].verb : ""}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-ink-600">
+          {help ? HELP_COPY[help.action].body(help.user.name || help.user.email) : ""}
         </p>
       </Modal>
     </>

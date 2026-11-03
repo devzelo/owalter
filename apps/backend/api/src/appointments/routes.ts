@@ -2,6 +2,10 @@ import { Hono, type Context } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import mongoose from "mongoose";
 import {
+  APPOINTMENT_HISTORY_PAGE,
+  MAX_OPEN_REQUESTS,
+  appointmentsQuerySchema,
+  confirmAppointmentInputSchema,
   createAppointmentInputSchema,
   rescheduleAppointmentInputSchema,
   type Appointment as AppointmentDto,
@@ -12,11 +16,13 @@ import {
 import { Appointment, TherapistProfile, User, type AppointmentDoc } from "@owalter/db";
 import { requireRole } from "../auth/middleware.js";
 import { validationHook } from "../auth/validation.js";
+import type { Env } from "../env.js";
 import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
 import type { Mailer } from "../lib/mailer.js";
 import { NOTICES, sendNotice } from "../lib/notices.js";
+import * as limiter from "../lib/rate-limit.js";
 import { availabilityOf, busyBetween, isListable, type PlainProfile } from "../therapists/routes.js";
 import { cellsFor, localDate, slotsForDate } from "./slots.js";
 
@@ -25,10 +31,19 @@ type Lean = AppointmentDoc & { _id: mongoose.Types.ObjectId };
 const SLOT_TAKEN = "That time was just taken. Please pick another.";
 const NOT_CHANGEABLE = "This appointment can't be changed any more.";
 
-/** A confirmed session nobody closed is treated as completed a day after it ends. */
-const AUTO_COMPLETE_AFTER_MS = 24 * 3_600_000;
+/** Bookings and moves per account per hour: plenty for a person, too few to block a calendar. */
+export const BOOKING_CHANGES_PER_HOUR = 20;
+
+const PATIENT_BUSY = "You already have an appointment at that time.";
 
 const isDuplicateKey = (err: unknown) => (err as { code?: number }).code === 11000;
+
+/** Which calendar a write clashed with, going by the unique index it hit. */
+const clashOf = (err: unknown): "patient" | "therapist" | null => {
+  if (!isDuplicateKey(err)) return null;
+  const pattern = (err as { keyPattern?: Record<string, unknown> }).keyPattern ?? {};
+  return "patientId" in pattern ? "patient" : "therapist";
+};
 
 /** Fails unless the start time is an open slot on the therapist's calendar right now. */
 async function assertSlotOpen(
@@ -86,8 +101,53 @@ async function toDtos(docs: Lean[]): Promise<AppointmentDto[]> {
   });
 }
 
-export function appointmentRoutes(mailer: Mailer) {
+const historyCursor = (doc: Lean) => `${doc.startsAt.getTime()}_${String(doc._id)}`;
+
+/**
+ * Cancels every future appointment of an account an admin just suspended or
+ * rejected, and tells the other side of each by notice. Without it, their
+ * patients would keep bookings that will never happen.
+ */
+export async function cancelFutureAppointments(
+  account: { patientId: string } | { therapistId: string },
+  mailer: Mailer,
+) {
+  const filter = { ...account, status: { $in: ["requested", "confirmed"] }, startsAt: { $gt: new Date() } };
+  const affected = await Appointment.find(filter).select("patientId therapistId").lean();
+  if (affected.length === 0) return 0;
+  await Appointment.updateMany(
+    { _id: { $in: affected.map((a) => a._id) }, status: { $in: ["requested", "confirmed"] } },
+    { $set: { status: "cancelled", active: false, cancelledBy: "practice" } },
+  );
+  const otherSide = "patientId" in account ? "therapistId" : "patientId";
+  const others = await User.find({ _id: { $in: [...new Set(affected.map((a) => String(a[otherSide])))] } })
+    .select("email")
+    .lean();
+  for (const other of others) if (other.email) sendNotice(mailer, other.email, NOTICES.appointmentUpdate());
+  return affected.length;
+}
+
+export function appointmentRoutes(env: Env, mailer: Mailer) {
   const r = new Hono<AppEnv>();
+
+  /** Booking and moving appointments stay closed until the client authorizes patient data (BAA §9.4). */
+  const requirePatientData = () => {
+    if (!env.patientDataEnabled) {
+      fail(403, "patient_data_disabled", "Online booking isn't open yet. Please contact the practice to book.");
+    }
+  };
+
+  /** Counts a booking or a move against the account's hourly allowance. */
+  const throttleChanges = async (c: Context<AppEnv>) => {
+    const user = c.get("user")!;
+    const { blocked, firstRefusal } = await limiter.reserve([
+      { key: `appointments:change:${user.id}`, max: BOOKING_CHANGES_PER_HOUR, windowSeconds: 60 * 60 },
+    ]);
+    if (blocked) {
+      if (firstRefusal) await audit(c, { action: "appointment.change", outcome: "denied", meta: { reason: "rate_limited" } });
+      fail(429, "rate_limited", "You've made a lot of booking changes. Please wait a while and try again.");
+    }
+  };
 
   /** Every query is scoped to the viewer, so another user's appointment simply isn't found. */
   const ownerFilter = (c: Context<AppEnv>) => {
@@ -137,33 +197,66 @@ export function appointmentRoutes(mailer: Mailer) {
     return c.json(body);
   };
 
-  r.get("/", requireRole("patient", "therapist"), async (c) => {
+  r.get("/", requireRole("patient", "therapist"), zValidator("query", appointmentsQuerySchema, validationHook), async (c) => {
     const owner = ownerFilter(c);
+    const { before } = c.req.valid("query");
     const now = new Date();
 
-    // Settle what time has overtaken: a request nobody answered is off, and a
-    // confirmed session nobody closed counts as completed after a day.
+    // A request nobody answered before its time is off. A confirmed session
+    // stays confirmed until the therapist marks it held: the record never
+    // claims a session took place on its own.
     await Appointment.updateMany(
       { ...owner, status: "requested", startsAt: { $lte: now } },
       { $set: { status: "cancelled", active: false, cancelledBy: null } },
     );
-    await Appointment.updateMany(
-      { ...owner, status: "confirmed", endsAt: { $lte: new Date(now.getTime() - AUTO_COMPLETE_AFTER_MS) } },
-      { $set: { status: "completed", active: false } },
-    );
 
-    const docs = await Appointment.find(owner).sort({ startsAt: 1 }).limit(500).lean();
+    // Everything from now on, then history a page at a time, newest first.
+    let upcoming: Lean[] = [];
+    let historyFilter: Record<string, unknown> = { startsAt: { $lt: now } };
+    if (before) {
+      const [ms, id] = before.split("_") as [string, string];
+      const at = new Date(Number(ms));
+      historyFilter = {
+        $or: [{ startsAt: { $lt: at } }, { startsAt: at, _id: { $lt: new mongoose.Types.ObjectId(id) } }],
+      };
+    } else {
+      // Bounded by how far ahead anyone can book.
+      upcoming = await Appointment.find({ ...owner, startsAt: { $gte: now } }).sort({ startsAt: 1, _id: 1 }).lean();
+    }
+    const page = await Appointment.find({ ...owner, ...historyFilter })
+      .sort({ startsAt: -1, _id: -1 })
+      .limit(APPOINTMENT_HISTORY_PAGE + 1)
+      .lean();
+    const history = page.slice(0, APPOINTMENT_HISTORY_PAGE);
+    const oldest = history.at(-1);
+    const docs = [...history.reverse(), ...upcoming];
+
     // A therapist listing appointments is access to patient records.
     if (c.get("user")!.role === "therapist") {
       await audit(c, { action: "appointment.list", outcome: "success", meta: { count: docs.length } });
     }
-    const body: AppointmentsResponse = { appointments: await toDtos(docs) };
+    const body: AppointmentsResponse = {
+      appointments: await toDtos(docs),
+      olderCursor: page.length > APPOINTMENT_HISTORY_PAGE && oldest ? historyCursor(oldest) : null,
+    };
     return c.json(body);
   });
 
   r.post("/", requireRole("patient"), zValidator("json", createAppointmentInputSchema, validationHook), async (c) => {
+    requirePatientData();
     const patient = c.get("user")!;
     const input = c.req.valid("json");
+    await throttleChanges(c);
+
+    const openRequests = (extra: Record<string, unknown> = {}) =>
+      Appointment.countDocuments({ patientId: patient.id, status: "requested", startsAt: { $gt: new Date() }, ...extra });
+    const tooManyOpen = () =>
+      fail(
+        409,
+        "invalid_state",
+        `You have ${MAX_OPEN_REQUESTS} requests waiting for an answer. Please wait for a reply, or cancel one, before asking for another.`,
+      );
+    if ((await openRequests()) >= MAX_OPEN_REQUESTS) tooManyOpen();
 
     const therapist = await User.findOne({
       _id: input.therapistId,
@@ -190,7 +283,7 @@ export function appointmentRoutes(mailer: Mailer) {
       startsAt: { $lt: endsAt },
       endsAt: { $gt: startsAt },
     });
-    if (patientClash) fail(409, "slot_unavailable", "You already have an appointment at that time.");
+    if (patientClash) fail(409, "slot_unavailable", PATIENT_BUSY);
 
     let created;
     try {
@@ -210,9 +303,16 @@ export function appointmentRoutes(mailer: Mailer) {
         reason: input.reason,
       });
     } catch (err) {
-      // The unique index: someone else got this time between the check and the insert.
-      if (isDuplicateKey(err)) fail(409, "slot_unavailable", SLOT_TAKEN);
+      // A unique index: this time was taken, on either calendar, between the checks and the insert.
+      const clash = clashOf(err);
+      if (clash) fail(409, "slot_unavailable", clash === "patient" ? PATIENT_BUSY : SLOT_TAKEN);
       throw err;
+    }
+    // The cap again, now that the request exists: of requests racing in
+    // together, the earliest few stay and the rest are withdrawn.
+    if ((await openRequests({ _id: { $lt: created._id } })) >= MAX_OPEN_REQUESTS) {
+      await Appointment.deleteOne({ _id: created._id });
+      tooManyOpen();
     }
 
     const doc = created.toObject() as Lean;
@@ -223,9 +323,12 @@ export function appointmentRoutes(mailer: Mailer) {
     return c.json(body, 201);
   });
 
-  r.post("/:id/confirm", requireRole("therapist"), (c) =>
-    transition(c, "appointment.confirm", { status: "requested", startsAt: { $gt: new Date() } }, { status: "confirmed" }),
-  );
+  r.post("/:id/confirm", requireRole("therapist"), zValidator("json", confirmAppointmentInputSchema, validationHook), (c) => {
+    const seen = new Date(c.req.valid("json").startsAt);
+    // Must still be the time the therapist was shown: a patient may have just moved it.
+    if (seen <= new Date()) fail(409, "invalid_state", NOT_CHANGEABLE);
+    return transition(c, "appointment.confirm", { status: "requested", startsAt: seen }, { status: "confirmed" });
+  });
 
   r.post("/:id/decline", requireRole("therapist"), (c) =>
     transition(c, "appointment.decline", { status: "requested" }, { status: "declined", active: false, cancelledBy: "therapist" }),
@@ -249,13 +352,18 @@ export function appointmentRoutes(mailer: Mailer) {
     requireRole("patient", "therapist"),
     zValidator("json", rescheduleAppointmentInputSchema, validationHook),
     async (c) => {
+      requirePatientData();
       const id = appointmentId(c);
       const viewer = c.get("user")!;
+      await throttleChanges(c);
       const current = await Appointment.findOne({ _id: id, ...ownerFilter(c) }).lean();
       if (!current) fail(404, "not_found", "Appointment not found.");
       if (!["requested", "confirmed"].includes(current.status) || current.startsAt <= new Date()) {
         fail(409, "invalid_state", NOT_CHANGEABLE);
       }
+      // A suspended or rejected therapist takes no new times, even for existing bookings.
+      const bookable = await User.exists({ _id: current.therapistId, userType: "doctor", status: "approved", isVerified: true });
+      if (!bookable) fail(409, "invalid_state", "This therapist isn't taking bookings right now.");
       const profile = await TherapistProfile.findOne({ userId: current.therapistId }).lean();
       if (!profile) fail(404, "not_found", "Therapist not found.");
 
@@ -279,7 +387,11 @@ export function appointmentRoutes(mailer: Mailer) {
           { new: true },
         ).lean();
       } catch (err) {
-        if (isDuplicateKey(err)) fail(409, "slot_unavailable", SLOT_TAKEN);
+        const clash = clashOf(err);
+        if (clash === "therapist") fail(409, "slot_unavailable", SLOT_TAKEN);
+        if (clash === "patient") {
+          fail(409, "slot_unavailable", viewer.role === "patient" ? PATIENT_BUSY : "The patient already has another appointment at that time.");
+        }
         throw err;
       }
       if (!doc) fail(409, "invalid_state", NOT_CHANGEABLE);

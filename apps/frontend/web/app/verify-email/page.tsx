@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Hash, Mail, MailCheck } from "lucide-react";
+import { ArrowRight, Hash, Lock, Mail, MailCheck } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import { verifyEmailInputSchema } from "@owalter/contracts";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { Button } from "@owalter/ui/components/Button";
-import { TextInput } from "@owalter/ui/components/Field";
+import { PasswordInput, TextInput } from "@owalter/ui/components/Field";
 import { useToast } from "@owalter/ui/components/Toast";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import { api } from "@/lib/api";
 import { readPendingEmail, clearPendingEmail } from "@/lib/pending-email";
 
-type Errors = Partial<Record<"email" | "code", string>>;
+type Errors = Partial<Record<"email" | "code" | "password", string>>;
 
 export default function VerifyEmailPage() {
   const router = useRouter();
@@ -22,6 +22,7 @@ export default function VerifyEmailPage() {
   const [email, setEmail] = useState("");
   const [knownEmail, setKnownEmail] = useState(false);
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -37,7 +38,7 @@ export default function VerifyEmailPage() {
   const verify = async (e: FormEvent) => {
     e.preventDefault();
     setFormError(undefined);
-    const parsed = verifyEmailInputSchema.safeParse({ email, code });
+    const parsed = verifyEmailInputSchema.safeParse({ email, code, password });
     if (!parsed.success) {
       const next: Errors = {};
       for (const issue of parsed.error.issues) next[String(issue.path[0]) as keyof Errors] ??= issue.message;
@@ -98,7 +99,7 @@ export default function VerifyEmailPage() {
             it a 6-digit code. If it already has an account, we&apos;ve sent instructions instead.
           </>
         ) : (
-          "Enter your email and the 6-digit code we sent you."
+          "Enter your email, the 6-digit code we sent you, and your password."
         )}
       </p>
 
@@ -127,6 +128,16 @@ export default function VerifyEmailPage() {
           error={errors.code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
         />
+        <PasswordInput
+          name="password"
+          label="Your password"
+          autoComplete="current-password"
+          hint="The one you chose when you signed up. It proves the account is yours."
+          icon={<Lock size={19} />}
+          value={password}
+          error={errors.password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
 
         {formError && (
           <p
@@ -146,7 +157,7 @@ export default function VerifyEmailPage() {
       <div className="mt-6 rounded-2xl border border-ink-100 bg-ink-50/70 p-5">
         <p className="text-[0.8125rem] font-bold text-ink-800">Didn&apos;t get anything?</p>
         <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-ink-500">
-          Check your spam folder. Codes expire after 30 minutes.
+          Check your spam folder. Codes expire after 30 minutes, and any code from that time still works.
         </p>
         <Button size="sm" variant="outline" className="mt-3" onClick={() => void resend()}>
           Send a new code

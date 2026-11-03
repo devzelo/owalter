@@ -75,6 +75,7 @@ export const LIVE_SCREENS = new Set([
   "/therapist",
   "/therapist/appointments",
   "/therapist/profile",
+  "/therapist/settings",
 ]);
 
 export const isLiveScreen = (path: string) => LIVE_SCREENS.has(path.replace(/\/$/, ""));
@@ -505,15 +506,13 @@ export function AppShell({
                       My profile
                     </MenuItem>
                   )}
+                  {(!live || isLiveScreen(`/${role}/settings`)) && (
+                    <MenuItem icon={<Settings size={16} />} href={`/${role}/settings`} onClick={close}>
+                      Settings
+                    </MenuItem>
+                  )}
                   {!live && (
                     <>
-                      <MenuItem
-                        icon={<Settings size={16} />}
-                        href={`/${role}/settings`}
-                        onClick={close}
-                      >
-                        Settings
-                      </MenuItem>
                       <MenuItem
                         icon={<Bell size={16} />}
                         href={`/${role}/notifications`}

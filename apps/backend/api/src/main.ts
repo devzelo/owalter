@@ -2,6 +2,7 @@ import { serve } from "@hono/node-server";
 import { connectDb, disconnectDb } from "@owalter/db";
 import { createApp } from "./app.js";
 import { loadEnv } from "./env.js";
+import { backgroundSettled } from "./lib/background.js";
 
 const env = loadEnv();
 
@@ -33,8 +34,18 @@ const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   console.log(`[api] listening on http://localhost:${info.port} (${env.NODE_ENV})`);
 });
 
+/**
+ * Stop taking requests, let the ones in flight and their background work
+ * finish (so a state change and its audit row land together), then close the
+ * database. Cloud Run allows about 10 seconds after SIGTERM.
+ */
+let stopping = false;
 async function shutdown() {
-  server.close();
+  if (stopping) return;
+  stopping = true;
+  const drained = new Promise<void>((resolve) => server.close(() => resolve())).then(backgroundSettled);
+  const deadline = new Promise<void>((resolve) => setTimeout(resolve, 8_000).unref());
+  await Promise.race([drained, deadline]);
   await disconnectDb();
   await stopMemoryDb?.();
   process.exit(0);

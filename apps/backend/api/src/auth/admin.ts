@@ -7,7 +7,7 @@ import type { Env } from "../env.js";
 import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
-import { emailHandle } from "../lib/identifiers.js";
+import type { Hasher } from "../lib/identifiers.js";
 import * as limiter from "../lib/rate-limit.js";
 import type { SecretBox } from "../lib/secret-box.js";
 import { requireRole } from "./middleware.js";
@@ -15,32 +15,50 @@ import { ADMIN_SESSION_COOKIE, createSession, revokeSession, sessionCookieOption
 import { verifyTotp } from "./totp.js";
 import { validationHook } from "./validation.js";
 
-export const ADMIN_LOGIN_LIMITS = { perAccount: 5, perIp: 20, windowSeconds: 15 * 60 } as const;
+export const ADMIN_LOGIN_LIMITS = {
+  /** Failed sign-ins per account from one IP, and per IP across accounts. */
+  perAccountIp: 5,
+  perIp: 20,
+  windowSeconds: 15 * 60,
+  /**
+   * Wrong authenticator codes per account from all IPs. Only someone who
+   * already has the password can use these up, so it stops a stolen password
+   * from being paired with codes guessed from many addresses. Past it, the
+   * answer is the same 401 as a wrong password.
+   */
+  codeFailuresPerAccount: 10,
+  codeWindowSeconds: 60 * 60,
+} as const;
 
 /** One message for every failure, so it never says which of the three factors was wrong. */
 const INVALID = "Email, password or authenticator code is incorrect.";
+const TOO_MANY = "Too many sign-in attempts. Please wait and try again.";
 
 /**
  * Admin sign-in: password **and** authenticator code, every time — MFA is
  * on by default for admin accounts (Development Agreement §11.1).
  */
-export function adminAuthRoutes(env: Env, box: SecretBox) {
+export function adminAuthRoutes(env: Env, box: SecretBox, hasher: Hasher) {
   const r = new Hono<AppEnv>();
 
   r.post("/login", zValidator("json", adminLoginInputSchema, validationHook), async (c) => {
     const { email, password, code } = c.req.valid("json");
     const ip = c.get("ip");
-    const accountKey = `adminlogin:acct:${emailHandle(email)}:${ip}`;
+    const account = hasher.emailHandle(email);
+    const { windowSeconds } = ADMIN_LOGIN_LIMITS;
+    const pairKey = `adminlogin:acct:${account}:${ip}`;
     const ipKey = `adminlogin:ip:${ip}`;
+    const codeKey = `adminlogin:code:${account}`;
 
-    const [accountFails, ipFails] = await Promise.all([limiter.count(accountKey), limiter.count(ipKey)]);
-    if (accountFails >= ADMIN_LOGIN_LIMITS.perAccount || ipFails >= ADMIN_LOGIN_LIMITS.perIp) {
-      await audit(c, {
-        action: "admin.login",
-        outcome: "denied",
-        meta: { reason: "rate_limited", account: emailHandle(email) },
-      });
-      fail(429, "rate_limited", "Too many sign-in attempts. Please wait 15 minutes and try again.");
+    const { blocked, firstRefusal } = await limiter.reserve([
+      { key: pairKey, max: ADMIN_LOGIN_LIMITS.perAccountIp, windowSeconds },
+      { key: ipKey, max: ADMIN_LOGIN_LIMITS.perIp, windowSeconds },
+    ]);
+    if (blocked) {
+      if (firstRefusal) {
+        await audit(c, { action: "admin.login", outcome: "denied", meta: { reason: "rate_limited", account } });
+      }
+      fail(429, "rate_limited", TOO_MANY);
     }
 
     const admin = await AdminUser.findOne({ email })
@@ -49,26 +67,29 @@ export function adminAuthRoutes(env: Env, box: SecretBox) {
     const passwordOk = admin
       ? await verifyPassword(password, admin.password)
       : await verifyAgainstDummy(password);
-    const step =
-      admin && passwordOk ? verifyTotp(box.open(admin.totpSecretEnc), code, admin.totpLastStep ?? 0) : null;
 
     const reject = async (reason: string) => {
-      await Promise.all([
-        limiter.increment(accountKey, ADMIN_LOGIN_LIMITS.windowSeconds),
-        limiter.increment(ipKey, ADMIN_LOGIN_LIMITS.windowSeconds),
-      ]);
       await audit(c, {
         action: "admin.login",
         outcome: "failure",
         actorId: admin ? String(admin._id) : undefined,
         actorRole: admin ? "admin" : undefined,
-        meta: admin ? { reason } : { reason, account: emailHandle(email) },
+        meta: admin ? { reason } : { reason, account },
       });
       fail(401, "invalid_credentials", INVALID);
     };
 
     if (!admin) return reject("unknown_account");
     if (!passwordOk) return reject("bad_password");
+    // The password was right: from here on, a wrong code counts per account.
+    // Over the limit, even the right code gets the same 401 as everything
+    // else, so the limit can't be watched to learn that a password is right.
+    // (Admin sign-in has no account-wide password limit: the code is still
+    // needed, and strangers shouldn't be able to lock the admins out.)
+    if ((await limiter.hit(codeKey, ADMIN_LOGIN_LIMITS.codeWindowSeconds)) > ADMIN_LOGIN_LIMITS.codeFailuresPerAccount) {
+      return reject("code_limit");
+    }
+    const step = verifyTotp(box.open(admin.totpSecretEnc), code, admin.totpLastStep ?? 0);
     if (step === null) return reject("bad_code");
 
     const adminId = String(admin._id);
@@ -85,7 +106,7 @@ export function adminAuthRoutes(env: Env, box: SecretBox) {
     );
     if (claimed.modifiedCount !== 1) return reject("code_reused");
 
-    await limiter.reset(accountKey);
+    await Promise.all([limiter.reset(pairKey), limiter.refund(ipKey), limiter.refund(codeKey)]);
     const token = await createSession({
       userId: adminId,
       role: "admin",
@@ -106,7 +127,7 @@ export function adminAuthRoutes(env: Env, box: SecretBox) {
       await revokeSession(token);
       if (c.get("user")) await audit(c, { action: "admin.logout", outcome: "success" });
     }
-    deleteCookie(c, ADMIN_SESSION_COOKIE, { path: "/", domain: env.COOKIE_DOMAIN });
+    deleteCookie(c, ADMIN_SESSION_COOKIE, { path: "/" });
     return c.body(null, 204);
   });
 

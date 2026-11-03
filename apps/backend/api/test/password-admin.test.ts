@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { randomBytes } from "node:crypto";
 import { apiErrorSchema, authResponseSchema } from "@owalter/contracts";
 import {
   AdminUser,
@@ -14,14 +15,17 @@ import {
 import { createApp } from "../src/app.js";
 import { startMemoryDb } from "../src/dev/memory-db.js";
 import { loadEnv } from "../src/env.js";
-import { createAdminAccount } from "../src/admin/accounts.js";
+import { createAdminAccount, resealAuthenticatorSecrets } from "../src/admin/accounts.js";
+import { ADMIN_LOGIN_LIMITS } from "../src/auth/admin.js";
 import { RESET_RULES } from "../src/auth/password.js";
 import { totp } from "../src/auth/totp.js";
+import { backgroundSettled } from "../src/lib/background.js";
+import { createHasher } from "../src/lib/identifiers.js";
 import { createSecretBox } from "../src/lib/secret-box.js";
 import type { MailMessage } from "../src/lib/mailer.js";
 
 const ORIGIN = "http://localhost:3000";
-const env = loadEnv({ NODE_ENV: "test", WEB_ORIGINS: `${ORIGIN},http://localhost:3001` });
+const env = loadEnv({ NODE_ENV: "test", WEB_ORIGINS: ORIGIN, ADMIN_ORIGINS: "http://localhost:3001" });
 const outbox: MailMessage[] = [];
 const app = createApp(env, { mailer: { send: async (m) => void outbox.push(m) } });
 const box = createSecretBox(env.MFA_ENCRYPTION_KEY);
@@ -74,6 +78,8 @@ const cookieFrom = (res: Response, name: string) => {
   return m ? `${name}=${m[1]}` : null;
 };
 const codeFromMail = () => outbox.at(-1)?.text.match(/\b(\d{6})\b/)?.[1];
+/** Codes are issued after the response; wait for that work to finish. */
+const settle = () => backgroundSettled();
 
 describe("password reset", () => {
   it("answers identically for known and unknown emails, and only mails the real account", async () => {
@@ -81,17 +87,52 @@ describe("password reset", () => {
     const known = await post("/auth/password/forgot", { email: PATIENT.email });
     expect(unknown.status).toBe(200);
     expect(await unknown.json()).toEqual(await known.json());
-    await new Promise((r) => setTimeout(r, 10)); // the send isn't awaited by the handler
+    await settle(); // the send isn't awaited by the handler
     expect(outbox).toHaveLength(1);
     expect(outbox[0]!.to).toBe(PATIENT.email);
     expect(codeFromMail()).toMatch(/^\d{6}$/);
   });
 
-  it("stores only a salted hash of the code", async () => {
+  it("stores only a keyed hash of the code", async () => {
     await post("/auth/password/forgot", { email: PATIENT.email });
-    await new Promise((r) => setTimeout(r, 10));
+    await settle();
     const row = await OneTimeCode.findOne({}).lean();
-    expect(JSON.stringify(row)).not.toContain(codeFromMail()!);
+    const code = codeFromMail()!;
+    expect(JSON.stringify(row)).not.toContain(code);
+    // Only HMAC_KEY reproduces the stored hash, so trying all million codes
+    // against a copy of the database finds nothing.
+    const userId = String(row!.userId);
+    expect(row!.codes[0]!.hash).toBe(createHasher(env.HMAC_KEY).code(userId, "password_reset", code));
+    expect(row!.codes[0]!.hash).not.toBe(createHasher(randomBytes(32).toString("base64")).code(userId, "password_reset", code));
+  });
+
+  it("keeps an earlier code working when someone requests another", async () => {
+    await post("/auth/password/forgot", { email: PATIENT.email });
+    await settle();
+    const first = codeFromMail()!;
+    await post("/auth/password/forgot", { email: PATIENT.email }); // e.g. a stranger, using the address
+    await settle();
+    expect(outbox).toHaveLength(2);
+    const reset = await post("/auth/password/reset", { email: PATIENT.email, code: first, password: "Brand-New-Pass-9" });
+    expect(reset.status).toBe(200);
+  });
+
+  it("lets a code through only once, even to parallel requests", async () => {
+    await post("/auth/password/forgot", { email: PATIENT.email });
+    await settle();
+    const code = codeFromMail()!;
+    const results = await Promise.all(
+      ["Parallel-Pass-01", "Parallel-Pass-02", "Parallel-Pass-03"].map((password) =>
+        post("/auth/password/reset", { email: PATIENT.email, code, password }),
+      ),
+    );
+    expect(results.map((r) => r.status).sort()).toEqual([200, 400, 400]);
+  });
+
+  it("refuses passwords bcrypt would truncate", async () => {
+    const res = await post("/auth/password/reset", { email: PATIENT.email, code: "123456", password: "é".repeat(40) });
+    expect(res.status).toBe(400);
+    expect((await asError(res)).message).toMatch(/too long/);
   });
 
   it("resets the password, signs out every web session, and burns the code", async () => {
@@ -99,7 +140,7 @@ describe("password reset", () => {
     const oldSession = cookieFrom(login, "ow_session");
 
     await post("/auth/password/forgot", { email: PATIENT.email });
-    await new Promise((r) => setTimeout(r, 10));
+    await settle();
     const code = codeFromMail()!;
     const reset = await post("/auth/password/reset", { email: PATIENT.email, code, password: "Brand-New-Pass-9" });
     expect(reset.status).toBe(200);
@@ -114,7 +155,7 @@ describe("password reset", () => {
 
   it(`burns the code after ${RESET_RULES.maxCodeAttempts} wrong tries`, async () => {
     await post("/auth/password/forgot", { email: PATIENT.email });
-    await new Promise((r) => setTimeout(r, 10));
+    await settle();
     const code = codeFromMail()!;
     const wrong = code === "000000" ? "111111" : "000000";
     for (let i = 0; i < RESET_RULES.maxCodeAttempts; i++) {
@@ -189,10 +230,58 @@ describe("admin sign-in (password + authenticator)", () => {
     expect((await app.request("/auth/admin/me", { headers: { cookie: cookie! } })).status).toBe(401);
   });
 
+  it("keeps admins signing in through an encryption-key rotation", async () => {
+    const newKey = randomBytes(32).toString("base64");
+    const rotating = createSecretBox(newKey, env.MFA_ENCRYPTION_KEY);
+    expect(await resealAuthenticatorSecrets(rotating)).toBe(2);
+    expect(await resealAuthenticatorSecrets(rotating)).toBe(0); // already done
+    // The rotated API, and then the API with the old key dropped, both accept the code.
+    const login = (e: ReturnType<typeof loadEnv>) =>
+      createApp(e).request("/auth/admin/login", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ADMIN_ORIGIN },
+        body: JSON.stringify({ email: ADMIN.email, password: ADMIN.password, code: totp(ADMIN.secret) }),
+      });
+    try {
+      expect((await login(loadEnv({ NODE_ENV: "test", ADMIN_ORIGINS: ADMIN_ORIGIN, MFA_ENCRYPTION_KEY: newKey }))).status).toBe(200);
+    } finally {
+      // Back to the suite's key for the tests that follow.
+      expect(await resealAuthenticatorSecrets(createSecretBox(env.MFA_ENCRYPTION_KEY, newKey))).toBe(2);
+    }
+  });
+
   it("never stores the TOTP secret in plaintext", async () => {
     const row = await AdminUser.findOne({ email: ADMIN.email }).select("+totpSecretEnc").lean();
     expect(row?.totpSecretEnc).toBeDefined();
     expect(row?.totpSecretEnc).not.toContain(ADMIN.secret);
+  });
+
+  it(`with the right password, allows only ${ADMIN_LOGIN_LIMITS.codeFailuresPerAccount} wrong codes per account, from any IP`, async () => {
+    const proxied = createApp(loadEnv({ NODE_ENV: "test", ADMIN_ORIGINS: ADMIN_ORIGIN, TRUST_PROXY_HOPS: "1" }));
+    const from = (ip: string, body: Record<string, unknown>) =>
+      proxied.request("/auth/admin/login", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: ADMIN_ORIGIN, "x-forwarded-for": ip },
+        body: JSON.stringify(body),
+      });
+    const right = totp(ADMIN.secret);
+    const wrong = right === "000000" ? "111111" : "000000";
+    for (let i = 0; i < ADMIN_LOGIN_LIMITS.codeFailuresPerAccount; i++) {
+      expect((await from(`203.0.113.${i + 1}`, { email: ADMIN.email, password: ADMIN.password, code: wrong })).status).toBe(401);
+    }
+    // Now even the right code is refused, with the same answer as a wrong
+    // password: watching the limit can't show whether a password is right.
+    const locked = await from("203.0.113.99", { email: ADMIN.email, password: ADMIN.password, code: right });
+    const wrongPassword = await from("203.0.113.98", { email: ADMIN.email, password: "wrong-password-1", code: right });
+    expect(locked.status).toBe(401);
+    expect(await locked.json()).toEqual(await wrongPassword.json());
+  });
+
+  it("doesn't count wrong passwords against the code limit", async () => {
+    for (let i = 0; i < ADMIN_LOGIN_LIMITS.perAccountIp; i++) {
+      await adminLogin({ email: ADMIN.email, password: "wrong-password-1", code: "000000" });
+    }
+    expect(await RateLimit.countDocuments({ key: /^adminlogin:code:/ })).toBe(0);
   });
 
   it("audits admin sign-ins without storing unknown emails", async () => {

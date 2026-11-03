@@ -36,6 +36,31 @@ export const NOTICES = {
     subject: "You have an appointment update",
     text: "You have an appointment update on Owalter. Sign in to see the details.",
   }),
+  mfaTurnedOn: () => ({
+    subject: "Two-step sign-in is on for your Owalter account",
+    text: [
+      "Two-step sign-in was just turned on for your Owalter account. From now on, signing in asks for a code from your authenticator app.",
+      "",
+      "If you didn't do this, contact the practice straight away.",
+    ].join("\n"),
+  }),
+  mfaTurnedOff: () => ({
+    subject: "Two-step sign-in is off for your Owalter account",
+    text: [
+      "Two-step sign-in was just turned off for your Owalter account.",
+      "",
+      "If you didn't do this, reset your password and contact the practice straight away.",
+    ].join("\n"),
+  }),
+  mfaRemovedByPractice: () => ({
+    subject: "Your Owalter authenticator was removed",
+    text: [
+      "The practice removed the authenticator from your Owalter account, as you asked. You were signed out everywhere.",
+      "Sign in with your password, then set up two-step sign-in again in Settings.",
+      "",
+      "If you didn't ask for this, contact the practice straight away.",
+    ].join("\n"),
+  }),
   therapistApproved: () => ({
     subject: "Your Owalter account is approved",
     text: "Your therapist account has been approved. Sign in to finish your schedule and start taking bookings.",

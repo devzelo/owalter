@@ -41,7 +41,8 @@ import { api } from "@/lib/api";
 import { toPortalAppointment, type PortalAppointment } from "@/lib/appointments";
 import { APPOINTMENTS } from "@/lib/data/clinical";
 import { THERAPISTS } from "@/lib/data/people";
-import { apiErrorMessage, redirectIfSessionEnded, useApi } from "@/lib/use-api";
+import { useAppointments } from "@/lib/use-appointments";
+import { apiErrorMessage, redirectIfSessionEnded } from "@/lib/use-api";
 import { cn } from "@owalter/ui/lib/utils";
 
 const TYPE_ICON = {
@@ -72,14 +73,22 @@ export default function AppointmentsPage() {
   const [cancelBusy, setCancelBusy] = useState(false);
 
   // Live: this patient's appointments from the API. Demo: the sample data.
-  const live = useApi(api?.appointments ?? null);
+  const live = useAppointments();
   // Until real data arrives (or if it can't), never show zeros or "all clear".
   const ready = !api || (!live.loading && !live.error);
   const display = (value: number | string) => (ready ? String(value) : "—");
+  /** History counts are a floor while older pages are still unloaded. */
+  const displayHistory = (value: number) => display(live.hasOlder ? `${value}+` : value);
   const appointments: PortalAppointment[] = useMemo(
-    () => (api ? (live.data?.appointments ?? []).map((a) => toPortalAppointment(a)) : APPOINTMENTS),
-    [live.data],
+    () => (api ? live.appointments.map((a) => toPortalAppointment(a)) : APPOINTMENTS),
+    [live.appointments],
   );
+  const loadOlder = () =>
+    live.loadOlder().catch((err: unknown) => {
+      if (!redirectIfSessionEnded(err)) {
+        toast({ title: "Couldn't load older appointments", body: apiErrorMessage(err), tone: "warning" });
+      }
+    });
 
   const counts = useMemo(
     () => ({
@@ -160,8 +169,8 @@ export default function AppointmentsPage() {
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         {[
           { label: "Upcoming", value: display(counts.upcoming), icon: CalendarDays, tone: "bg-blue-50 text-blue-600" },
-          { label: "Completed", value: display(counts.completed), icon: CheckCircle2, tone: "bg-mint-50 text-mint-600" },
-          { label: "Cancelled", value: display(counts.cancelled), icon: XCircle, tone: "bg-rose-50 text-rose-500" },
+          { label: "Completed", value: displayHistory(counts.completed), icon: CheckCircle2, tone: "bg-mint-50 text-mint-600" },
+          { label: "Cancelled", value: displayHistory(counts.cancelled), icon: XCircle, tone: "bg-rose-50 text-rose-500" },
         ].map((s) => (
           <button
             key={s.label}
@@ -192,8 +201,9 @@ export default function AppointmentsPage() {
           <Tabs
             tabs={[
               { key: "upcoming", label: "Upcoming", count: counts.upcoming },
-              { key: "completed", label: "Completed", count: counts.completed },
-              { key: "cancelled", label: "Cancelled", count: counts.cancelled },
+              // No number while older history is unloaded: it would undercount.
+              { key: "completed", label: "Completed", count: live.hasOlder ? undefined : counts.completed },
+              { key: "cancelled", label: "Cancelled", count: live.hasOlder ? undefined : counts.cancelled },
             ]}
             value={tab}
             onChange={(k) => {
@@ -412,6 +422,13 @@ export default function AppointmentsPage() {
               perPage={PER_PAGE}
             />
           </>
+        )}
+        {api && live.hasOlder && tab !== "upcoming" && !live.loading && !live.error && (
+          <div className="flex justify-center border-t border-ink-100 p-4">
+            <Button size="sm" variant="outline" disabled={live.loadingOlder} onClick={() => void loadOlder()}>
+              {live.loadingOlder ? "Loading…" : "Load older appointments"}
+            </Button>
+          </div>
         )}
       </Card>
 

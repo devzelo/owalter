@@ -1,28 +1,29 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { randomInt, timingSafeEqual } from "node:crypto";
 import type { Types } from "mongoose";
 import { OneTimeCode } from "@owalter/db";
+import type { Hasher } from "../lib/identifiers.js";
 
 export type CodePurpose = "password_reset" | "email_verification";
 
-/** Wrong guesses allowed before the code is burnt. */
+/** Wrong guesses allowed, across all of a user's live codes, before they're burnt. */
 export const MAX_CODE_ATTEMPTS = 5;
 
-const hashCode = (code: string, salt: string) =>
-  createHash("sha256").update(`${salt}:${code}`).digest("hex");
+/** Codes kept per user and purpose: the newest few all work until they expire. */
+export const MAX_LIVE_CODES = 3;
 
-/** Creates (or replaces) the user's code for this purpose and returns it for emailing. */
-export async function issueCode(userId: Types.ObjectId, purpose: CodePurpose, ttlMinutes: number) {
+/** Adds a code for this user and purpose, keeping the newest few, and returns it for emailing. */
+export async function issueCode(hasher: Hasher, userId: Types.ObjectId, purpose: CodePurpose, ttlMinutes: number) {
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-  const salt = randomBytes(16).toString("hex");
+  const now = Date.now();
+  const expiresAt = new Date(now + ttlMinutes * 60_000);
+  // A row whose codes have all expired starts over, attempts included.
+  await OneTimeCode.deleteOne({ userId, purpose, expiresAt: { $lte: new Date(now) } });
   await OneTimeCode.updateOne(
     { userId, purpose },
     {
-      $set: {
-        codeHash: hashCode(code, salt),
-        salt,
-        attempts: 0,
-        expiresAt: new Date(Date.now() + ttlMinutes * 60_000),
-      },
+      $push: { codes: { $each: [{ hash: hasher.code(String(userId), purpose, code), expiresAt }], $slice: -MAX_LIVE_CODES } },
+      $set: { expiresAt },
+      $setOnInsert: { attempts: 0 },
     },
     { upsert: true },
   );
@@ -31,14 +32,20 @@ export async function issueCode(userId: Types.ObjectId, purpose: CodePurpose, tt
 
 export type CodeResult = "ok" | "no_live_code" | "too_many_attempts" | "wrong_code";
 
-/** Checks a code. The attempt is counted first, atomically, so parallel guesses can't exceed the cap. */
+/**
+ * Checks a code. The attempt is counted first, atomically, so parallel guesses
+ * can't exceed the cap; a right code is then claimed by deleting the row, so
+ * only one of two parallel requests carrying it succeeds.
+ */
 export async function consumeCode(
+  hasher: Hasher,
   userId: Types.ObjectId,
   purpose: CodePurpose,
   code: string,
 ): Promise<CodeResult> {
+  const now = new Date();
   const pending = await OneTimeCode.findOneAndUpdate(
-    { userId, purpose, expiresAt: { $gt: new Date() } },
+    { userId, purpose, expiresAt: { $gt: now } },
     { $inc: { attempts: 1 } },
     { new: true },
   ).lean();
@@ -47,9 +54,11 @@ export async function consumeCode(
     await OneTimeCode.deleteOne({ _id: pending._id });
     return "too_many_attempts";
   }
-  const expected = Buffer.from(pending.codeHash, "hex");
-  const given = Buffer.from(hashCode(code, pending.salt), "hex");
-  if (!timingSafeEqual(expected, given)) return "wrong_code";
-  await OneTimeCode.deleteOne({ _id: pending._id });
-  return "ok";
+  const given = Buffer.from(hasher.code(String(userId), purpose, code), "hex");
+  const matches = pending.codes.filter(
+    (c) => c.expiresAt > now && timingSafeEqual(Buffer.from(c.hash, "hex"), given),
+  );
+  if (matches.length === 0) return "wrong_code";
+  const claimed = await OneTimeCode.findOneAndDelete({ _id: pending._id }).lean();
+  return claimed ? "ok" : "no_live_code";
 }

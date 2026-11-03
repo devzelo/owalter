@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { DateTime } from "luxon";
 import {
+  APPOINTMENT_HISTORY_PAGE,
+  MAX_OPEN_REQUESTS,
   adminUsersResponseSchema,
   apiErrorSchema,
   appointmentResponseSchema,
@@ -26,6 +28,8 @@ import {
 } from "@owalter/db";
 import { createApp } from "../src/app.js";
 import { createAdminAccount } from "../src/admin/accounts.js";
+import { BOOKING_CHANGES_PER_HOUR } from "../src/appointments/routes.js";
+import { backgroundSettled } from "../src/lib/background.js";
 import { MIN_LEAD_MINUTES, cellsFor, slotsForDate } from "../src/appointments/slots.js";
 import { totp } from "../src/auth/totp.js";
 import { startMemoryDb } from "../src/dev/memory-db.js";
@@ -34,7 +38,8 @@ import type { MailMessage } from "../src/lib/mailer.js";
 import { createSecretBox } from "../src/lib/secret-box.js";
 
 const ORIGIN = "http://localhost:3000";
-const env = loadEnv({ NODE_ENV: "test", WEB_ORIGINS: ORIGIN });
+const ADMIN_ORIGIN = "http://localhost:3001";
+const env = loadEnv({ NODE_ENV: "test", WEB_ORIGINS: ORIGIN, ADMIN_ORIGINS: ADMIN_ORIGIN });
 const outbox: MailMessage[] = [];
 const app = createApp(env, { mailer: { send: async (m) => void outbox.push(m) } });
 const box = createSecretBox(env.MFA_ENCRYPTION_KEY);
@@ -52,7 +57,8 @@ const send = (method: string, path: string, body?: unknown, cookie?: string) =>
   app.request(path, {
     method,
     headers: {
-      origin: ORIGIN,
+      // Like the browser: admin calls come from the admin app's origin.
+      origin: /^\/(auth\/)?admin(\/|$)/.test(path) ? ADMIN_ORIGIN : ORIGIN,
       ...(body === undefined ? {} : { "content-type": "application/json" }),
       ...(cookie ? { cookie } : {}),
     },
@@ -342,10 +348,26 @@ describe("appointment access", () => {
   });
 
   it("walks through confirm, and refuses a second confirm", async () => {
-    const res = await post(`/appointments/${id}/confirm`, undefined, therapistCookie);
+    const res = await post(`/appointments/${id}/confirm`, { startsAt: clinicTime(10) }, therapistCookie);
     expect(appointmentResponseSchema.parse(await res.json()).appointment.status).toBe("confirmed");
-    const again = await post(`/appointments/${id}/confirm`, undefined, therapistCookie);
+    const again = await post(`/appointments/${id}/confirm`, { startsAt: clinicTime(10) }, therapistCookie);
     expect(await errorOf(again)).toMatchObject({ code: "invalid_state" });
+  });
+
+  it("won't confirm a time the therapist wasn't shown", async () => {
+    // The patient moves the request while the therapist is looking at 10:00.
+    await post(`/appointments/${id}/reschedule`, { startsAt: clinicTime(15) }, patientCookie);
+    const stale = await post(`/appointments/${id}/confirm`, { startsAt: clinicTime(10) }, therapistCookie);
+    expect(await errorOf(stale)).toMatchObject({ code: "invalid_state" });
+    expect((await Appointment.findById(id).lean())?.status).toBe("requested");
+  });
+
+  it("never marks a session held on its own", async () => {
+    await post(`/appointments/${id}/confirm`, { startsAt: clinicTime(10) }, therapistCookie);
+    const weekAgo = Date.now() - 7 * 86_400_000;
+    await Appointment.updateOne({ _id: id }, { $set: { startsAt: new Date(weekAgo), endsAt: new Date(weekAgo + 45 * 60_000) } });
+    const { appointments } = appointmentsResponseSchema.parse(await (await get("/appointments", therapistCookie)).json());
+    expect(appointments[0]).toMatchObject({ id, status: "confirmed" });
   });
 
   it("frees the slot when a request is declined", async () => {
@@ -363,7 +385,7 @@ describe("appointment access", () => {
   });
 
   it("sends a patient's reschedule back for confirmation, but not a therapist's", async () => {
-    await post(`/appointments/${id}/confirm`, undefined, therapistCookie);
+    expect((await post(`/appointments/${id}/confirm`, { startsAt: clinicTime(10) }, therapistCookie)).status).toBe(200);
     const byPatient = await post(`/appointments/${id}/reschedule`, { startsAt: clinicTime(15) }, patientCookie);
     expect(appointmentResponseSchema.parse(await byPatient.json()).appointment.status).toBe("requested");
     const byTherapist = await post(`/appointments/${id}/reschedule`, { startsAt: clinicTime(16) }, therapistCookie);
@@ -386,6 +408,128 @@ describe("appointment access", () => {
   });
 });
 
+describe("appointment lists", () => {
+  /** Past appointments written straight to the database, one a day going back. */
+  async function history(count: number) {
+    const patient = await User.findOne({ email: "patient@example.com" }).lean();
+    await Appointment.insertMany(
+      Array.from({ length: count }, (_, i) => {
+        const startsAt = new Date(Date.now() - (i + 1) * 86_400_000);
+        return {
+          patientId: patient!._id,
+          therapistId,
+          serviceId: "in-person-45",
+          serviceType: "in_person",
+          durationMinutes: 45,
+          priceCents: 9500,
+          startsAt,
+          endsAt: new Date(startsAt.getTime() + 45 * 60_000),
+          slotKeys: [],
+          active: false,
+          status: "completed",
+        };
+      }),
+    );
+  }
+  const list = async (cookie: string, before?: string) =>
+    appointmentsResponseSchema.parse(
+      await (await get(`/appointments${before ? `?before=${before}` : ""}`, cookie)).json(),
+    );
+
+  it("always includes every upcoming appointment, however long the history", async () => {
+    await history(APPOINTMENT_HISTORY_PAGE + 30);
+    const upcoming = appointmentResponseSchema.parse(await (await book(clinicTime(10))).json()).appointment;
+    const first = await list(therapistCookie);
+    expect(first.appointments.at(-1)!.id).toBe(upcoming.id);
+    expect(first.appointments).toHaveLength(APPOINTMENT_HISTORY_PAGE + 1);
+    expect(first.olderCursor).not.toBeNull();
+  });
+
+  it("pages through history newest first, without gaps or repeats", async () => {
+    await history(APPOINTMENT_HISTORY_PAGE + 30);
+    const first = await list(patientCookie);
+    const second = await list(patientCookie, first.olderCursor!);
+    expect(second.appointments).toHaveLength(30);
+    expect(second.olderCursor).toBeNull();
+    const ids = [...second.appointments, ...first.appointments].map((a) => a.id);
+    expect(new Set(ids).size).toBe(APPOINTMENT_HISTORY_PAGE + 30);
+    const starts = [...second.appointments, ...first.appointments].map((a) => a.startsAt);
+    expect(starts).toEqual([...starts].sort());
+  });
+
+  it("rejects a malformed cursor", async () => {
+    expect((await get("/appointments?before=garbage", patientCookie)).status).toBe(400);
+  });
+});
+
+describe("booking limits", () => {
+  it(`keeps the ${MAX_OPEN_REQUESTS}-request cap even against parallel requests`, async () => {
+    const results = await Promise.all(Array.from({ length: 8 }, (_, i) => book(clinicTime(9 + i))));
+    expect(results.filter((r) => r.status === 201)).toHaveLength(MAX_OPEN_REQUESTS);
+    expect(await Appointment.countDocuments({ status: "requested" })).toBe(MAX_OPEN_REQUESTS);
+  });
+
+  it("won't move an appointment onto a time the patient already has booked", async () => {
+    const second = await createUser("doc3@example.com", "doctor", "approved", "Dr. Third");
+    await TherapistProfile.create({
+      userId: second._id,
+      timeZone: ZONE,
+      availability: [1, 2, 3, 4, 5].map((day) => ({ day, from: "09:00", to: "17:00" })),
+      services: [{ id: "s", type: "video", durationMinutes: 30, priceCents: 5000, active: true }],
+    });
+    try {
+      expect((await book(clinicTime(10))).status).toBe(201);
+      const other = await post("/appointments", { therapistId: String(second._id), serviceId: "s", startsAt: clinicTime(12) }, patientCookie);
+      const { appointment } = appointmentResponseSchema.parse(await other.json());
+      // Free on the second therapist's calendar, but the patient is already booked at 10:00.
+      const moved = await post(`/appointments/${appointment.id}/reschedule`, { startsAt: clinicTime(10) }, patientCookie);
+      expect(await errorOf(moved)).toEqual({ code: "slot_unavailable", message: "You already have an appointment at that time." });
+    } finally {
+      await TherapistProfile.deleteOne({ userId: second._id });
+      await User.deleteOne({ _id: second._id });
+    }
+  });
+
+  it(`caps a patient at ${MAX_OPEN_REQUESTS} unanswered requests`, async () => {
+    for (let i = 0; i < MAX_OPEN_REQUESTS; i++) {
+      expect((await book(clinicTime(9 + i))).status).toBe(201);
+    }
+    const res = await book(clinicTime(15));
+    expect(await errorOf(res)).toMatchObject({ code: "invalid_state" });
+    expect((await book(clinicTime(15), otherPatientCookie)).status).toBe(201);
+  });
+
+  it(`allows ${BOOKING_CHANGES_PER_HOUR} bookings and moves per hour`, async () => {
+    const patient = await User.findOne({ email: "patient@example.com" }).lean();
+    await RateLimit.create({
+      key: `appointments:change:${patient!._id}`,
+      count: BOOKING_CHANGES_PER_HOUR,
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    expect(await errorOf(await book(clinicTime(10)))).toMatchObject({ code: "rate_limited" });
+  });
+
+  it("refuses impossible dates instead of failing", async () => {
+    const res = await get(`/therapists/${therapistId}/slots?serviceId=in-person-45&from=2026-02-30`, patientCookie);
+    expect(res.status).toBe(400);
+  });
+
+  it("offers no times for a retired service", async () => {
+    expect((await get(`/therapists/${therapistId}/slots?serviceId=retired`, patientCookie)).status).toBe(404);
+  });
+
+  it("keeps booking closed while patient data is off (BAA §9.4)", async () => {
+    const closed = createApp(loadEnv({ NODE_ENV: "test", WEB_ORIGINS: ORIGIN, PATIENT_DATA_ENABLED: "false" }));
+    const res = await closed.request("/appointments", {
+      method: "POST",
+      headers: { origin: ORIGIN, "content-type": "application/json", cookie: patientCookie },
+      body: JSON.stringify({ therapistId, serviceId: "in-person-45", startsAt: clinicTime(10) }),
+    });
+    expect(await errorOf(res)).toMatchObject({ code: "patient_data_disabled" });
+    expect(await Appointment.countDocuments()).toBe(0);
+  });
+});
+
 describe("sign-up", () => {
   const form = {
     role: "patient",
@@ -397,25 +541,99 @@ describe("sign-up", () => {
     acceptTerms: true,
   };
   const codeFromMail = () => outbox.at(-1)?.text.match(/\b(\d{6})\b/)?.[1];
-  const settle = () => new Promise((r) => setTimeout(r, 10));
+  /** Sign-up finishes its work after the response; wait for it. */
+  const settle = () => backgroundSettled();
 
   beforeEach(async () => {
     await User.deleteMany({ email: { $in: ["new@example.com", "newdoc@example.com"] } });
   });
 
-  it("verifies by emailed code, then signs the patient in", async () => {
+  it("verifies by emailed code and password, then signs the patient in", async () => {
     expect((await post("/auth/signup", form)).status).toBe(200);
     await settle();
     expect(outbox[0]!.to).toBe(form.email);
 
+    // Unconfirmed: the same answer as a wrong password, so it can't reveal who's registered.
     const blocked = await post("/auth/login", { email: form.email, password: form.password });
-    expect(await errorOf(blocked)).toMatchObject({ code: "email_unverified" });
+    expect(await errorOf(blocked)).toMatchObject({ code: "invalid_credentials" });
 
-    const res = await post("/auth/signup/verify", { email: form.email, code: codeFromMail() });
+    const res = await post("/auth/signup/verify", { email: form.email, code: codeFromMail(), password: form.password });
     expect(authResponseSchema.parse(await res.json()).user).toMatchObject({ email: form.email, role: "patient" });
     const cookie = cookieFrom(res);
     expect((await get("/auth/me", cookie!)).status).toBe(200);
     expect((await User.findOne({ email: form.email }).lean())?.status).toBe("approved");
+  });
+
+  it("won't confirm with the code alone: the password must match too", async () => {
+    await post("/auth/signup", form);
+    await settle();
+    const code = codeFromMail()!;
+    const wrongPassword = await post("/auth/signup/verify", { email: form.email, code, password: "Not-The-Password-1" });
+    expect(await errorOf(wrongPassword)).toMatchObject({ code: "invalid_code" });
+    // A wrong password doesn't burn the code: the owner can still use it.
+    const right = await post("/auth/signup/verify", { email: form.email, code, password: form.password });
+    expect(right.status).toBe(200);
+  });
+
+  it("doesn't let whoever signed up last inherit the owner's confirmation", async () => {
+    await post("/auth/signup", form); // the owner
+    await settle();
+    const ownersCode = codeFromMail()!;
+    await post("/auth/signup", { ...form, password: "Squatters-Pass-1" }); // someone else, same address
+    await settle();
+    // The owner types the code from their first email with their own password: refused,
+    // because the stored password is now the squatter's. Nobody ends up confirmed.
+    expect((await post("/auth/signup/verify", { email: form.email, code: ownersCode, password: form.password })).status).toBe(400);
+    expect((await User.findOne({ email: form.email }).lean())?.isVerified).toBe(false);
+    // The squatter can't confirm without the code, which only reached the owner's inbox.
+    const guess = ownersCode === "000000" ? "111111" : "000000";
+    expect((await post("/auth/signup/verify", { email: form.email, code: guess, password: "Squatters-Pass-1" })).status).toBe(400);
+  });
+
+  it("keeps earlier codes working after a resend", async () => {
+    await post("/auth/signup", form);
+    await settle();
+    const first = codeFromMail()!;
+    await post("/auth/signup/resend", { email: form.email });
+    await settle();
+    expect(outbox).toHaveLength(2);
+    expect((await post("/auth/signup/verify", { email: form.email, code: first, password: form.password })).status).toBe(200);
+  });
+
+  it("never revives an account an admin blocked", async () => {
+    await post("/auth/signup", form);
+    await settle();
+    const code = codeFromMail()!;
+    await User.updateOne({ email: form.email }, { $set: { status: "suspended" } });
+
+    expect((await post("/auth/signup/verify", { email: form.email, code, password: form.password })).status).toBe(400);
+    expect((await post("/auth/signup", { ...form, password: "Another-Pass-123" })).status).toBe(200);
+    await settle();
+    expect(outbox.at(-1)!.subject).toContain("already have");
+    const after = await User.findOne({ email: form.email }).select("+password status isVerified").lean();
+    expect(after).toMatchObject({ status: "suspended", isVerified: false });
+  });
+
+  it("keeps patient sign-up closed while patient data is off (BAA §9.4)", async () => {
+    const closed = createApp(loadEnv({ NODE_ENV: "test", WEB_ORIGINS: ORIGIN, PATIENT_DATA_ENABLED: "false" }), {
+      mailer: { send: async (m) => void outbox.push(m) },
+    });
+    const signup = (body: unknown) =>
+      closed.request("/auth/signup", {
+        method: "POST",
+        headers: { origin: ORIGIN, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    const refused = await signup(form);
+    expect(refused.status).toBe(403);
+    expect(await errorOf(refused)).toMatchObject({ code: "patient_data_disabled" });
+    expect(await User.countDocuments({ email: form.email })).toBe(0);
+    // Therapists hold no patient data, so they can still apply.
+    const therapist = await signup({ ...form, role: "therapist", email: "newdoc@example.com", discipline: "Physical Therapy", registrationNumber: "REG-9" });
+    expect(therapist.status).toBe(200);
+    await settle();
+    const created = await User.findOne({ email: "newdoc@example.com" }).lean();
+    await TherapistProfile.deleteOne({ userId: created!._id });
   });
 
   it("answers the same for a taken address, emails its owner, and changes nothing", async () => {
@@ -434,7 +652,8 @@ describe("sign-up", () => {
     await post("/auth/signup", { ...form, password: "Squatters-Pass-1" });
     await post("/auth/signup", { ...form, password: "Real-Owners-Pass-1" });
     await settle();
-    await post("/auth/signup/verify", { email: form.email, code: codeFromMail() });
+    const verified = await post("/auth/signup/verify", { email: form.email, code: codeFromMail(), password: "Real-Owners-Pass-1" });
+    expect(verified.status).toBe(200);
     expect((await post("/auth/login", { email: form.email, password: "Squatters-Pass-1" })).status).toBe(401);
     expect((await post("/auth/login", { email: form.email, password: "Real-Owners-Pass-1" })).status).toBe(200);
   });
@@ -455,9 +674,9 @@ describe("sign-up", () => {
     await post("/auth/signup", form);
     await settle();
     const wrong = codeFromMail() === "000000" ? "111111" : "000000";
-    expect(await errorOf(await post("/auth/signup/verify", { email: form.email, code: wrong }))).toMatchObject({
-      code: "invalid_code",
-    });
+    expect(
+      await errorOf(await post("/auth/signup/verify", { email: form.email, code: wrong, password: form.password })),
+    ).toMatchObject({ code: "invalid_code" });
   });
 
   it("keeps a new therapist pending and off the directory until an admin approves", async () => {
@@ -469,7 +688,11 @@ describe("sign-up", () => {
       registrationNumber: "REG-123",
     });
     await settle();
-    const verified = await post("/auth/signup/verify", { email: "newdoc@example.com", code: codeFromMail() });
+    const verified = await post("/auth/signup/verify", {
+      email: "newdoc@example.com",
+      code: codeFromMail(),
+      password: form.password,
+    });
     expect(authResponseSchema.parse(await verified.json()).user).toMatchObject({
       role: "therapist",
       pendingApproval: true,
@@ -550,6 +773,35 @@ describe("admin user management", () => {
     expect((await post(`/admin/users/${victim._id}/status`, { status: "approved" }, cookie)).status).toBe(200);
     expect((await post("/auth/login", { email: "suspend-me@example.com", password: PASSWORD })).status).toBe(200);
     await User.deleteOne({ _id: victim._id });
+  });
+
+  it("suspending a therapist cancels their future appointments and tells the patients", async () => {
+    const booked = appointmentResponseSchema.parse(await (await book(clinicTime(10))).json()).appointment;
+    const cookie = await adminCookie();
+    outbox.length = 0;
+    expect((await post(`/admin/users/${therapistId}/status`, { status: "suspended" }, cookie)).status).toBe(200);
+    try {
+      expect(await Appointment.findById(booked.id).lean()).toMatchObject({ status: "cancelled", active: false, cancelledBy: "practice" });
+      await new Promise((r) => setTimeout(r, 10));
+      expect(outbox.map((m) => m.to)).toContain("patient@example.com");
+      expect(JSON.stringify(outbox)).not.toContain("knee");
+      const row = await AuditLog.findOne({ action: "admin.user_status" }).lean();
+      expect(row?.meta).toMatchObject({ to: "suspended", cancelledAppointments: 1 });
+    } finally {
+      expect((await post(`/admin/users/${therapistId}/status`, { status: "approved" }, cookie)).status).toBe(200);
+      therapistCookie = await login("doc@example.com");
+    }
+  });
+
+  it("won't move an appointment onto a suspended therapist's calendar", async () => {
+    const booked = appointmentResponseSchema.parse(await (await book(clinicTime(10))).json()).appointment;
+    await User.updateOne({ _id: therapistId }, { $set: { status: "suspended" } });
+    try {
+      const res = await post(`/appointments/${booked.id}/reschedule`, { startsAt: clinicTime(11) }, patientCookie);
+      expect(await errorOf(res)).toMatchObject({ code: "invalid_state" });
+    } finally {
+      await User.updateOne({ _id: therapistId }, { $set: { status: "approved" } });
+    }
   });
 
   it("won't approve an account whose email isn't confirmed", async () => {

@@ -129,29 +129,38 @@ restarts can't fill the disk.
 
 | API env var | Default | Notes |
 |---|---|---|
-| `MONGODB_URI` | in-memory (dev only) | Required in production |
+| `NODE_ENV` | `development` | Must be set explicitly whenever `MONGODB_URI` is set, and must be `production` on Cloud Run (`K_SERVICE`); otherwise the API refuses to start |
+| `MONGODB_URI` | in-memory (dev only) | Required in production, over TLS (`mongodb+srv://` or `tls=true`) |
 | `PORT` | `4000` | |
-| `WEB_ORIGINS` | `http://localhost:3000,http://localhost:3001` | Comma-separated browser origins allowed to send credentials |
+| `WEB_ORIGINS` | `http://localhost:3000` | Comma-separated origins of the public site, allowed to call the portal routes with credentials |
+| `ADMIN_ORIGINS` | `http://localhost:3001` | Origins of the admin site; the only ones allowed to call `/admin/*` and `/auth/admin/*` |
+| `TRUST_PROXY_HOPS` | `0` | How many proxies append to `X-Forwarded-For`; the client IP is that many hops from the right. **Required in production** (`1` for Cloud Run on its own URL) |
 | `SESSION_IDLE_MINUTES` / `SESSION_MAX_HOURS` | `30` / `12` | Portal sessions (BAA §8.2) |
 | `ADMIN_SESSION_IDLE_MINUTES` / `ADMIN_SESSION_MAX_HOURS` | `15` / `8` | Admin sessions |
 | `MFA_ENCRYPTION_KEY` | public dev key | 32 random bytes, base64; encrypts admin TOTP secrets. **Production refuses the default** |
+| `MFA_ENCRYPTION_KEY_PREVIOUS` | unset | Only while rotating the key: see "Rotating the MFA key" below |
+| `HMAC_KEY` | public dev key | 32 random bytes, base64, different from `MFA_ENCRYPTION_KEY`; keys the hashes of emailed codes and of email handles in rate limits and audit rows. **Production refuses the default** |
 | `MAIL_TRANSPORT` / `MAIL_FROM` / `AWS_REGION` | `console` / unset / `us-east-1` | Production requires `ses` + `MAIL_FROM` (Amazon SES, BAA Schedule A) |
-| `COOKIE_DOMAIN` | unset | Parent domain in production |
-| `TRUST_PROXY` | `false` | `true` on Cloud Run (client IP from the last X-Forwarded-For hop) |
+| `PATIENT_DATA_ENABLED` | `true`, except `false` in production | Patient sign-up and booking. Stays off in production until the client authorizes it in writing (BAA §9.4) |
+
+Session cookies are host-only: they belong to the API's own host and are never
+set for a parent domain (the old `COOKIE_DOMAIN` and `TRUST_PROXY` variables
+were removed, and the API refuses to start if either is set).
 
 **Endpoints:**
 
 | Area | Routes |
 |---|---|
 | Health | `GET /health` |
-| Sign-in | `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` |
+| Sign-in | `POST /auth/login` (with `code` when two-step sign-in is on) · `POST /auth/logout` · `GET /auth/me` |
+| Two-step sign-in (therapists) | `GET /auth/mfa` · `POST /auth/mfa/setup` · `POST /auth/mfa/enable` · `POST /auth/mfa/disable` |
 | Sign-up | `POST /auth/signup` · `POST /auth/signup/verify` · `POST /auth/signup/resend` |
 | Password | `POST /auth/password/forgot` · `POST /auth/password/reset` |
 | Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |
 | Directory | `GET /therapists` · `GET /therapists/:id/slots?serviceId&from&days&excludeAppointment` |
 | Therapist profile | `GET /therapist/profile` · `PUT /therapist/profile` |
-| Appointments | `GET /appointments` · `POST /appointments` · `POST /appointments/:id/confirm` · `/decline` · `/cancel` · `/complete` · `/reschedule` |
-| Admin users | `GET /admin/users` · `POST /admin/users/:id/status` |
+| Appointments | `GET /appointments?before` (upcoming plus history, paged) · `POST /appointments` · `POST /appointments/:id/confirm` (with the `startsAt` shown) · `/decline` · `/cancel` · `/complete` · `/reschedule` |
+| Admin users | `GET /admin/users` · `POST /admin/users/:id/status` · `/password-reset` · `/mfa-reset` |
 
 Portal and admin sessions use separate cookies (`ow_session`,
 `ow_admin_session`) and can't stand in for each other.
@@ -170,12 +179,18 @@ hours and a service set.
 **Creating a real admin** (password + authenticator, no public sign-up):
 
 ```bash
-MONGODB_URI=... MFA_ENCRYPTION_KEY=... \
+MONGODB_URI=... NODE_ENV=production MFA_ENCRYPTION_KEY=... \
   npm run admin:create -w @owalter/api -- --name "Full Name" --email you@example.com
 ```
 
 It prints the authenticator secret and `otpauth://` URI once. Add them to the
 admin's authenticator app straight away.
+
+**Rotating the MFA key.** Deploy with the new key as `MFA_ENCRYPTION_KEY` and
+the old one as `MFA_ENCRYPTION_KEY_PREVIOUS` (both open, only the new one
+seals), run `npm run mfa:rotate -w @owalter/api` with the same two keys, then
+deploy without `MFA_ENCRYPTION_KEY_PREVIOUS` and destroy the old key. Admins
+keep signing in throughout.
 
 A second `npm run build` with no changes is a full cache hit (`>>> FULL TURBO`).
 

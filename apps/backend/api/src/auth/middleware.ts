@@ -60,7 +60,7 @@ export function loadSession(env: Env) {
         c.set("user", user);
       } else {
         if (session) await revokeSession(token);
-        deleteCookie(c, cookie, { path: "/", domain: env.COOKIE_DOMAIN });
+        deleteCookie(c, cookie, { path: "/" });
       }
     }
     await next();

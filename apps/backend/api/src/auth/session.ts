@@ -16,7 +16,6 @@ export function sessionCookieOptions(env: Env, maxHours: number) {
     secure: env.NODE_ENV === "production",
     sameSite: "Lax" as const,
     path: "/",
-    domain: env.COOKIE_DOMAIN,
     maxAge: maxHours * 3600,
   };
 }

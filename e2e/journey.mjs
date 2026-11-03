@@ -10,10 +10,11 @@ const WEB = "http://localhost:3000";
 const ADMIN = "http://localhost:3001";
 const ADMIN_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 
-function totp(secret) {
+const step = () => Math.floor(Date.now() / 30000);
+function totp(secret, at = step()) {
   const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"; let bits = 0, v = 0; const out = [];
   for (const ch of secret) { v = (v << 5) | A.indexOf(ch); bits += 5; if (bits >= 8) { out.push((v >>> (bits - 8)) & 255); bits -= 8; v &= (1 << bits) - 1; } }
-  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(at));
   const h = createHmac("sha1", Buffer.from(out)).update(msg).digest(); const o = h[h.length - 1] & 15;
   return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1e6).padStart(6, "0");
 }
@@ -98,9 +99,15 @@ if (!mail) {
   process.exit(1);
 }
 await fill(patient, 'input[name="code"]', mail[1] === "000000" ? "111111" : "000000");
+await fill(patient, 'input[name="password"]', "Riley-Synthetic-2026");
 await clickText(patient, "Confirm email");
-check("sign-up: wrong code refused", await waitText(patient, "That code is invalid"));
+check("sign-up: wrong code refused", await waitText(patient, "That code or password isn't right"));
 await fill(patient, 'input[name="code"]', mail[1]);
+await fill(patient, 'input[name="password"]', "Not-Rileys-Password-1");
+await clickText(patient, "Confirm email");
+await sleep(1500);
+check("sign-up: right code with the wrong password refused", patient.url().endsWith("/verify-email") && (await hasText(patient, "That code or password isn't right")), patient.url());
+await fill(patient, 'input[name="password"]', "Riley-Synthetic-2026");
 await clickText(patient, "Confirm email");
 check("sign-up: confirmed patient lands in the portal", await waitUrl(patient, (u) => u.endsWith("/patient")), patient.url());
 check("dashboard greets the new patient", await waitText(patient, ", Riley"));
@@ -225,6 +232,7 @@ await newDoc.click('button[type="submit"]');
 await waitUrl(newDoc, (u) => u.endsWith("/verify-email"));
 mail = await mailSince(mark, /confirmation code is (\d{6})/);
 await fill(newDoc, 'input[name="code"]', mail[1]);
+await fill(newDoc, 'input[name="password"]', "Casey-Synthetic-2026");
 await clickText(newDoc, "Confirm email");
 check("new therapist lands on their profile", await waitUrl(newDoc, (u) => u.endsWith("/therapist/profile")), newDoc.url());
 check("new therapist told they're awaiting approval", await waitText(newDoc, "Your account is waiting for approval"));
@@ -255,6 +263,45 @@ check("admin: approves the therapist", await waitText(admin, "Account approved")
 await newDoc.reload({ waitUntil: "networkidle2" });
 await sleep(800);
 check("therapist: approval banner gone", !(await hasText(newDoc, "Your account is waiting for approval")));
+
+// The new therapist turns on two-step sign-in, then signs in with it.
+await newDoc.goto(`${WEB}/therapist/settings`, { waitUntil: "networkidle2" });
+check("settings: live sign-in security screen", await waitText(newDoc, "Two-step sign-in is off"));
+await clickText(newDoc, "Set up two-step sign-in");
+check("settings: QR code drawn on the page", await newDoc.waitForSelector('svg[aria-label="QR code for your authenticator app"]', { timeout: 15000 }).then(() => true).catch(() => false));
+const caseySecret = (await newDoc.$eval("p.font-mono", (el) => el.textContent)).replace(/\s/g, "");
+await axe(newDoc, "two-step setup");
+const enabledAt = step();
+await fill(newDoc, 'input[name="code"]', totp(caseySecret, enabledAt));
+await fill(newDoc, 'input[name="password"]', "Casey-Synthetic-2026");
+await clickText(newDoc, "Turn on");
+check("settings: two-step sign-in turned on", await waitText(newDoc, "Two-step sign-in is on"));
+const casey = await session();
+await casey.goto(`${WEB}/login?portal=therapist`, { waitUntil: "networkidle2" });
+await fill(casey, 'input[name="email"]', docEmail);
+await fill(casey, 'input[name="password"]', "Casey-Synthetic-2026");
+await casey.click('button[type="submit"]');
+check("login: asks for the authenticator code", await waitText(casey, "Code from your authenticator app"));
+// The next step's code: the one used to turn it on can't be used again.
+await fill(casey, 'input[name="code"]', totp(caseySecret, enabledAt + 1));
+await casey.click('button[type="submit"]');
+check("login: the code signs the therapist in", await waitUrl(casey, (u) => u.endsWith("/therapist")), casey.url());
+
+// The admin helps someone who lost their phone, and can send a password reset.
+await admin.reload({ waitUntil: "networkidle2" });
+await waitText(admin, "Casey Synthetic");
+await clickWithin(admin, "Casey Synthetic", "Remove authenticator");
+await waitText(admin, "Remove their authenticator?");
+await axe(admin, "admin remove-authenticator dialog");
+await admin.evaluate(() => { const b = [...document.querySelectorAll("button")].filter((x) => x.textContent.trim() === "Remove authenticator").at(-1); b?.click(); });
+check("admin: removes a lost authenticator", await waitText(admin, "Authenticator removed"));
+await casey.goto(`${WEB}/therapist`, { waitUntil: "networkidle2" }).catch(() => undefined);
+check("therapist signed out when the authenticator is removed", await waitUrl(casey, (u) => u.includes("/login")), casey.url());
+mark = logMark();
+await clickWithin(admin, "Casey Synthetic", "Send reset");
+await waitText(admin, "Send a password reset?");
+await admin.evaluate(() => { const b = [...document.querySelectorAll("button")].filter((x) => x.textContent.trim() === "Send reset").at(-1); b?.click(); });
+check("admin: sends a password reset", (await waitText(admin, "Reset email sent")) && Boolean(await mailSince(mark, /password reset code is \d{6}/)));
 
 const searchInput = 'input[aria-label="Search users"]';
 await admin.waitForSelector(searchInput);

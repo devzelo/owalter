@@ -147,13 +147,54 @@ describe("login", () => {
     });
   });
 
-  it(`locks an account+IP after ${LOGIN_LIMITS.perAccount} failures, even for the right password`, async () => {
-    for (let i = 0; i < LOGIN_LIMITS.perAccount; i++) {
+  it(`locks an account+IP after ${LOGIN_LIMITS.perAccountIp} failures, even for the right password`, async () => {
+    for (let i = 0; i < LOGIN_LIMITS.perAccountIp; i++) {
       expect((await login({ email: PATIENT.email, password: "wrong" })).status).toBe(401);
     }
     const res = await login({ email: PATIENT.email, password: PATIENT.password });
     expect(res.status).toBe(429);
     expect((await asError(res)).code).toBe("rate_limited");
+  });
+
+  it("can't be raced past the limit with parallel guesses", async () => {
+    const results = await Promise.all(
+      Array.from({ length: 12 }, () => login({ email: PATIENT.email, password: "wrong" })),
+    );
+    const statuses = results.map((r) => r.status);
+    expect(statuses.filter((s) => s === 401)).toHaveLength(LOGIN_LIMITS.perAccountIp);
+    expect(statuses.filter((s) => s === 429)).toHaveLength(12 - LOGIN_LIMITS.perAccountIp);
+  });
+
+  it("writes one audit row per flood, not one per refused request", async () => {
+    for (let i = 0; i < LOGIN_LIMITS.perAccountIp + 4; i++) await login({ email: PATIENT.email, password: "wrong" });
+    expect(await AuditLog.countDocuments({ action: "auth.login", outcome: "failure" })).toBe(LOGIN_LIMITS.perAccountIp);
+    expect(await AuditLog.countDocuments({ action: "auth.login", outcome: "denied" })).toBe(1);
+  });
+
+  it("doesn't count successful sign-ins against the limits", async () => {
+    for (let i = 0; i < LOGIN_LIMITS.perAccountIp + 2; i++) {
+      expect((await login({ email: PATIENT.email, password: PATIENT.password })).status).toBe(200);
+    }
+  });
+
+  it("answers an unconfirmed account exactly like a wrong password", async () => {
+    await User.create({
+      name: "Unconfirmed Synthetic",
+      email: "unconfirmed@example.com",
+      password: await hashPassword("Unconfirmed-Pass-1"),
+      userType: "patient",
+      status: "pending",
+      isVerified: false,
+    });
+    try {
+      const rightPassword = await login({ email: "unconfirmed@example.com", password: "Unconfirmed-Pass-1" });
+      const wrongPassword = await login({ email: PATIENT.email, password: "nope" });
+      expect(rightPassword.status).toBe(401);
+      expect(await rightPassword.json()).toEqual(await wrongPassword.json());
+      expect(sessionCookie(rightPassword)).toBeNull();
+    } finally {
+      await User.deleteOne({ email: "unconfirmed@example.com" });
+    }
   });
 
   it("blocks state-changing requests from origins that aren't allowed", async () => {
@@ -168,6 +209,31 @@ describe("login", () => {
     const row = await AuditLog.findOne({ action: "auth.login", outcome: "success" }).lean();
     expect(row?.actorId).toBe(user.id);
     expect(row?.actorRole).toBe("patient");
+  });
+});
+
+describe("login limits across addresses", () => {
+  // Behind one trusted proxy, so each request can come from its own address.
+  const proxied = createApp(loadEnv({ NODE_ENV: "test", WEB_ORIGINS: ORIGIN, TRUST_PROXY_HOPS: "1" }));
+  const loginFrom = (ip: string, password: string) =>
+    proxied.request("/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: ORIGIN, "x-forwarded-for": ip },
+      body: JSON.stringify({ email: PATIENT.email, password }),
+    });
+
+  it("won't let one address lock the owner out from everywhere", async () => {
+    // Long past its own limit of 5, one address keeps going…
+    for (let i = 0; i < LOGIN_LIMITS.perAccount + 10; i++) await loginFrom("198.51.100.66", "wrong");
+    // …but only its first 5 count against the account, so the owner gets in from elsewhere.
+    expect((await loginFrom("198.51.100.7", PATIENT.password)).status).toBe(200);
+  });
+
+  it(`stops guessing spread over many IPs after ${LOGIN_LIMITS.perAccount} failures`, async () => {
+    for (let i = 0; i < LOGIN_LIMITS.perAccount; i++) {
+      expect((await loginFrom(`198.51.100.${i + 1}`, "wrong")).status).toBe(401);
+    }
+    expect((await loginFrom("198.51.100.200", PATIENT.password)).status).toBe(429);
   });
 });
 
