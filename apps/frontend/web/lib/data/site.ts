@@ -56,6 +56,34 @@ export const PRACTICE = {
   },
 } as const;
 
+/* ------------------------- Google Business Profile ---------------------- */
+
+/**
+ * The practice's Google Business Profile.
+ *
+ * `url` opens a Google search for the profile until its exact share link is
+ * confirmed; replace it with that link. `rating` and `reviewCount` are copied
+ * from the profile itself, never estimated: while they're null the site says
+ * "Read our reviews on Google" and shows no stars (FTC rules on reviews).
+ */
+export const GOOGLE_BUSINESS = {
+  url: "https://www.google.com/search?q=Orlando+Walters+DPT+Pembroke+Pines+FL",
+  rating: null as number | null,
+  reviewCount: null as number | null,
+};
+
+/* ------------------------------- Payment ------------------------------- */
+
+/**
+ * How payment works, in words the practice can stand behind without a price
+ * list or an insurer list (neither is published yet). Update once confirmed.
+ */
+export const PAYMENT = {
+  summary: "Self-pay and insurance",
+  detail:
+    "Call before your first visit and we'll go through the cost of your evaluation and whether your insurance plan can be used, so there are no surprises.",
+};
+
 /* ------------------------------- Services ------------------------------ */
 
 export type Service = {
