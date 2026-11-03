@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { ApiError } from "@owalter/api-client";
 import type { SessionUser } from "@owalter/contracts";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import { Button } from "@owalter/ui/components/Button";
+import { useToast } from "@owalter/ui/components/Toast";
+import { useIdleTimeout } from "@owalter/ui/lib/idle";
 import { api } from "@/lib/api";
 import { SessionContext, type PortalSession } from "@/lib/session";
 
@@ -13,6 +16,13 @@ type PortalRole = "patient" | "therapist";
 
 /** Re-check the session when the tab regains focus after this long. */
 const RECHECK_AFTER_MS = 60_000;
+
+/**
+ * Leave the portal after this long with no interaction, even with the tab
+ * open, so patient details don't stay on an unattended screen. Matches the
+ * API's default portal idle timeout (SESSION_IDLE_MINUTES).
+ */
+const IDLE_SIGN_OUT_MS = 30 * 60_000;
 
 /**
  * Guards a portal. In live mode nothing renders until the API confirms a
@@ -46,6 +56,7 @@ function LiveGate({
   const client = api!;
   const router = useRouter();
   const pathname = usePathname();
+  const { toast } = useToast();
   const [state, setState] = useState<GateState>({ kind: "checking" });
   const lastCheck = useRef(0);
   const started = useRef(false);
@@ -94,11 +105,27 @@ function LiveGate({
   const signOut = useCallback(async () => {
     try {
       await client.logout();
-    } catch {
-      // Unreachable API: the server session still times out on its own.
+    } catch (err) {
+      // A 401 means the session had already ended. Anything else means it may
+      // still be valid, so say so rather than claiming the person is signed out.
+      if (!(err instanceof ApiError && err.status === 401)) {
+        toast({
+          title: "You're still signed in",
+          body: "We couldn't reach Owalter to sign you out. Check your connection and try again, or close this browser window.",
+          tone: "warning",
+        });
+        return;
+      }
     }
     router.replace("/login?signedout=1");
-  }, [client, router]);
+  }, [client, router, toast]);
+
+  // Unattended screen: end the session (best effort) and leave the portal.
+  useIdleTimeout(state.kind === "ready", IDLE_SIGN_OUT_MS, () => {
+    void client.logout().catch(() => undefined);
+    const params = new URLSearchParams({ next: pathname, portal: role, expired: "1" });
+    router.replace(`/login?${params}`);
+  });
 
   if (state.kind === "ready") {
     const session: PortalSession = { user: state.user, signOut };

@@ -1,9 +1,14 @@
 import Link from "next/link";
-import { Home, ArrowLeft, Search, LifeBuoy } from "lucide-react";
+import { Home, ArrowLeft, Search, LifeBuoy, Phone } from "lucide-react";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import { Button } from "@owalter/ui/components/Button";
+import { Footer } from "@/components/marketing/Footer";
+import { Navbar } from "@/components/marketing/Navbar";
+import { api } from "@/lib/api";
+import { PRACTICE } from "@/lib/data/site";
 
 export default function NotFound() {
+  if (api) return <LiveNotFound />;
   return (
     <main
       id="main"
@@ -59,5 +64,41 @@ export default function NotFound() {
         </div>
       </div>
     </main>
+  );
+}
+
+/** The real site's 404: the normal header and footer, plain words, and the two ways forward. */
+function LiveNotFound() {
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <Navbar />
+      <main
+        id="main"
+        tabIndex={-1}
+        className="flex flex-1 flex-col items-center justify-center bg-mesh-warm px-6 pt-36 pb-24 text-center lg:pt-44"
+      >
+        <p className="font-display text-[4rem] leading-none font-extrabold tracking-tight text-flame-550 sm:text-[5rem]">
+          404
+        </p>
+        <h1 className="mt-4 font-display text-2xl font-extrabold text-balance sm:text-3xl">
+          We can&apos;t find that page
+        </h1>
+        <p className="mx-auto mt-4 max-w-md text-[0.9375rem] leading-relaxed text-ink-600">
+          The link may be old, or the address may have a typo. You can start again from the home
+          page, or call the practice and we&apos;ll help.
+        </p>
+        <div className="mt-9 flex flex-wrap justify-center gap-3">
+          <Button href="/" size="lg">
+            <Home size={17} aria-hidden />
+            Back to Home
+          </Button>
+          <Button href={PRACTICE.phoneHref} variant="outline" size="lg">
+            <Phone size={17} aria-hidden />
+            Call {PRACTICE.phone}
+          </Button>
+        </div>
+      </main>
+      <Footer />
+    </div>
   );
 }

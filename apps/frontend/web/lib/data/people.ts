@@ -255,7 +255,7 @@ export const CURRENT_PATIENT = {
   allergies: ["Penicillin", "Latex"],
   conditions: ["ACL reconstruction (Nov 2025)", "Mild asthma"],
   medications: ["Ibuprofen 400mg — as needed", "Salbutamol inhaler"],
-  address: "42 Oak Lane, Parkhurst, Pembroke Pines, 2193",
+  address: "42 Oak Lane, Pembroke Pines, FL 33024",
   medicalAid: "Sample Insurance Plan (demo)",
   memberNo: "DH-8842-1190",
   emergency: {

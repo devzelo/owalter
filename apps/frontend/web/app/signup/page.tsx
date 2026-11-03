@@ -175,6 +175,11 @@ export default function SignUpPage() {
             { value: "0%", label: "Commission" },
           ],
         }}
+        livePanel={{
+          eyebrow: "Get started",
+          title: "Create your Owalter account",
+          body: "Patients book and manage sessions online. Therapists set their hours, services and prices once the practice approves their account.",
+        }}
       >
         <div className="mb-8 lg:hidden">
           <LogoMark className="h-16 w-auto" idSuffix="-signup" />
@@ -224,11 +229,19 @@ export default function SignUpPage() {
         </div>
 
         <div className="mt-8 space-y-3 rounded-2xl border border-ink-100 bg-ink-50/70 p-5">
-          {[
-            { icon: CircleUserRound, text: "Free forever for patients — pay only per session" },
-            { icon: BadgeCheck, text: "Therapists verified against their professional council" },
-            { icon: Briefcase, text: "30-day therapist trial, no card required" },
-          ].map((r) => (
+          {/* Live accounts only see what is true today; the marketplace offers stay in the demo */}
+          {(api
+            ? [
+                { icon: CircleUserRound, text: "Patients request, move and cancel sessions online" },
+                { icon: BadgeCheck, text: "The practice reviews new therapist accounts before patients can book them" },
+                { icon: Briefcase, text: "We email you a code to confirm your address" },
+              ]
+            : [
+                { icon: CircleUserRound, text: "Free forever for patients — pay only per session" },
+                { icon: BadgeCheck, text: "Therapists verified against their professional council" },
+                { icon: Briefcase, text: "30-day therapist trial, no card required" },
+              ]
+          ).map((r) => (
             <div key={r.text} className="flex items-start gap-3">
               <r.icon size={16} className="mt-0.5 shrink-0 text-flame-500" />
               <span className="text-[0.8125rem] leading-relaxed text-ink-600">
@@ -276,6 +289,19 @@ export default function SignUpPage() {
               role: "Chronic lower back pain",
             },
       }}
+      livePanel={
+        isTherapist
+          ? {
+              eyebrow: "Therapist sign-up",
+              title: "Join the practice's booking portal",
+              body: "Confirm your email, then set your hours, services and prices. The practice reviews new therapist accounts before patients can book you.",
+            }
+          : {
+              eyebrow: "Patient sign-up",
+              title: "Book and manage your sessions online",
+              body: "Confirm your email with the code we send you, then request a time that works for you.",
+            }
+      }
     >
       <button
         onClick={() => {
@@ -469,7 +495,7 @@ export default function SignUpPage() {
               <span className="font-bold text-flame-600">Privacy Policy</span>
             </>
           }
-          defaultChecked={!api}
+          checked={termsAccepted}
           onChange={setTermsAccepted}
         />
         {errors.acceptTerms && (

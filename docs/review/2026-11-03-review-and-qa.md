@@ -111,7 +111,7 @@ Not started at all: payments, video, messaging backend, programs and exercises b
 | P3 | Portals and auth pages are indexable (`web/app/layout.tsx:54` `index: true`). Client-rendered pages inherit 3 generic titles | 🟠 |
 | P4 | Podcasts have no player (the waveform is decorative); videos have no embeds, only series cards; related videos are other series (Agr §3.4) | 🟠 |
 | P5 | No blog featured images (gradients instead); no image field in the data | 🟡 |
-| P6 | One real photo serves the whole site. `orlando-walters.jpg` is byte-identical to `clinic-balance-training.jpg`, so there's no portrait. The patient shown needs written marketing consent | 🟡 |
+| P6 | One real photo serves the whole site: `orlando-walters.jpg`, a genuine interim photo of Dr. Walters treating a patient, taken from his own site (see `public/images/README.txt`). There's no studio portrait yet. *(Corrected 2026-11-03: an earlier version of this row called it "no portrait"; the unreferenced byte-identical copy `clinic-balance-training.jpg` was removed in §1.)* The patient shown needs written marketing consent | 🟡 |
 | P7 | Performance: no `next/image`; hero image hidden until load; `Reveal` hides the H1 until hydration; 595 KB of unreferenced images. `/physical-therapy` has 1.6 s blocking time | 🟡 |
 | P8 | Only an organisation JSON-LD block; no Article, FAQ or Breadcrumb data; no `metadataBase` | ⚪ |
 | P9 | GA4 and Search Console not connected (public pages only, Agr §5.4). TikTok link missing from footer | ⚪ |

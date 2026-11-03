@@ -154,7 +154,7 @@ export const APPOINTMENTS: Appointment[] = [
     time: "13:00",
     duration: 60,
     status: "cancelled",
-    location: "42 Oak Lane, Parkhurst",
+    location: "42 Oak Lane, Pembroke Pines, FL",
     fee: 140,
     notes: "Cancelled by clinic — therapist unwell. No charge applied.",
   },

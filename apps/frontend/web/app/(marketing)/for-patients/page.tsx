@@ -19,6 +19,7 @@ import { Button } from "@owalter/ui/components/Button";
 import { Badge } from "@owalter/ui/components/Badge";
 import { Avatar } from "@owalter/ui/components/Avatar";
 import { Reveal, SectionLabel } from "@/components/marketing/Reveal";
+import { api } from "@/lib/api";
 import { PRACTICE, TESTIMONIALS, APPROACH } from "@/lib/data/site";
 
 export const metadata: Metadata = {
@@ -122,14 +123,31 @@ export default function ForPatientsPage() {
           </div>
 
           <Reveal delay={200} className="mt-12 text-center">
-            <Button href="/patient" size="lg">
-              Open the portal demo
-              <ArrowRight size={18} />
-            </Button>
-            <p className="mt-3 text-xs text-ink-400">
-              A working frontend demonstration with sample data — no sign-in
-              required.
-            </p>
+            {api ? (
+              <>
+                <Button href="/signup" size="lg">
+                  Create your account
+                  <ArrowRight size={18} />
+                </Button>
+                <p className="mt-3 text-xs text-ink-400">
+                  Already registered?{" "}
+                  <Link href="/login?portal=patient" className="font-semibold text-flame-600 hover:underline">
+                    Log in
+                  </Link>
+                </p>
+              </>
+            ) : (
+              <>
+                <Button href="/patient" size="lg">
+                  Open the portal demo
+                  <ArrowRight size={18} />
+                </Button>
+                <p className="mt-3 text-xs text-ink-400">
+                  A working frontend demonstration with sample data — no sign-in
+                  required.
+                </p>
+              </>
+            )}
           </Reveal>
         </div>
       </section>

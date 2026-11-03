@@ -7,11 +7,14 @@ export function apiErrorMessage(err: unknown) {
   return err instanceof ApiError ? err.message : "Something went wrong. Please try again.";
 }
 
-/** A 401 mid-session means the session ended: back to sign-in, then back here. */
+/** A 401 mid-session means the session ended: back to sign-in on the right tab, then back here. */
 export function redirectIfSessionEnded(err: unknown) {
   if (!(err instanceof ApiError) || err.status !== 401) return false;
-  const next = encodeURIComponent(window.location.pathname);
-  window.location.assign(`/login?expired=1&next=${next}`);
+  const path = window.location.pathname;
+  const params = new URLSearchParams({ expired: "1", next: path });
+  if (path.startsWith("/therapist")) params.set("portal", "therapist");
+  else if (path.startsWith("/patient")) params.set("portal", "patient");
+  window.location.assign(`/login?${params}`);
   return true;
 }
 

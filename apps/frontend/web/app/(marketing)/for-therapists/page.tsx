@@ -14,12 +14,13 @@ import {
 import { PageHero } from "@/components/marketing/PageHero";
 import { Button } from "@owalter/ui/components/Button";
 import { Reveal, SectionLabel } from "@/components/marketing/Reveal";
+import { api } from "@/lib/api";
 import { PRACTICE } from "@/lib/data/site";
 
 export const metadata: Metadata = {
   title: "For Therapists",
   description:
-    "The Owalter therapist portal — caseload, calendar, programs, messaging and practice reporting in one place. A frontend demonstration of the clinician-side tooling.",
+    `The Owalter therapist portal — caseload, calendar, programs, messaging and practice reporting in one place.${api ? "" : " A frontend demonstration of the clinician-side tooling."}`,
   openGraph: {
     title: "For Therapists · Owalter",
     description:
@@ -47,8 +48,8 @@ export default function ForTherapistsPage() {
         body="Caseload, calendar, programs, messaging and reporting — the tooling that keeps admin out of the treatment room."
         actions={
           <>
-            <Button href="/therapist" variant="magenta" size="lg">
-              Open the therapist portal
+            <Button href={api ? "/login?portal=therapist" : "/therapist"} variant="magenta" size="lg">
+              {api ? "Therapist log in" : "Open the therapist portal"}
               <ArrowRight size={18} />
             </Button>
             <Button href="/contact" variant="outline" size="lg">
@@ -67,10 +68,10 @@ export default function ForTherapistsPage() {
               <Info size={20} className="mt-0.5 shrink-0 text-blue-600" />
               <p className="text-sm leading-relaxed text-blue-900">
                 Owalter is the practice of {PRACTICE.practitioner.name},{" "}
-                {PRACTICE.practitioner.credential}. The therapist portal shown
-                here is a working frontend demonstration built on sample data —
-                it is the clinician-side tooling, not a directory of other
-                providers.
+                {PRACTICE.practitioner.credential}.{" "}
+                {api
+                  ? "Therapists who work with the practice use this portal to manage booking requests, weekly hours, services and prices. The other tools below are on the way."
+                  : "The therapist portal shown here is a working frontend demonstration built on sample data — it is the clinician-side tooling, not a directory of other providers."}
               </p>
             </div>
           </Reveal>
@@ -111,24 +112,25 @@ export default function ForTherapistsPage() {
           <Reveal>
             <Wallet size={30} className="mx-auto text-magenta-300" />
             <h2 className="mt-6 font-display text-[2rem] leading-[1.12] font-extrabold text-balance text-white sm:text-[2.5rem]">
-              See it working
+              {api ? "Work with the practice" : "See it working"}
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-ink-300">
-              The portal runs on sample data so you can click through every
-              screen without an account.
+              {api
+                ? "Already have an account? Log in to manage your requests and hours. New to the practice? Create a therapist account and the practice will review it."
+                : "The portal runs on sample data so you can click through every screen without an account."}
             </p>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Button href="/therapist" variant="magenta" size="lg">
-                Open the therapist portal
+              <Button href={api ? "/login?portal=therapist" : "/therapist"} variant="magenta" size="lg">
+                {api ? "Therapist log in" : "Open the therapist portal"}
                 <ArrowRight size={18} />
               </Button>
               <Button
-                href="/patient"
+                href={api ? "/signup" : "/patient"}
                 variant="outline"
                 size="lg"
                 className="border-white/25 bg-white/10 text-white hover:border-white/50 hover:bg-white/20 hover:text-white"
               >
-                Patient portal
+                {api ? "Create an account" : "Patient portal"}
               </Button>
             </div>
           </Reveal>

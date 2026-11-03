@@ -35,6 +35,7 @@ import { Dropdown, MenuItem, MenuDivider } from "@owalter/ui/components/Bits";
 import { Button } from "@owalter/ui/components/Button";
 import type { Notification } from "@/lib/data/clinical";
 import { cn } from "@owalter/ui/lib/utils";
+import { ComingSoon } from "./ComingSoon";
 
 export type NavItem = {
   label: string;
@@ -61,8 +62,13 @@ const KIND_TONE = {
   system: "bg-ink-100 text-ink-500",
 };
 
-/** Screens showing only real records. Every other screen still runs on sample data. */
-const LIVE_SCREENS = new Set([
+/**
+ * Screens connected to real data. In live mode every other portal screen is
+ * replaced by "coming soon" and dropped from the menus, so a signed-in person
+ * never meets a sample record or a pretend action. Add a path here when its
+ * screen is wired to the API.
+ */
+export const LIVE_SCREENS = new Set([
   "/patient",
   "/patient/appointments",
   "/patient/find-therapist",
@@ -70,6 +76,8 @@ const LIVE_SCREENS = new Set([
   "/therapist/appointments",
   "/therapist/profile",
 ]);
+
+export const isLiveScreen = (path: string) => LIVE_SCREENS.has(path.replace(/\/$/, ""));
 
 export function AppShell({
   children,
@@ -111,6 +119,15 @@ export function AppShell({
     };
   }, [mobileOpen]);
 
+  const live = mode === "live";
+  const navGroups = live
+    ? groups
+        .map((g) => ({ ...g, items: g.items.filter((i) => isLiveScreen(i.href)) }))
+        .filter((g) => g.items.length > 0)
+    : groups;
+  const comingSoon = live && !isLiveScreen(pathname)
+    ? groups.flatMap((g) => g.items).find((i) => pathname.startsWith(i.href) && i.href !== `/${role}`)?.label ?? "This page"
+    : null;
   const unread = notifications.filter((n) => n.unread && !seen.includes(n.id));
   const accentBg = accent === "flame" ? "bg-flame-550" : "bg-magenta-500";
   const accentSoft =
@@ -139,7 +156,7 @@ export function AppShell({
 
       {/* Nav */}
       <nav className="scroll-slim flex-1 overflow-y-auto px-3 py-5">
-        {groups.map((group, gi) => (
+        {navGroups.map((group, gi) => (
           <div key={gi} className={gi > 0 ? "mt-6" : ""}>
             {group.title && !collapsed && (
               <p className="mb-2 px-3 text-[0.6875rem] font-bold tracking-[0.1em] text-ink-400 uppercase">
@@ -350,7 +367,8 @@ export function AppShell({
               </button>
             )}
 
-            {/* Notifications */}
+            {/* Notifications: demo only until there's a real feed */}
+            {!live && (
             <Dropdown
               panelClassName="w-[21rem] sm:w-[24rem] p-0 overflow-hidden"
               trigger={
@@ -452,13 +470,14 @@ export function AppShell({
                 </>
               )}
             </Dropdown>
+            )}
 
             {/* Profile */}
             <Dropdown
               panelClassName="w-64"
               trigger={
                 <button className="ml-1 flex items-center gap-2.5 rounded-xl p-1 pr-2 transition-colors hover:bg-ink-100">
-                  <Avatar name={user.name} size="sm" status="online" />
+                  <Avatar name={user.name} size="sm" status={live ? undefined : "online"} />
                   <span className="hidden text-left sm:block">
                     <span className="block max-w-[9rem] truncate text-[0.8125rem] leading-tight font-bold text-ink-900">
                       {user.name}
@@ -481,24 +500,30 @@ export function AppShell({
                     </div>
                   </div>
                   <MenuDivider />
-                  <MenuItem icon={<User size={16} />} href={`/${role}/profile`} onClick={close}>
-                    My profile
-                  </MenuItem>
-                  <MenuItem
-                    icon={<Settings size={16} />}
-                    href={`/${role}/settings`}
-                    onClick={close}
-                  >
-                    Settings
-                  </MenuItem>
-                  <MenuItem
-                    icon={<Bell size={16} />}
-                    href={`/${role}/notifications`}
-                    onClick={close}
-                    meta={unread.length ? String(unread.length) : undefined}
-                  >
-                    Notifications
-                  </MenuItem>
+                  {(!live || isLiveScreen(`/${role}/profile`)) && (
+                    <MenuItem icon={<User size={16} />} href={`/${role}/profile`} onClick={close}>
+                      My profile
+                    </MenuItem>
+                  )}
+                  {!live && (
+                    <>
+                      <MenuItem
+                        icon={<Settings size={16} />}
+                        href={`/${role}/settings`}
+                        onClick={close}
+                      >
+                        Settings
+                      </MenuItem>
+                      <MenuItem
+                        icon={<Bell size={16} />}
+                        href={`/${role}/notifications`}
+                        onClick={close}
+                        meta={unread.length ? String(unread.length) : undefined}
+                      >
+                        Notifications
+                      </MenuItem>
+                    </>
+                  )}
                   <MenuItem icon={<LifeBuoy size={16} />} href="/contact" onClick={close}>
                     Help &amp; support
                   </MenuItem>
@@ -525,26 +550,19 @@ export function AppShell({
           <div className="mx-auto max-w-[86rem] animate-[var(--animate-fade-in)]">
             {notice}
             {/* Keeps sample data unmistakably separate from real records */}
-            {!(mode === "live" && LIVE_SCREENS.has(pathname.replace(/\/$/, ""))) && (
+            {!live && (
               <div className="mb-5 flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3">
                 <Info size={16} className="mt-0.5 shrink-0 text-blue-600" />
-                {mode === "live" ? (
-                  <p className="text-xs leading-relaxed text-blue-900">
-                    <span className="font-bold">Sample content.</span> You&apos;re signed
-                    in as {user.name}, but the records on this screen are still sample
-                    data while live features are being connected.
-                  </p>
-                ) : (
-                  <p className="text-xs leading-relaxed text-blue-900">
-                    <span className="font-bold">Demonstration data.</span> This portal
-                    runs on sample patients, sessions and figures so every screen can
-                    be explored without an account. It is not connected to a backend,
-                    and none of the records here are real.
-                  </p>
-                )}
+                <p className="text-xs leading-relaxed text-blue-900">
+                  <span className="font-bold">Demonstration data.</span> This portal
+                  runs on sample patients, sessions and figures so every screen can
+                  be explored without an account. It is not connected to a backend,
+                  and none of the records here are real.
+                </p>
               </div>
             )}
-            {children}
+            {/* Live mode never renders an unbuilt screen, so its sample code can't run */}
+            {comingSoon ? <ComingSoon feature={comingSoon} role={role} /> : children}
           </div>
         </main>
       </div>

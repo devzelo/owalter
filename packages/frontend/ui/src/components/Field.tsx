@@ -251,24 +251,28 @@ export function TextArea({
 
 export function Checkbox({
   label,
+  checked,
   defaultChecked,
   onChange,
   className,
 }: {
   label: ReactNode;
+  /** Controlled state. Use it whenever the value lives in a parent's state. */
+  checked?: boolean;
   defaultChecked?: boolean;
   onChange?: (checked: boolean) => void;
   className?: string;
 }) {
-  const [on, setOn] = useState(!!defaultChecked);
+  const [inner, setInner] = useState(!!defaultChecked);
+  const on = checked ?? inner;
   return (
     <button
       type="button"
       role="checkbox"
       aria-checked={on}
       onClick={() => {
+        if (checked === undefined) setInner(!on);
         onChange?.(!on);
-        setOn(!on);
       }}
       className={cn(
         "group inline-flex items-center gap-2.5 text-left pointer-coarse:min-h-11",
@@ -291,12 +295,15 @@ export function Checkbox({
 }
 
 export function Toggle({
+  checked,
   defaultOn,
   onChange,
   label,
   ariaLabel,
   description,
 }: {
+  /** Controlled state. Use it whenever the value lives in a parent's state. */
+  checked?: boolean;
   defaultOn?: boolean;
   onChange?: (v: boolean) => void;
   label?: string;
@@ -304,12 +311,11 @@ export function Toggle({
   ariaLabel?: string;
   description?: string;
 }) {
-  const [on, setOn] = useState(!!defaultOn);
+  const [inner, setInner] = useState(!!defaultOn);
+  const on = checked ?? inner;
   const toggle = () => {
-    setOn((v) => {
-      onChange?.(!v);
-      return !v;
-    });
+    if (checked === undefined) setInner(!on);
+    onChange?.(!on);
   };
 
   const control = (
