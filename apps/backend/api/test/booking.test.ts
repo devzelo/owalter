@@ -552,6 +552,8 @@ describe("sign-up", () => {
     expect((await post("/auth/signup", form)).status).toBe(200);
     await settle();
     expect(outbox[0]!.to).toBe(form.email);
+    // Unconfirmed accounts carry the field the 7-day expiry index works on.
+    expect((await User.findOne({ email: form.email }).lean())?.unverifiedSince).toBeInstanceOf(Date);
 
     // Unconfirmed: the same answer as a wrong password, so it can't reveal who's registered.
     const blocked = await post("/auth/login", { email: form.email, password: form.password });
@@ -561,7 +563,9 @@ describe("sign-up", () => {
     expect(authResponseSchema.parse(await res.json()).user).toMatchObject({ email: form.email, role: "patient" });
     const cookie = cookieFrom(res);
     expect((await get("/auth/me", cookie!)).status).toBe(200);
-    expect((await User.findOne({ email: form.email }).lean())?.status).toBe("approved");
+    const confirmed = await User.findOne({ email: form.email }).lean();
+    expect(confirmed?.status).toBe("approved");
+    expect(confirmed?.unverifiedSince).toBeUndefined();
   });
 
   it("won't confirm with the code alone: the password must match too", async () => {

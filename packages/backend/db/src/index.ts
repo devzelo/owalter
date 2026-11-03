@@ -1,6 +1,6 @@
-export { connectDb, disconnectDb, isDbReady } from "./connection.js";
+export { connectDb, disconnectDb, isDbReady, missingIndexes } from "./connection.js";
 export { hashPassword, verifyPassword, verifyAgainstDummy } from "./password.js";
-export { User, type UserDoc } from "./models/user.js";
+export { User, UNVERIFIED_SIGNUP_DAYS, type UserDoc } from "./models/user.js";
 export { WebSession, type WebSessionDoc } from "./models/web-session.js";
 export { AuditLog, AUDIT_RETENTION_DAYS, type AuditLogDoc } from "./models/audit-log.js";
 export { RateLimit, type RateLimitDoc } from "./models/rate-limit.js";

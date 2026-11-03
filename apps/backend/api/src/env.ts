@@ -37,6 +37,8 @@ const envSchema = z
     PORT: z.coerce.number().int().positive().default(4000),
     /** Unset in development → an in-memory MongoDB seeded with synthetic data. */
     MONGODB_URI: z.string().min(1).optional(),
+    /** The migration user, for `npm run db:migrate` only: it may build indexes, the API's user may not. */
+    MONGODB_MIGRATE_URI: z.string().min(1).optional(),
     /** Origins allowed to call the patient and therapist routes with credentials. */
     WEB_ORIGINS: z.string().default("http://localhost:3000").transform(csv),
     /** Origins allowed to call the admin routes. Kept apart, so a flaw on the public site can't drive admin calls. */
@@ -84,6 +86,10 @@ const envSchema = z
     message:
       "Production MONGODB_URI must use TLS with certificate checks (mongodb+srv:// or tls=true, and no tls=false, tlsInsecure or tlsAllowInvalid* options)",
     path: ["MONGODB_URI"],
+  })
+  .refine((e) => e.NODE_ENV !== "production" || !e.MONGODB_MIGRATE_URI || usesVerifiedTls(e.MONGODB_MIGRATE_URI), {
+    message: "Production MONGODB_MIGRATE_URI must use TLS with certificate checks, like MONGODB_URI",
+    path: ["MONGODB_MIGRATE_URI"],
   })
   .refine((e) => isBase64Key(e.MFA_ENCRYPTION_KEY), {
     message: "MFA_ENCRYPTION_KEY must be 32 bytes, base64-encoded",
