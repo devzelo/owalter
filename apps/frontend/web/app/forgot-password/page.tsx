@@ -86,6 +86,11 @@ export default function ForgotPasswordPage() {
           { value: "24/7", label: "Self-service" },
         ],
       }}
+      livePanel={{
+        eyebrow: "Account recovery",
+        title: "Locked out? We'll email you a code",
+        body: "The 6-digit code works once and expires in 15 minutes. If you don't see it, check your spam folder before asking for another.",
+      }}
     >
       <div className="mb-8 lg:hidden">
         <LogoMark className="h-16 w-auto" idSuffix="-forgot" />

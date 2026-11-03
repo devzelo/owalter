@@ -162,9 +162,7 @@ await pat.keyboard.press("Escape");
 await sleep(200);
 await pat.screenshot({ path: `${SHOTS}/after-find-therapist.png` });
 
-// Screens not built yet must still warn.
-await pat.goto(`${WEB}/patient/messages`, { waitUntil: "networkidle2" });
-check("unbuilt screens still say they're sample", await waitText(pat, "Sample content"));
+// Unbuilt screens are covered in the Section 1 block below.
 
 // ---- Therapist: same rules ----
 const doc = await session();
@@ -198,6 +196,168 @@ for (const width of [1280, 1366, 1440, 1536, 1600, 1920]) {
   const m = await doc.evaluate(() => { const r = document.querySelector('[role="region"][aria-label="Sessions"]'); return r ? { over: r.scrollWidth - r.clientWidth, w: r.clientWidth } : null; });
   check(`session table fits without sideways scroll at ${width}px`, !!m && m.over <= 1, m ? `${m.over}px over, ${m.w}px wide` : "no table");
 }
+
+// ---- Section 1: live mode shows no sample screens, no demo copy and no pretend actions ----
+const UNBUILT = {
+  patient: ["/messages", "/video", "/programs", "/exercises", "/notifications", "/profile", "/settings"],
+  therapist: ["/calendar", "/patients", "/messages", "/video", "/programs", "/exercises", "/earnings", "/reports", "/notifications", "/settings"],
+};
+const LIVE_PATHS = { patient: ["", "/appointments", "/find-therapist"], therapist: ["", "/appointments", "/profile"] };
+// Phrases that belong only in the demo, or were invented.
+const DEMO_ONLY = [
+  "sample content", "demonstration data", "frontend demonstration", "no data stored", "no real accounts",
+  "sample data", "portal demo", "isn't part of the demo", "12,400", "verified therapists", "94%",
+  "free forever", "30-day", "0% commission", "priya raghunath", "amelia santos", "refer a colleague",
+  "invite your therapist", "verified with insurer", "already in the room",
+];
+const demoHits = async (page) => {
+  const text = await page.evaluate(() => document.body.innerText.toLowerCase());
+  return DEMO_ONLY.filter((phrase) => text.includes(phrase));
+};
+const robotsOf = (page) => page.evaluate(() => document.querySelector('meta[name="robots"]')?.getAttribute("content") ?? "");
+
+for (const [role, page] of [["patient", pat], ["therapist", doc]]) {
+  await page.setViewport({ width: 1280, height: 900 });
+  for (const path of UNBUILT[role]) {
+    await page.goto(`${WEB}/${role}${path}`, { waitUntil: "networkidle2" });
+    const shown = await waitText(page, " coming soon", 15000);
+    const hits = await demoHits(page);
+    check(`${role}${path}: coming soon, nothing sample`, shown && hits.length === 0, hits.join(", "));
+  }
+  const live = new Set(LIVE_PATHS[role].map((p) => `/${role}${p}`));
+  for (const path of LIVE_PATHS[role]) {
+    await page.goto(`${WEB}/${role}${path}`, { waitUntil: "networkidle2" });
+    await sleep(700);
+    const hits = await demoHits(page);
+    check(`${role}${path || "/"}: no demo copy`, hits.length === 0, hits.join(", "));
+    check(`${role}${path || "/"}: noindex`, (await robotsOf(page)).includes("noindex"));
+    const links = await page.evaluate(() => [...document.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")));
+    const unbuiltLinks = [...new Set(links.filter((h) => h.startsWith(`/${role}`) && !h.includes("?")))].filter((h) => !live.has(h.replace(/\/$/, "")));
+    check(`${role}${path || "/"}: links only to live screens`, unbuiltLinks.length === 0, unbuiltLinks.join(", "));
+  }
+  const nav = await page.evaluate(() => [...document.querySelectorAll("aside nav a")].map((a) => a.getAttribute("href")));
+  check(`${role}: menu lists only live screens`, nav.length > 0 && nav.every((h) => live.has(h)), nav.join(", "));
+  check(`${role}: no notification bell`, (await page.$('button[aria-label^="Notifications"]')) === null);
+}
+
+// Account and public pages
+const visitor = await session();
+for (const path of ["/login", "/signup", "/forgot-password", "/verify-email"]) {
+  await visitor.goto(`${WEB}${path}`, { waitUntil: "networkidle2" });
+  await sleep(500);
+  const hits = await demoHits(visitor);
+  check(`${path}: no invented claims or demo copy`, hits.length === 0, hits.join(", "));
+  check(`${path}: noindex`, (await robotsOf(visitor)).includes("noindex"));
+  check(`${path}: practice phone instead of the demo line`, await hasText(visitor, "Questions about your account?"));
+}
+for (const choice of ["Patient", "Therapist"]) {
+  await visitor.goto(`${WEB}/signup`, { waitUntil: "networkidle2" });
+  await visitor.evaluate((c) => [...document.querySelectorAll("button")].find((b) => b.textContent.includes(c))?.click(), choice);
+  await visitor.waitForSelector('input[name="name"]');
+  const hits = await demoHits(visitor);
+  check(`/signup as ${choice.toLowerCase()}: no invented claims`, hits.length === 0, hits.join(", "));
+}
+// Terms box: what's shown is what's submitted, even after changing role.
+await visitor.goto(`${WEB}/signup`, { waitUntil: "networkidle2" });
+await visitor.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Patient"))?.click());
+await visitor.waitForSelector('[role="checkbox"]');
+await visitor.click('[role="checkbox"]');
+await visitor.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Change role")?.click());
+await sleep(300);
+await visitor.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Patient"))?.click());
+await visitor.waitForSelector('[role="checkbox"]');
+check("sign-up terms box keeps its state after changing role", (await visitor.$eval('[role="checkbox"]', (el) => el.getAttribute("aria-checked"))) === "true");
+
+for (const path of ["/contact", "/for-patients", "/for-therapists"]) {
+  await visitor.goto(`${WEB}${path}`, { waitUntil: "networkidle2" });
+  await sleep(500);
+  const hits = await demoHits(visitor);
+  check(`${path}: no demo copy`, hits.length === 0, hits.join(", "));
+}
+await visitor.goto(`${WEB}/contact`, { waitUntil: "networkidle2" });
+check("contact: honest send button", await visitor.evaluate(() => [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Send by email")));
+check("contact: no newsletter that doesn't exist", !(await hasText(visitor, "hear about new articles")));
+await visitor.goto(`${WEB}/no-such-page`, { waitUntil: "networkidle2" });
+check("404: plain words, site header", (await hasText(visitor, "We can't find that page")) && (await visitor.$("header")) !== null && (await demoHits(visitor)).length === 0);
+
+// Directory: no "Verified" claim without a recorded check
+await pat.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });
+await waitText(pat, "Dr. Alex Morgan");
+check("directory: no unbacked Verified badge", !(await pat.evaluate(() => document.body.innerText.includes("Verified"))));
+
+// Sign-out that can't reach the server must not claim success
+const so = await session();
+await signIn(so, "patient", "patient.demo@example.com", "Demo-Patient-2026");
+await so.setRequestInterception(true);
+const blockLogout = (r) => (r.url().endsWith("/auth/logout") ? r.abort() : r.continue());
+so.on("request", blockLogout);
+await so.evaluate(() => [...document.querySelectorAll("aside button")].find((b) => b.textContent.trim() === "Logout")?.click());
+check("failed sign-out says you're still signed in", await waitText(so, "You're still signed in", 8000));
+check("failed sign-out stays in the portal", so.url().endsWith("/patient"));
+so.off("request", blockLogout);
+await so.setRequestInterception(false);
+await so.evaluate(() => [...document.querySelectorAll("aside button")].find((b) => b.textContent.trim() === "Logout")?.click());
+check("working sign-out leaves the portal", await waitUrl(so, (u) => u.includes("/login") && u.includes("signedout=1")));
+
+// An unattended screen leaves the portal after the idle limit
+const idle = await session();
+await signIn(idle, "therapist", "therapist.demo@example.com", "Demo-Therapist-2026");
+await waitText(idle, "Pending requests");
+await idle.evaluate(() => {
+  const real = Date.now.bind(Date);
+  Date.now = () => real() + 31 * 60_000;
+  document.dispatchEvent(new Event("visibilitychange"));
+});
+check("idle portal signs out to the therapist tab", await waitUrl(idle, (u) => u.includes("/login") && u.includes("expired=1") && u.includes("portal=therapist")), idle.url());
+
+// API down: placeholders and an error, never "0" or "all clear"
+const out = await session();
+await signIn(out, "therapist", "therapist.demo@example.com", "Demo-Therapist-2026");
+await out.setRequestInterception(true);
+out.on("request", (r) => (r.url().includes(":4000/appointments") ? r.abort() : r.continue()));
+await out.goto(`${WEB}/therapist`, { waitUntil: "networkidle2" });
+await sleep(1200);
+check("outage: dashboard says it couldn't load", await hasText(out, "couldn't load your appointments"));
+check("outage: no false all-clear", !(await hasText(out, "All requests handled")) && !(await hasText(out, "0 sessions today")));
+
+// A session ending mid-page keeps the therapist on the therapist tab
+const exp = await session();
+await signIn(exp, "therapist", "therapist.demo@example.com", "Demo-Therapist-2026");
+await exp.setRequestInterception(true);
+exp.on("request", (r) =>
+  r.url().includes(":4000/appointments") && r.method() === "GET"
+    ? r.respond({
+        status: 401,
+        contentType: "application/json",
+        headers: { "access-control-allow-origin": WEB, "access-control-allow-credentials": "true" },
+        body: JSON.stringify({ error: { code: "unauthenticated", message: "Please sign in to continue." } }),
+      })
+    : r.continue(),
+);
+// The 401 redirects mid-load, which aborts this navigation: that redirect is the point.
+await exp.goto(`${WEB}/therapist/appointments`, { waitUntil: "networkidle2" }).catch(() => undefined);
+check("expired session returns to the therapist sign-in", await waitUrl(exp, (u) => u.includes("/login") && u.includes("portal=therapist")), exp.url());
+
+// Pausing bookings is shown truthfully and survives a reload
+await doc.setViewport({ width: 1280, height: 900 });
+await doc.goto(`${WEB}/therapist/profile`, { waitUntil: "networkidle2" });
+await doc.waitForSelector('[role="switch"][aria-label="Accepting new bookings"]', { timeout: 15000 });
+const accepting = () => doc.$eval('[role="switch"][aria-label="Accepting new bookings"]', (el) => el.getAttribute("aria-checked"));
+const startState = await accepting();
+await doc.click('[role="switch"][aria-label="Accepting new bookings"]');
+check("pausing bookings flips the switch", (await accepting()) === (startState === "true" ? "false" : "true"));
+check("paused state is spelled out, with a save reminder", (await hasText(doc, "New bookings are paused")) && (await hasText(doc, "Save to apply")));
+await doc.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Save changes")?.click());
+await waitText(doc, "Profile saved");
+await doc.reload({ waitUntil: "networkidle2" });
+await doc.waitForSelector('[role="switch"][aria-label="Accepting new bookings"]', { timeout: 15000 });
+check("paused state survives a reload", (await accepting()) === "false" && (await hasText(doc, "New bookings are paused")));
+await doc.click('[role="switch"][aria-label="Accepting new bookings"]');
+await doc.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Save changes")?.click());
+await waitText(doc, "Profile saved");
+await doc.reload({ waitUntil: "networkidle2" });
+await doc.waitForSelector('[role="switch"][aria-label="Accepting new bookings"]', { timeout: 15000 });
+check("re-enabling bookings survives a reload", (await accepting()) === "true" && (await hasText(doc, "This is what patients see now")));
 
 // ---- Phones ----
 const phone = await session(375);

@@ -3,9 +3,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { ApiError } from "@owalter/api-client";
 import type { SessionUser } from "@owalter/contracts";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import { Button } from "@owalter/ui/components/Button";
+import { useToast } from "@owalter/ui/components/Toast";
+import { useIdleTimeout } from "@owalter/ui/lib/idle";
 import { api } from "@/lib/api";
 
 export type AdminSession = { user: SessionUser | null; signOut?: () => Promise<void> };
@@ -18,6 +21,9 @@ export function useAdminSession() {
 }
 
 const RECHECK_AFTER_MS = 60_000;
+
+/** Matches the API's default admin idle timeout (ADMIN_SESSION_IDLE_MINUTES). */
+const IDLE_SIGN_OUT_MS = 15 * 60_000;
 
 /**
  * Nothing in the admin portal renders until the API confirms an admin
@@ -33,6 +39,7 @@ type GateState = { kind: "checking" } | { kind: "error" } | { kind: "ready"; use
 function LiveAdminGate({ children }: { children: ReactNode }) {
   const client = api!;
   const router = useRouter();
+  const { toast } = useToast();
   const [state, setState] = useState<GateState>({ kind: "checking" });
   const lastCheck = useRef(0);
   const started = useRef(false);
@@ -73,11 +80,24 @@ function LiveAdminGate({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     try {
       await client.adminLogout();
-    } catch {
-      // Unreachable API: the server session still times out on its own.
+    } catch (err) {
+      // Only a 401 proves the session is gone; otherwise it may still be valid.
+      if (!(err instanceof ApiError && err.status === 401)) {
+        toast({
+          title: "You're still signed in",
+          body: "We couldn't reach Owalter to sign you out. Check your connection and try again, or close this browser window.",
+          tone: "warning",
+        });
+        return;
+      }
     }
     router.replace("/login?signedout=1");
-  }, [client, router]);
+  }, [client, router, toast]);
+
+  useIdleTimeout(state.kind === "ready", IDLE_SIGN_OUT_MS, () => {
+    void client.adminLogout().catch(() => undefined);
+    router.replace("/login?expired=1");
+  });
 
   if (state.kind === "ready") {
     return (

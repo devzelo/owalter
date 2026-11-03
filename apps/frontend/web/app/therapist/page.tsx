@@ -60,6 +60,9 @@ export default function TherapistDashboard() {
   const greetingName = sessionUser ? firstName(sessionUser.name) : CURRENT_THERAPIST.firstName;
   const attention = PATIENTS.filter((p) => p.adherence < 80);
   const live = useApi(api?.appointments ?? null);
+  // Until real data arrives (or if it can't), never show zeros or "all clear".
+  const ready = !api || (!live.loading && !live.error);
+  const display = (value: number | string) => (ready ? String(value) : "—");
   const appointments = useMemo(
     () => (live.data?.appointments ?? []).map((a) => toPortalAppointment(a)),
     [live.data],
@@ -103,7 +106,11 @@ export default function TherapistDashboard() {
           <p className="mt-1 text-sm text-ink-500">
             {!api
               ? "Six sessions today · first one starts in 45 minutes."
-              : `${todays.length} session${todays.length === 1 ? "" : "s"} today · ${requests.length} request${requests.length === 1 ? "" : "s"} waiting.`}
+              : live.loading
+                ? "Loading today's schedule…"
+                : live.error
+                  ? "We couldn't load your appointments."
+                  : `${todays.length} session${todays.length === 1 ? "" : "s"} today · ${requests.length} request${requests.length === 1 ? "" : "s"} waiting.`}
           </p>
         </div>
         <div className="grid w-full gap-2.5 min-[26rem]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap">
@@ -121,10 +128,10 @@ export default function TherapistDashboard() {
       {/* Stats */}
       {api ? (
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <StatCard label="Today's sessions" value={String(todays.length)} delta="Confirmed for today" trend="flat" icon={CalendarCheck} tone="magenta" />
-          <StatCard label="Pending requests" value={String(requests.length)} delta="Awaiting your answer" trend="flat" icon={Clock} tone="amber" />
-          <StatCard label="Upcoming sessions" value={String(upcomingCount)} delta="Confirmed" trend="flat" icon={CalendarPlus} tone="violet" />
-          <StatCard label="Patients" value={String(patientCount)} delta="With a booked session" trend="flat" icon={Users} tone="blue" />
+          <StatCard label="Today's sessions" value={display(todays.length)} delta="Confirmed for today" trend="flat" icon={CalendarCheck} tone="magenta" />
+          <StatCard label="Pending requests" value={display(requests.length)} delta="Awaiting your answer" trend="flat" icon={Clock} tone="amber" />
+          <StatCard label="Upcoming sessions" value={display(upcomingCount)} delta="Confirmed" trend="flat" icon={CalendarPlus} tone="violet" />
+          <StatCard label="Patients" value={display(patientCount)} delta="With a booked session" trend="flat" icon={Users} tone="blue" />
         </div>
       ) : (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -338,10 +345,14 @@ export default function TherapistDashboard() {
                 title="Booking requests"
                 subtitle="Awaiting your answer"
                 icon={<Clock size={17} />}
-                action={<Badge tone="amber">{requests.length}</Badge>}
+                action={<Badge tone="amber">{display(requests.length)}</Badge>}
               />
               <CardBody className="space-y-3">
-                {requests.length === 0 ? (
+                {live.loading ? (
+                  <LoadingState label="Loading requests…" />
+                ) : live.error ? (
+                  <ErrorState message={live.error} onRetry={() => void live.refresh()} />
+                ) : requests.length === 0 ? (
                   <p className="py-6 text-center text-sm text-ink-500">All requests handled.</p>
                 ) : (
                   requests.slice(0, 3).map((r) => (

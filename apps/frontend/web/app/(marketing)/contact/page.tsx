@@ -20,16 +20,30 @@ import { Button } from "@owalter/ui/components/Button";
 import { TextInput, TextArea, SelectInput, Checkbox } from "@owalter/ui/components/Field";
 import { Reveal, SectionLabel } from "@/components/marketing/Reveal";
 import { useToast } from "@owalter/ui/components/Toast";
+import { api } from "@/lib/api";
 import { PRACTICE, CONDITIONS } from "@/lib/data/site";
+
+/**
+ * Until the contact endpoint exists, the live site hands the message to the
+ * visitor's own email app, addressed to the practice: nothing claims to have
+ * been sent when it hasn't.
+ */
+function emailTo(form: { name: string; email: string; phone: string; area: string; message: string }) {
+  const lines = [form.message.trim(), "", `Name: ${form.name.trim()}`, `Email: ${form.email.trim()}`];
+  if (form.phone.trim()) lines.push(`Phone: ${form.phone.trim()}`);
+  if (form.area) lines.push(`Area: ${form.area}`);
+  const body = lines.join("\n");
+  const subject = `Website message from ${form.name.trim()}`;
+  return `${PRACTICE.emailHref}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
 
 export default function ContactPage() {
   const { toast } = useToast();
   const [sent, setSent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
+  const [form, setForm] = useState({ name: "", email: "", phone: "", area: "", message: "" });
 
   const submit = () => {
-    // Validation visuals only — this frontend does not transmit anything.
     const next: Record<string, string> = {};
     if (!form.name.trim()) next.name = "Please tell us your name";
     if (!form.email.trim()) next.email = "We need an email to reply to";
@@ -49,6 +63,10 @@ export default function ContactPage() {
     }
 
     setSent(true);
+    if (api) {
+      window.location.href = emailTo(form);
+      return;
+    }
     toast({
       title: "Message ready to send",
       body: "This is a frontend demo — nothing left your browser.",
@@ -102,12 +120,21 @@ export default function ContactPage() {
                     <CheckCircle2 size={30} />
                   </span>
                   <h2 className="mt-5 font-display text-2xl font-extrabold">
-                    Thanks — that&apos;s everything we need
+                    {api ? "Your message is ready in your email app" : "Thanks — that's everything we need"}
                   </h2>
                   <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-500">
-                    In the live site this would reach the practice and you would
-                    get a reply within one business day. This build is frontend
-                    only, so nothing left your browser.
+                    {api ? (
+                      <>
+                        Press send there and it goes straight to {PRACTICE.email}. If no
+                        email app opened, write to that address directly.
+                      </>
+                    ) : (
+                      <>
+                        In the live site this would reach the practice and you would
+                        get a reply within one business day. This build is frontend
+                        only, so nothing left your browser.
+                      </>
+                    )}
                   </p>
                   <p className="mt-4 text-sm font-semibold text-ink-700">
                     Need an answer sooner? Call {PRACTICE.phone}.
@@ -164,6 +191,8 @@ export default function ContactPage() {
                       <SelectInput
                         label="What's bothering you?"
                         icon={<MessageSquare size={19} />}
+                        value={form.area}
+                        onChange={(e) => setForm({ ...form, area: e.target.value })}
                       >
                         <option value="">Choose an area</option>
                         {CONDITIONS.map((c) => (
@@ -182,18 +211,23 @@ export default function ContactPage() {
                       onChange={(e) => setForm({ ...form, message: e.target.value })}
                     />
 
-                    <Checkbox
-                      label="I'd like to hear about new articles, episodes and videos."
-                      className="pt-1"
-                    />
+                    {/* There's no mailing list yet, so the live site doesn't offer one */}
+                    {!api && (
+                      <Checkbox
+                        label="I'd like to hear about new articles, episodes and videos."
+                        className="pt-1"
+                      />
+                    )}
 
                     <Button onClick={submit} size="lg" fullWidth className="mt-2">
                       <Send size={17} />
-                      Send message
+                      {api ? "Send by email" : "Send message"}
                     </Button>
 
                     <p className="text-center text-xs text-ink-400">
-                      Frontend demonstration — no data is transmitted or stored.
+                      {api
+                        ? `Opens your email app with this message addressed to ${PRACTICE.email}.`
+                        : "Frontend demonstration — no data is transmitted or stored."}
                     </p>
                   </div>
                 </>

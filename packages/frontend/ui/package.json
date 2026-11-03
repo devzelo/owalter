@@ -12,7 +12,8 @@
     "./charts": "./src/charts/Charts.tsx",
     "./charts/palette": "./src/charts/palette.ts",
     "./brand/*": "./src/brand/*.tsx",
-    "./lib/utils": "./src/lib/utils.ts"
+    "./lib/utils": "./src/lib/utils.ts",
+    "./lib/idle": "./src/lib/idle.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit"

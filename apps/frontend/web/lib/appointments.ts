@@ -123,7 +123,9 @@ export function toPortalTherapist(t: TherapistListing): Therapist {
     languages: t.languages,
     nextSlot: next ? `Next: ${relativeDay(next)}, ${formatTime(next)}` : "No openings in the next 3 weeks",
     bio: t.bio,
-    verified: true,
+    // No credential check is recorded for therapists yet, so the live directory
+    // shows no "Verified" badge (the client decides what approval should mean).
+    verified: false,
     accepting: t.acceptingPatients,
     patients: 0,
     education: t.education,

@@ -93,14 +93,15 @@ only real records.
 
 **What isn't yet.** Every other portal screen (messages, video, programs,
 exercises, calendar, patients, earnings, reports, notifications, patient
-profile, settings) still runs on sample data, with a banner saying so. When
-one is wired up, add its path to `LIVE_SCREENS` in
-`apps/frontend/web/components/portal/AppShell.tsx`, which removes the banner.
+profile, settings) shows "coming soon" in live mode and is left out of the
+menus. Its sample version still runs in demo mode. When one is wired up, add its
+path to `LIVE_SCREENS` in `apps/frontend/web/components/portal/AppShell.tsx`.
 
-**Rule for live mode: never show an invented record as real.** Sample clinical
-figures, offers, reviews and actions that can't really happen yet (such as
-"Message therapist" while chat isn't connected) are demo-only: gate them with
-`!api`. A banner isn't enough on a screen that also shows real data.
+**Rule for live mode: never show an invented record, claim or confirmation.**
+Sample figures, offers, reviews and actions that can't really happen yet are
+demo-only: gate them with `!api`. Sign-in pages take a `livePanel` built from
+real practice facts. `e2e/regressions.mjs` fails the build if demo copy appears
+on any live or account page.
 
 ### API and data in development
 

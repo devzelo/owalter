@@ -91,11 +91,13 @@ export function LiveTherapistProfile() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  /** What's saved on the server, to tell the therapist when edits aren't live yet. */
+  const [savedSnapshot, setSavedSnapshot] = useState("");
 
   useEffect(() => {
     const p = live.data?.profile;
     if (!p || loaded) return;
-    setForm({
+    const next = {
       title: p.title,
       location: p.location,
       bio: p.bio,
@@ -105,11 +107,17 @@ export function LiveTherapistProfile() {
       focusAreas: p.focusAreas.join(", "),
       timeZone: p.timeZone,
       acceptingPatients: p.acceptingPatients,
-    });
+    };
+    const nextHours = hoursFrom(p);
+    setForm(next);
     setServices(p.services);
-    setHours(hoursFrom(p));
+    setHours(nextHours);
+    setSavedSnapshot(JSON.stringify({ form: next, services: p.services, hours: nextHours }));
     setLoaded(true);
   }, [live.data, loaded]);
+
+  const snapshot = JSON.stringify({ form, services, hours });
+  const dirty = loaded && snapshot !== savedSnapshot;
 
   const openDays = useMemo(() => Object.values(hours).filter((h) => h.open).length, [hours]);
   const activeServices = services.filter((s) => s.active).length;
@@ -156,6 +164,7 @@ export function LiveTherapistProfile() {
     setBusy(true);
     try {
       await api.saveTherapistProfile(parsed.data);
+      setSavedSnapshot(snapshot);
       toast({ title: "Profile saved", body: "Patients now see these details and hours.", tone: "success" });
     } catch (err) {
       if (!redirectIfSessionEnded(err)) setError(apiErrorMessage(err));
@@ -180,30 +189,41 @@ export function LiveTherapistProfile() {
         }
       />
 
-      {live.loading ? (
-        <Card>
-          <LoadingState label="Loading your profile…" />
-        </Card>
-      ) : live.error ? (
+      {live.error ? (
         <Card>
           <ErrorState message={live.error} onRetry={() => void live.refresh()} />
         </Card>
+      ) : !loaded ? (
+        // Wait for the saved profile, so no control ever starts from a default value.
+        <Card>
+          <LoadingState label="Loading your profile…" />
+        </Card>
       ) : (
         <div className="min-w-0 space-y-6">
-          {missing.length > 0 ? (
+          {missing.length > 0 || !form.acceptingPatients ? (
             <p className="flex items-start gap-3 rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-[0.8125rem] leading-relaxed text-amber-700">
               <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
               <span>
-                <span className="font-bold">Patients can&apos;t book you yet.</span> Still needed:{" "}
-                {missing.join(", ")}.
+                {missing.length > 0 ? (
+                  <>
+                    <span className="font-bold">Patients can&apos;t book you yet.</span> Still needed:{" "}
+                    {missing.join(", ")}.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-bold">New bookings are paused.</span> Patients can&apos;t request a
+                    time until you turn &ldquo;Accepting new bookings&rdquo; back on.
+                  </>
+                )}{" "}
+                {dirty && "Save to apply your changes."}
               </span>
             </p>
           ) : (
             <p className="flex items-start gap-3 rounded-2xl border border-mint-100 bg-mint-50 px-4 py-3 text-[0.8125rem] leading-relaxed text-mint-700">
               <CheckCircle2 size={16} className="mt-0.5 shrink-0" aria-hidden />
               <span>
-                <span className="font-bold">Patients can book you.</span> Remember to save after making
-                changes.
+                <span className="font-bold">Patients can book you.</span>{" "}
+                {dirty ? "Save to apply your changes." : "This is what patients see now."}
               </span>
             </p>
           )}
@@ -323,7 +343,7 @@ export function LiveTherapistProfile() {
                   <div className="flex h-14 items-center gap-3">
                     <Toggle
                       ariaLabel={`${SERVICE_LABELS[s.type]} offered`}
-                      defaultOn={s.active}
+                      checked={s.active}
                       onChange={(active) => updateService(s.id, { active })}
                     />
                     <Button
@@ -359,7 +379,7 @@ export function LiveTherapistProfile() {
                   <Toggle
                     label="Accepting new bookings"
                     description="Turn off to pause new requests."
-                    defaultOn={form.acceptingPatients}
+                    checked={form.acceptingPatients}
                     onChange={(acceptingPatients) => setForm((f) => ({ ...f, acceptingPatients }))}
                   />
                 </div>
@@ -376,7 +396,7 @@ export function LiveTherapistProfile() {
                     <div className="flex items-center gap-3">
                       <Toggle
                         ariaLabel={`Open on ${label}`}
-                        defaultOn={h.open}
+                        checked={h.open}
                         onChange={(open) => setHours((all) => ({ ...all, [day]: { ...all[day]!, open } }))}
                       />
                       <span className="text-[0.8125rem] font-bold">{label}</span>

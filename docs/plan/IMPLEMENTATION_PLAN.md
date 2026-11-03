@@ -64,6 +64,13 @@ Effort is in **developer-days** for one experienced developer. These are my esti
 
 ## §1 Live-mode honesty and safety (frontend), 2–3 days
 
+**Status: done 2026-11-03** on branch `section-1/live-mode-honesty`. Verified by 115 regression checks (including every unbuilt screen and every auth page), the 62-step journey, 40 follow-up checks, 86 API tests and 61 demo-mode checks.
+
+**Deviations from the tasks below:**
+- 1.7 keeps `orlando-walters.jpg`. It's a genuine interim photo, and only the unreferenced duplicate was removed.
+- The contact form now hands the message to the visitor's own email app until §5.2 builds the real endpoint.
+- W3, the Terms and Privacy links, waits for the client's legal text (§5.1).
+
 **Goal:** a real user never sees an invented record or a fake confirmation.
 
 | Task | Fixes |

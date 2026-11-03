@@ -77,6 +77,11 @@ export default function VerifyEmailPage() {
         title: "One quick check, then you're in",
         body: "We confirm every email address, so your account and your care details stay yours.",
       }}
+      livePanel={{
+        eyebrow: "Almost there",
+        title: "One quick check, then you're in",
+        body: "We confirm every email address, so your account and your appointments stay yours.",
+      }}
     >
       <div className="mb-8 lg:hidden">
         <LogoMark className="h-16 w-auto" idSuffix="-verify" />

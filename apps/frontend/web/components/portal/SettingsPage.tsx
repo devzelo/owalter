@@ -28,9 +28,9 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { cn } from "@owalter/ui/lib/utils";
 
 const SESSIONS = [
-  { device: "MacBook Pro · Chrome", location: "Pembroke Pines, ZA", when: "Active now", current: true },
-  { device: "iPhone 15 · Owalter app", location: "Pembroke Pines, ZA", when: "2 hours ago", current: false },
-  { device: "iPad Air · Safari", location: "Cape Town, ZA", when: "4 days ago", current: false },
+  { device: "MacBook Pro · Chrome", location: "Pembroke Pines, FL", when: "Active now", current: true },
+  { device: "iPhone 15 · Owalter app", location: "Pembroke Pines, FL", when: "2 hours ago", current: false },
+  { device: "iPad Air · Safari", location: "Miami, FL", when: "4 days ago", current: false },
 ];
 
 export function SettingsPage({
@@ -447,16 +447,16 @@ export function SettingsPage({
                 </>
               ) : (
                 <>
-                  <TextInput label="Account holder" defaultValue="A Mokoena" />
-                  <SelectInput label="Bank" defaultValue="fnb">
-                    <option value="fnb">First National Bank</option>
-                    <option value="standard">Standard Bank</option>
-                    <option value="absa">Absa</option>
+                  <TextInput label="Account holder" defaultValue="Orlando Walters" />
+                  <SelectInput label="Bank" defaultValue="chase">
+                    <option value="chase">Chase</option>
+                    <option value="boa">Bank of America</option>
+                    <option value="wells">Wells Fargo</option>
                   </SelectInput>
                   <TextInput label="Account number" defaultValue="•••• •••• 4471" />
                   <SelectInput label="Payout frequency" defaultValue="fortnightly">
                     <option value="weekly">Weekly (Fridays)</option>
-                    <option value="fortnightly">Fortnightly</option>
+                    <option value="fortnightly">Every two weeks</option>
                     <option value="monthly">Monthly (1st)</option>
                   </SelectInput>
                 </>
@@ -474,12 +474,9 @@ export function SettingsPage({
             <CardBody className="min-w-0 space-y-4">
               <SelectInput label="Interface language" defaultValue="en">
                 <option value="en">English</option>
-                <option value="af">Afrikaans</option>
-                <option value="zu">isiZulu</option>
-                <option value="xh">isiXhosa</option>
-                <option value="st">Sesotho</option>
+                <option value="es">Español</option>
               </SelectInput>
-              <SelectInput label="Date format" defaultValue="dmy">
+              <SelectInput label="Date format" defaultValue="mdy">
                 <option value="dmy">DD/MM/YYYY</option>
                 <option value="mdy">MM/DD/YYYY</option>
                 <option value="ymd">YYYY-MM-DD</option>

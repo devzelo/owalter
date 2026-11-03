@@ -129,6 +129,9 @@ export default function TherapistAppointmentsPage() {
 
   // Live: this therapist's appointments from the API. Demo: the sample rows.
   const live = useApi(api?.appointments ?? null);
+  // Until real data arrives (or if it can't), never show zeros or "all clear".
+  const ready = !api || (!live.loading && !live.error);
+  const display = (value: number | string) => (ready ? String(value) : "—");
   const rows: Row[] = useMemo(
     () => (api ? (live.data?.appointments ?? []).map((a) => toRow(toPortalAppointment(a))) : ROWS),
     [live.data],
@@ -287,10 +290,10 @@ export default function TherapistAppointmentsPage() {
 
       {api ? (
         <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <StatCard label="Today's sessions" value={String(todayRows.length)} delta="Confirmed for today" trend="flat" icon={CalendarClock} tone="magenta" />
-          <StatCard label="Pending requests" value={String(requests.length)} delta="Awaiting your answer" trend="flat" icon={Bell} tone="amber" />
-          <StatCard label="Completed" value={String(counts.completed)} delta="All time" trend="flat" icon={CheckCircle2} tone="mint" />
-          <StatCard label="Expected today" value={`$${todayRows.reduce((sum, r) => sum + r.fee, 0)}`} delta="Session fees" trend="flat" icon={FileText} tone="blue" />
+          <StatCard label="Today's sessions" value={display(todayRows.length)} delta="Confirmed for today" trend="flat" icon={CalendarClock} tone="magenta" />
+          <StatCard label="Pending requests" value={display(requests.length)} delta="Awaiting your answer" trend="flat" icon={Bell} tone="amber" />
+          <StatCard label="Completed" value={display(counts.completed)} delta="All time" trend="flat" icon={CheckCircle2} tone="mint" />
+          <StatCard label="Expected today" value={display(`$${todayRows.reduce((sum, r) => sum + r.fee, 0)}`)} delta="Session fees" trend="flat" icon={FileText} tone="blue" />
         </div>
       ) : (
         <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -413,10 +416,14 @@ export default function TherapistAppointmentsPage() {
                 title="Booking requests"
                 subtitle="Awaiting your confirmation"
                 icon={<UserPlus size={17} />}
-                action={<Badge tone="amber">{requests.length}</Badge>}
+                action={<Badge tone="amber">{display(requests.length)}</Badge>}
               />
               <CardBody className="space-y-3">
-                {requests.length === 0 ? (
+                {live.loading ? (
+                  <LoadingState label="Loading requests…" />
+                ) : live.error ? (
+                  <ErrorState message={live.error} onRetry={() => void live.refresh()} />
+                ) : requests.length === 0 ? (
                   <p className="py-6 text-center text-sm text-ink-500">All requests handled.</p>
                 ) : (
                   requests.map((r) => (

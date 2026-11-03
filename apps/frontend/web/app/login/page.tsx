@@ -116,6 +116,11 @@ export default function LoginPage() {
           role: "ACL reconstruction · 9 weeks post-op",
         },
       }}
+      livePanel={{
+        eyebrow: "Welcome back",
+        title: "Your appointments with Dr. Walters' practice",
+        body: "Patients can request, move and cancel sessions. Therapists manage requests, hours and services.",
+      }}
     >
       <div className="mb-8 lg:hidden">
         <LogoMark className="h-16 w-auto" idSuffix="-login" />

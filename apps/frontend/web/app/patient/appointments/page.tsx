@@ -73,6 +73,9 @@ export default function AppointmentsPage() {
 
   // Live: this patient's appointments from the API. Demo: the sample data.
   const live = useApi(api?.appointments ?? null);
+  // Until real data arrives (or if it can't), never show zeros or "all clear".
+  const ready = !api || (!live.loading && !live.error);
+  const display = (value: number | string) => (ready ? String(value) : "—");
   const appointments: PortalAppointment[] = useMemo(
     () => (api ? (live.data?.appointments ?? []).map((a) => toPortalAppointment(a)) : APPOINTMENTS),
     [live.data],
@@ -156,9 +159,9 @@ export default function AppointmentsPage() {
       {/* Summary tiles */}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         {[
-          { label: "Upcoming", value: counts.upcoming, icon: CalendarDays, tone: "bg-blue-50 text-blue-600" },
-          { label: "Completed", value: counts.completed, icon: CheckCircle2, tone: "bg-mint-50 text-mint-600" },
-          { label: "Cancelled", value: counts.cancelled, icon: XCircle, tone: "bg-rose-50 text-rose-500" },
+          { label: "Upcoming", value: display(counts.upcoming), icon: CalendarDays, tone: "bg-blue-50 text-blue-600" },
+          { label: "Completed", value: display(counts.completed), icon: CheckCircle2, tone: "bg-mint-50 text-mint-600" },
+          { label: "Cancelled", value: display(counts.cancelled), icon: XCircle, tone: "bg-rose-50 text-rose-500" },
         ].map((s) => (
           <button
             key={s.label}
