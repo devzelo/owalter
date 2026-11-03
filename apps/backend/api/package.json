@@ -5,14 +5,15 @@
   "description": "Owalter web-platform API (Hono on Node), for Google Cloud Run",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --clear-screen=false src/main.ts",
+    "dev": "tsx watch --env-file-if-exists=.env.local --clear-screen=false src/main.ts",
     "build": "tsup",
     "start": "node dist/main.js",
     "check-types": "tsc --noEmit",
     "test": "vitest run",
     "admin:create": "tsx src/scripts/create-admin.ts",
     "mfa:rotate": "tsx src/scripts/rotate-mfa-key.ts",
-    "db:migrate": "tsx src/scripts/migrate.ts",
+    "db:migrate": "tsx --env-file-if-exists=.env.local src/scripts/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env.local src/scripts/seed.ts",
     "dev:totp": "tsx src/scripts/dev-totp.ts"
   },
   "dependencies": {

@@ -127,6 +127,14 @@ The dev database (a real `mongod`, despite the "in-memory" package name) lives i
 wiped on every start, and has journal pre-allocation off, so `tsx watch`
 restarts can't fill the disk.
 
+**Using a shared development database instead** (for example DEVZELO's
+free MongoDB Atlas cluster): copy `apps/backend/api/.env.example` to
+`.env.local` in the same folder, fill in a database user that can only
+read and write the `owalter` database, then run `npm run db:migrate -w
+@owalter/api` and `npm run db:seed -w @owalter/api` once. `npm run dev`
+then uses it. `.env.local` is git-ignored; delete it to go back to the
+in-memory database. Synthetic data only, and never the production cluster.
+
 | API env var | Default | Notes |
 |---|---|---|
 | `NODE_ENV` | `development` | Must be set explicitly whenever `MONGODB_URI` is set, and must be `production` on Cloud Run (`K_SERVICE`); otherwise the API refuses to start |

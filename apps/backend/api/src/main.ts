@@ -21,6 +21,8 @@ if (env.MONGODB_URI) {
     await disconnectDb();
     process.exit(1);
   }
+  // Says which database, never where it is or who connects.
+  console.log(`[api] using the database in MONGODB_URI (${env.NODE_ENV})`);
 } else {
   // Development without a database: an in-memory MongoDB seeded with
   // synthetic accounts. loadEnv() already forbids this in production.
