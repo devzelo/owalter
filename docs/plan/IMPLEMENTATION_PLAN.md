@@ -213,6 +213,17 @@ Known gap: the tests run MongoDB 7.0 while Atlas runs 8.0. D: is too full to dow
 
 ## §4 Design system and UI modernization, 7–9 days
 
+**Status (2026-11-03):** done on branch `section-4/public-site`, apart from the two acceptance measures below. Verified by 120 regression checks, the 87-step journey (now including booking from the website before sign-up), 40 follow-up checks, 61 demo-mode checks and 172 API tests. Axe finds 0 violations at 1440 and 375 px, and nothing scrolls sideways at 1440, 375 or 320 px, on all 21 public and auth pages and all 23 portal pages.
+
+**Acceptance measures, not yet met:**
+- **Visual re-review:** an independent review scored the public site 7.5/10 and the portals 7/10. Its blockers are fixed (square avatar rings, sidebar card over the nav, stale dev error, glowing buttons). The rest needs client input: real treatment, home-visit and media artwork; sign-off on retiring violet, green and amber; and a demo dataset sized to one practice.
+- **Lighthouse:** desktop scores 96–100 on the nine key pages; mobile scores 72–91. The hero headline and photo now paint with the first frame. What's left is script and hydration cost on a throttled phone.
+
+**Deviations from the tasks below:**
+- 4.8 closing CTA: a brand-dark card on a white band, so it never meets the dark footer. MASTER.md §4.11 records this.
+- 4.8 auth panel: a real review and the phone number, no photo yet.
+- Beyond the tasks: a hero booking widget with real open times. The time is held through sign-up and booked when the email is confirmed. It needed a public read-only API (`/public/booking`, `/public/therapists/:id/slots`).
+
 **Goal:** modern and premium **inside the approved identity**. The approved demo stays the design source (Agr §2.2); these are within "minor UI adjustments" (Agr §5.5).
 
 **Keep:**

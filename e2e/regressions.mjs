@@ -328,7 +328,7 @@ check("idle portal signs out to the therapist tab", await waitUrl(idle, (u) => u
 const out = await session();
 await signIn(out, "therapist", "therapist.demo@example.com", "Demo-Therapist-2026");
 await out.setRequestInterception(true);
-out.on("request", (r) => (r.url().includes(":4000/appointments") ? r.abort() : r.continue()));
+out.on("request", (r) => (r.url().startsWith(`${API}/appointments`) ? r.abort() : r.continue()));
 await out.goto(`${WEB}/therapist`, { waitUntil: "networkidle2" });
 await sleep(1200);
 check("outage: dashboard says it couldn't load", await hasText(out, "couldn't load your appointments"));
@@ -339,7 +339,7 @@ const exp = await session();
 await signIn(exp, "therapist", "therapist.demo@example.com", "Demo-Therapist-2026");
 await exp.setRequestInterception(true);
 exp.on("request", (r) =>
-  r.url().includes(":4000/appointments") && r.method() === "GET"
+  r.url().startsWith(`${API}/appointments`) && r.method() === "GET"
     ? r.respond({
         status: 401,
         contentType: "application/json",
