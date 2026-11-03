@@ -209,9 +209,9 @@ export default async function ArticlePage({
               {PRACTICE.contactPromise}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Button href="/contact" size="lg">
+              <Button href="/#book" size="lg">
                 <CalendarCheck size={17} />
-                Book an Appointment
+                Book an evaluation
               </Button>
               <Button
                 href={PRACTICE.phoneHref}

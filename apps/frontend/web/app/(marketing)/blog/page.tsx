@@ -26,9 +26,9 @@ export default function BlogPage() {
         body={`${POSTS.length} articles written by ${PRACTICE.practitioner.name} — on what actually causes pain, what to do about it, and how to keep the progress you make.`}
         actions={
           <>
-            <Button href="/contact" size="lg">
+            <Button href="/#book" size="lg">
               <CalendarCheck size={18} />
-              Book an Appointment
+              Book an evaluation
             </Button>
             <Button href="/resources" variant="outline" size="lg">
               All resources

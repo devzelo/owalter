@@ -1,41 +1,89 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
-import { Reveal, SectionLabel } from "./Reveal";
+import { ChevronRight } from "lucide-react";
+import { LogoMark } from "@owalter/ui/brand/Logo";
+import type { ImageSlot } from "@/lib/data/images";
+import { MediaFrame } from "./MediaFrame";
+import { Parallax } from "./Parallax";
+import { Reveal } from "./Reveal";
+import { Eyebrow, Headline } from "./Section";
 
+/**
+ * The top of every inner public page (docs/design/MASTER.md §4.1): brand-dark,
+ * the same headline voice as the homepage (`title` quiet, `highlight` bold),
+ * and, where the page has one, a real photo that drifts with the scroll.
+ */
 export function PageHero({
   label,
   title,
   highlight,
   body,
   actions,
+  image,
+  imageRatio = "4/5",
+  imageParallax = 0.08,
 }: {
   label: string;
   title: string;
   highlight?: string;
   body: string;
   actions?: ReactNode;
+  /** A photo slot for the right-hand side; without one the hero is text-led. */
+  image?: ImageSlot;
+  imageRatio?: string;
+  /** 0 for a photo that must show whole, like the portrait with his name printed on it. */
+  imageParallax?: number;
 }) {
   return (
-    <section className="relative overflow-hidden bg-mesh-warm">
-      <div className="pointer-events-none absolute -top-40 -right-32 h-[24rem] w-[24rem] animate-[var(--animate-blob)] rounded-full bg-flame-200/30 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-48 -left-32 h-[22rem] w-[22rem] animate-[var(--animate-blob)] rounded-full bg-blue-200/25 blur-3xl [animation-delay:-7s]" />
-      <div className="relative mx-auto max-w-[84rem] px-5 py-20 text-center sm:px-8 sm:py-24">
-        <Reveal>
-          <SectionLabel>{label}</SectionLabel>
-        </Reveal>
-        <Reveal delay={80}>
-          <h1 className="mx-auto mt-6 max-w-4xl font-display text-[2.25rem] leading-[1.08] font-extrabold tracking-[-0.03em] text-balance sm:text-[3.1rem]">
-            {title}{" "}
-            {highlight && <span className="text-gradient-brand">{highlight}</span>}
-          </h1>
-        </Reveal>
-        <Reveal delay={140}>
-          <p className="mx-auto mt-6 max-w-2xl text-[1.0625rem] leading-relaxed text-ink-500">
-            {body}
-          </p>
-        </Reveal>
-        {actions && (
-          <Reveal delay={200}>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">{actions}</div>
+    <section className="relative overflow-hidden bg-blue-950 text-white">
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_75%_at_90%_0%,rgb(43_91_169/0.5),transparent_60%),radial-gradient(40%_55%_at_0%_100%,rgb(232_81_31/0.16),transparent_70%)]" />
+      {!image && (
+        <Parallax speed={0.15} className="pointer-events-none absolute -top-10 -right-24 hidden opacity-[0.07] md:block">
+          <LogoMark tone="white" className="h-[26rem] w-auto" idSuffix={`-hero-${label}`} />
+        </Parallax>
+      )}
+
+      <div className={`relative mx-auto grid max-w-[84rem] items-center gap-12 px-5 pt-10 pb-16 sm:px-8 sm:pb-20 lg:pt-14 lg:pb-24 ${image ? "lg:grid-cols-[1.1fr_0.9fr] lg:gap-16" : ""}`}>
+        <div className="min-w-0">
+          <Reveal>
+            <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-1.5 text-[0.8125rem] text-blue-100">
+              <Link href="/" className="underline-offset-4 hover:text-white hover:underline">
+                Home
+              </Link>
+              <ChevronRight size={14} aria-hidden className="text-blue-300" />
+              <span aria-current="page" className="text-white">
+                {label}
+              </span>
+            </nav>
+            <Eyebrow tone="light">{label}</Eyebrow>
+          </Reveal>
+          <Reveal delay={80}>
+            <Headline as="h1" size="l" tone="white" light={title} strong={highlight ?? ""} className="mt-6 max-w-4xl" />
+          </Reveal>
+          <Reveal delay={140}>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-blue-100">{body}</p>
+          </Reveal>
+          {actions && (
+            <Reveal delay={200}>
+              {/* Pills, whichever buttons a page passes in (MASTER §6). */}
+              <div className="mt-9 flex flex-wrap gap-3 *:rounded-full!">{actions}</div>
+            </Reveal>
+          )}
+        </div>
+
+        {image && (
+          <Reveal delay={120} className="relative mx-auto w-full max-w-[30rem] lg:mx-0 lg:justify-self-end">
+            <MediaFrame slot={image} ratio={imageRatio} parallax={imageParallax} priority rounded="rounded-[2rem]" className="shadow-[0_40px_80px_-32px_rgba(0,0,0,0.6)]" />
+            <Parallax speed={-0.06} className="absolute -bottom-5 -left-5 sm:-left-8">
+              <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-ink-900 shadow-[var(--shadow-lift)]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-flame-550 font-display text-sm font-bold text-white">DPT</span>
+                <span className="text-[0.8125rem] leading-tight font-semibold">
+                  Doctor of
+                  <br />
+                  Physical Therapy
+                </span>
+              </div>
+            </Parallax>
           </Reveal>
         )}
       </div>

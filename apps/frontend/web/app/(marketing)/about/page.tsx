@@ -38,15 +38,18 @@ export default function AboutPage() {
   return (
     <>
       <PageHero
+        image="portrait"
+        imageRatio="640/718"
+        imageParallax={0}
         label="About"
-        title={PRACTICE.greeting.replace("Hello! I'm ", "")}
+        title={`${PRACTICE.practitioner.name},`}
         highlight="Doctor of Physical Therapy"
         body={`${PRACTICE.practitioner.experience}, working one-to-one with patients across ${PRACTICE.serviceAreas.join(" and ")}.`}
         actions={
           <>
-            <Button href="/contact" size="lg">
+            <Button href="/#book" size="lg">
               <CalendarCheck size={18} />
-              Book an Appointment
+              Book an evaluation
             </Button>
             <Button href="/physical-therapy" variant="outline" size="lg">
               What I treat
@@ -283,9 +286,9 @@ export default function AboutPage() {
               {PRACTICE.contactPromise}
             </p>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Button href="/contact" size="lg">
+              <Button href="/#book" size="lg">
                 <CalendarCheck size={18} />
-                Book an Appointment
+                Book an evaluation
               </Button>
               <Button
                 href={PRACTICE.phoneHref}

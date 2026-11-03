@@ -214,9 +214,9 @@ export default async function EpisodePage({
               <p className="mt-2 text-[0.8125rem] leading-relaxed text-blue-100">
                 {PRACTICE.subTagline}
               </p>
-              <Button href="/contact" size="sm" fullWidth className="mt-4">
+              <Button href="/#book" size="sm" fullWidth className="mt-4">
                 <CalendarCheck size={14} />
-                Book an Appointment
+                Book an evaluation
               </Button>
             </div>
           </div>

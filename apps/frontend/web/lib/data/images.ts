@@ -9,8 +9,10 @@
  * - `prompt`: for generic, illustrative slots, a brief for a generated or
  *   stock image. No recognisable faces, no text, nothing that suggests a
  *   result.
- * - `stock`: an illustrative stock photo (body-area pain). Never presented as
- *   one of the practice's patients.
+ * - `stock`: an illustrative stock photo. Never presented as one of the
+ *   practice's patients or sessions.
+ * - `credit`: where a free stock photo came from, for the licence record
+ *   (Unsplash License: free commercial use, no endorsement implied).
  */
 export type ImageBrief = {
   src?: string;
@@ -19,6 +21,7 @@ export type ImageBrief = {
   realOnly?: boolean;
   stock?: boolean;
   prompt?: string;
+  credit?: string;
   /** object-position utility, to keep the subject in frame. */
   position?: string;
 };
@@ -95,21 +98,36 @@ export const IMAGE_BRIEFS = {
     stock: true,
   },
   "condition-foot-ankle": {
-    alt: "A person holding a sore ankle",
-    subject: "Foot and ankle pain",
-    prompt: `Close-up of a person sitting on a bench outdoors, holding their ankle above a running shoe, soft red glow at the ankle like the other body-area photos, face not visible. ${STYLE}`,
+    src: "/images/condition-foot.webp",
+    alt: "Gloved hands working on a patient's foot and ankle",
+    subject: "Foot and ankle care",
+    stock: true,
+    credit: "Toralf Thomassen, unsplash.com/photos/5S40ixhBK-I",
+    position: "object-[60%_center]",
   },
 
-  /* ---- Generic, still needed ---- */
+  /* ---- Stock, illustrative: services ---- */
   "service-realignment": {
-    alt: "A therapist guiding a patient's posture",
-    subject: "Realignment: posture correction, hands guiding the spine or hips (a real session is better)",
-    prompt: `Physical therapist gently guiding a standing patient's hips into alignment, viewed from behind, cropped above the shoulders. ${STYLE}`,
+    src: "/images/service-realignment.webp",
+    alt: "A therapist's hands working on a patient's upper back",
+    subject: "Hands-on work on the upper back (a real session would be better)",
+    stock: true,
+    credit: "Edward Muntinga, unsplash.com/photos/8qwYA4INVCk",
   },
   "home-visits": {
-    alt: "A bright living room ready for a home session",
-    subject: "Home visits: a real home visit is best; otherwise a calm living room",
-    prompt: `Bright, uncluttered living room with an armchair, a rolled exercise mat and a resistance band on the floor, afternoon sun, no people. ${STYLE}`,
+    src: "/images/home-visit-room.webp",
+    alt: "A bright, quiet living room with an armchair and plants",
+    subject: "Home visits (a real home visit would be better)",
+    stock: true,
+    credit: "Jon Stebbe, unsplash.com/photos/paydk0JcIOQ",
+    position: "object-[35%_center]",
+  },
+  cta: {
+    src: "/images/cta-beach-walk.webp",
+    alt: "Someone walking along a sunny beach by the sea",
+    subject: "Back to your best: an easy walk outdoors",
+    stock: true,
+    credit: "Anne Nygård, unsplash.com/photos/r-ajzI0dM-c",
   },
 } satisfies Record<string, ImageBrief>;
 

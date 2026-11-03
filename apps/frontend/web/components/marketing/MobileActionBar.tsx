@@ -19,7 +19,7 @@ export function MobileActionBar() {
           Call
         </a>
         <Link
-          href="/contact"
+          href="/#book"
           className="flex h-12 flex-[1.4] items-center justify-center gap-2 rounded-full bg-flame-550 text-[0.9375rem] font-bold text-white"
         >
           <CalendarCheck size={17} aria-hidden />

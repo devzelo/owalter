@@ -136,9 +136,9 @@ export default async function VideoCategoryPage({
               settling, book an assessment so the cause can be established first.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Button href="/contact" size="md">
+              <Button href="/#book" size="md">
                 <CalendarCheck size={16} />
-                Book an Appointment
+                Book an evaluation
               </Button>
               <Button href="/physical-therapy" variant="outline" size="md">
                 What we treat

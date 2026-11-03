@@ -87,9 +87,9 @@ export default function ProgramsPage() {
         body="There is no one-size program here. Each plan starts from your assessment and is organised around the area being treated."
         actions={
           <>
-            <Button href="/contact" size="lg">
+            <Button href="/#book" size="lg">
               <CalendarCheck size={18} />
-              Book an Appointment
+              Book an evaluation
             </Button>
             <Button href="/physical-therapy" variant="outline" size="lg">
               How treatment works
@@ -255,9 +255,9 @@ export default function ProgramsPage() {
                 {PRACTICE.contactPromise}
               </p>
               <div className="mt-7 flex flex-wrap justify-center gap-3">
-                <Button href="/contact" size="lg">
+                <Button href="/#book" size="lg">
                   <CalendarCheck size={18} />
-                  Book an Appointment
+                  Book an evaluation
                 </Button>
                 <Button
                   href={PRACTICE.phoneHref}

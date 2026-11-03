@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   User,
   Mail,
@@ -20,6 +20,7 @@ import {
 import { ApiError } from "@owalter/api-client";
 import { DISCIPLINES, signupInputSchema } from "@owalter/contracts";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { BookingDraftSummary } from "@/components/auth/BookingDraftSummary";
 import { Button } from "@owalter/ui/components/Button";
 import {
   TextInput,
@@ -31,6 +32,7 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import { cn } from "@owalter/ui/lib/utils";
 import { api } from "@/lib/api";
+import { forgetDraftContact, readBookingDraft, type BookingDraft } from "@/lib/booking-draft";
 import { rememberPendingEmail } from "@/lib/pending-email";
 
 type Role = "therapist" | "patient";
@@ -75,6 +77,16 @@ export default function SignUpPage() {
 
   const strength = useMemo(() => strengthOf(form.password), [form.password]);
 
+  // Booked a time on the website first: they're a patient, and we already know who they are.
+  const [draft, setDraft] = useState<BookingDraft | null>(null);
+  useEffect(() => {
+    const waiting = api ? readBookingDraft() : null;
+    if (!waiting) return;
+    setDraft(waiting);
+    setRole("patient");
+    if (waiting.contact) setForm((f) => ({ ...f, ...waiting.contact }));
+  }, []);
+
   /** Live sign-up: the same rules as the API, then on to the emailed code. */
   const submitLive = async () => {
     const client = api;
@@ -109,6 +121,7 @@ export default function SignUpPage() {
     try {
       await client.signup(parsed.data);
       rememberPendingEmail(parsed.data.email);
+      forgetDraftContact();
       router.push("/verify-email");
     } catch (err) {
       setBusy(false);
@@ -339,6 +352,10 @@ export default function SignUpPage() {
           </p>
         </div>
       </div>
+
+      {draft && !isTherapist && (
+        <BookingDraftSummary draft={draft} note="Create your account and confirm your email, and we'll request this time for you straight away." />
+      )}
 
       <form onSubmit={submit} noValidate>
       <div className="mt-7 space-y-3.5">

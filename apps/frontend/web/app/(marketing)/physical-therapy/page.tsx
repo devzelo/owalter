@@ -59,15 +59,17 @@ export default function PhysicalTherapyPage() {
   return (
     <>
       <PageHero
+        image="session-treatment"
+        imageRatio="4/3"
         label="Physical Therapy"
         title="Find the cause first,"
         highlight="then treat it"
         body="Every plan starts with a thorough assessment. Once the cause of the pain is clear, a specialized combination of physical therapy methods is used to manage and relieve it."
         actions={
           <>
-            <Button href="/contact" size="lg">
+            <Button href="/#book" size="lg">
               <CalendarCheck size={18} />
-              Book an Appointment
+              Book an evaluation
             </Button>
             <Button href={PRACTICE.phoneHref} variant="outline" size="lg">
               <Phone size={17} />
@@ -281,9 +283,9 @@ export default function PhysicalTherapyPage() {
               {PRACTICE.mission}
             </p>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Button href="/contact" size="lg">
+              <Button href="/#book" size="lg">
                 <CalendarCheck size={18} />
-                Book an Appointment
+                Book an evaluation
               </Button>
               <Button
                 href={PRACTICE.phoneHref}

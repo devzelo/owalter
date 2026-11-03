@@ -198,7 +198,7 @@ export function Navbar() {
           <Button href="/login" variant="ghost" size="sm" pill>
             Log In
           </Button>
-          <Button href="/contact" variant="primary" size="sm" pill>
+          <Button href="/#book" variant="primary" size="sm" pill>
             <CalendarCheck size={15} />
             Book an evaluation
           </Button>
@@ -278,7 +278,7 @@ export function Navbar() {
             <Button href="/login" variant="outline" size="md" fullWidth pill>
               Log In
             </Button>
-            <Button href="/contact" variant="primary" size="md" fullWidth pill>
+            <Button href="/#book" variant="primary" size="md" fullWidth pill>
               <CalendarCheck size={16} />
               Book an evaluation
             </Button>

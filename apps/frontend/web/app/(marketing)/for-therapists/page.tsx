@@ -42,6 +42,8 @@ export default function ForTherapistsPage() {
   return (
     <>
       <PageHero
+        image="session-core"
+        imageRatio="4/3"
         label="For therapists"
         title="The clinician side"
         highlight="of Owalter"

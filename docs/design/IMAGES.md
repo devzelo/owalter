@@ -28,25 +28,21 @@ the slot also shows its brief.
 
 | Slot | Shows | Source |
 |---|---|---|
-| `hero` | Dr. Walters at work with a patient (tall crop) | **Real.** Using `orlando-walters.jpg` for now |
-| `about-main` | A session in the clinic | **Real.** Using `clinic-core-training.jpg` |
-| `about-portrait` | Studio portrait of Dr. Walters | **Real**, still needed |
-| `step-evaluation` | First conversation and assessment | **Real** session preferred, still needed |
-| `step-plan` | Treatment and a personal plan | **Real** session preferred, still needed |
-| `step-maintenance` | Exercising at home | Prompt |
-| `service-evaluation` | Hands measuring a knee's range of motion | Prompt |
-| `service-treatment` | Manual therapy on a shoulder | Prompt, or a real session |
-| `service-movement-analysis` | A slow squat, side view | Prompt |
-| `service-biomechanical-realignment` | Hands guiding posture | Prompt, or a real session |
-| `service-home-health` | Supported exercise in a living room | Prompt, or a real home visit |
-| `service-chronic-pain` | A gentle stretch at home | Prompt |
-| `home-visits` | A calm living room, no people | Prompt |
-| `cta` | Walking outdoors, seen from behind | Prompt |
+| `portrait` | Studio portrait of Dr. Walters (homepage hero, About) | **Real:** `walters-portrait.webp` |
+| `hero`, `session-core` | Core exercise coaching in the clinic | **Real:** `clinic-core-training.jpg` |
+| `session-assessment` | Balance exercise coaching in the clinic | **Real:** `orlando-walters.jpg` |
+| `session-treatment` | Hands-on neck treatment | **Real:** `session-neck-treatment.webp` |
+| `condition-*` (neck, shoulder, back, knee, hip) | Where it hurts | **Stock**, supplied by the practice |
+| `condition-foot-ankle` | Hands working on a foot and ankle | **Stock:** Unsplash, Toralf Thomassen |
+| `service-realignment` | Hands on a patient's upper back | **Stock:** Unsplash, Edward Muntinga. A real session would be better |
+| `home-visits` | A bright living room, no people | **Stock:** Unsplash, Jon Stebbe. A real home visit would be better |
 
-**Most useful from the practice, in order:**
-1. A studio portrait.
-2. Two or three photos of real sessions: an assessment, hands-on treatment
-   and exercise coaching.
-3. One photo of a real home visit.
+**Stock photos** come from Unsplash under the
+[Unsplash License](https://unsplash.com/license): free for commercial use, no
+attribution required (we record it in `credit` anyway), and no implied
+endorsement. Never use an Unsplash+ photo: those need a paid licence.
 
-Those six would replace every placeholder that matters most.
+**Still most useful from the practice, in order:**
+1. A real home visit (replaces the stock living room).
+2. A hands-on realignment or posture session (replaces the stock back photo).
+3. A foot or ankle treatment.

@@ -13,6 +13,7 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import { cn } from "@owalter/ui/lib/utils";
 import { api } from "@/lib/api";
+import { completeBookingDraft } from "@/lib/booking-draft";
 
 type Role = "patient" | "therapist";
 type Notice = { tone: "info" | "success"; text: string };
@@ -85,7 +86,9 @@ export default function LoginPage() {
 
     try {
       await api.login(parsed.data);
-      router.replace(destinationFor(role, new URLSearchParams(window.location.search).get("next")));
+      // A time picked on the website before signing in is requested now.
+      const booked = role === "patient" ? await completeBookingDraft(api) : null;
+      router.replace(booked ?? destinationFor(role, new URLSearchParams(window.location.search).get("next")));
     } catch (err) {
       setBusy(false);
       if (err instanceof ApiError && err.code === "mfa_required") {

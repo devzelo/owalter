@@ -26,9 +26,9 @@ export default function ReviewsPage() {
         body="Reviews published by patients of the practice, shown exactly as they were written."
         actions={
           <>
-            <Button href="/contact" size="lg">
+            <Button href="/#book" size="lg">
               <CalendarCheck size={18} />
-              Book an Appointment
+              Book an evaluation
             </Button>
             <Button href={PRACTICE.phoneHref} variant="outline" size="lg">
               <Phone size={17} />
@@ -90,9 +90,9 @@ export default function ReviewsPage() {
               {PRACTICE.subTagline}
             </h2>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Button href="/contact" size="lg">
+              <Button href="/#book" size="lg">
                 <CalendarCheck size={18} />
-                Book an Appointment
+                Book an evaluation
               </Button>
               <Button
                 href={PRACTICE.phoneHref}

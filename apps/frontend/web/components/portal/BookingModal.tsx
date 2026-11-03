@@ -15,47 +15,11 @@ import { SelectInput, TextArea } from "@owalter/ui/components/Field";
 import { Modal } from "@owalter/ui/components/Modal";
 import { cn } from "@owalter/ui/lib/utils";
 import { api } from "@/lib/api";
-import { formatDay, formatTime, viewerTimeZoneName } from "@/lib/appointments";
+import { formatTime, viewerTimeZoneName } from "@/lib/appointments";
+import { addDays, dayLabel, daysFrom, DAYS_SHOWN, localDate, slotRange } from "@/lib/slot-days";
 import { apiErrorMessage, redirectIfSessionEnded } from "@/lib/use-api";
 
-const DAYS_SHOWN = 7;
-
-const addDays = (date: string, days: number) => {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-
-/** The label for a calendar date, whatever zone the browser is in. */
-const dayLabel = (date: string) => {
-  const d = new Date(`${date}T12:00:00`);
-  return formatDay(d).split(" ");
-};
-
 const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-
-/** A date on the viewer's own calendar. */
-const localDate = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-/** One day either side, because the viewer's week can overlap the therapist's by that much. */
-const slotRange = (start: string) => ({ from: addDays(start, -1), days: DAYS_SHOWN + 2 });
-
-/**
- * The API groups open times by the therapist's calendar, but people choose from
- * their own: 9 am in Florida is already tomorrow for someone further east.
- */
-function daysFrom(start: string, res: SlotsResponse) {
-  const byDate = new Map<string, string[]>();
-  for (const iso of res.days.flatMap((d) => d.slots)) {
-    const date = localDate(new Date(iso));
-    byDate.set(date, [...(byDate.get(date) ?? []), iso]);
-  }
-  return Array.from({ length: DAYS_SHOWN }, (_, i) => {
-    const date = addDays(start, i);
-    return { date, slots: byDate.get(date) ?? [] };
-  });
-}
 
 export type BookingModalProps = {
   open: boolean;

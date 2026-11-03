@@ -19,7 +19,7 @@ const COLUMNS = [
       { label: "Physical Therapy", href: "/physical-therapy" },
       { label: "For Patients", href: "/for-patients" },
       { label: "For Therapists", href: "/for-therapists" },
-      { label: "Book an evaluation", href: "/contact" },
+      { label: "Book an evaluation", href: "/#book" },
     ],
   },
   {

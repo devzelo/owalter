@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   Clock,
@@ -83,6 +83,25 @@ export default function AppointmentsPage() {
     () => (api ? live.appointments.map((a) => toPortalAppointment(a)) : APPOINTMENTS),
     [live.appointments],
   );
+  // Arrived from a booking made on the website while signing up (lib/booking-draft.ts).
+  useEffect(() => {
+    if (!api) return;
+    const q = new URLSearchParams(window.location.search);
+    const outcome = q.has("booked") ? "booked" : q.get("book");
+    if (!outcome) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    if (outcome === "booked") {
+      toast({ title: "Appointment requested", body: "Your therapist will confirm it shortly.", tone: "success" });
+      return;
+    }
+    toast({
+      title: outcome === "retry" ? "That time was just taken" : "We couldn't request that time",
+      body: "Your account is ready. Pick another time below.",
+      tone: "warning",
+    });
+    setBooking(true);
+  }, [toast]);
+
   const loadOlder = () =>
     live.loadOlder().catch((err: unknown) => {
       if (!redirectIfSessionEnded(err)) {

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Avatar } from "@owalter/ui/components/Avatar";
+import { cn } from "@owalter/ui/lib/utils";
 import type { Testimonial } from "@/lib/data/site";
 
 /**
@@ -16,8 +17,8 @@ export function ReviewSpotlight({ reviews }: { reviews: Testimonial[] }) {
   const step = (by: number) => setIndex((i) => (i + by + reviews.length) % reviews.length);
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-end">
-      <figure aria-live="polite" className="min-w-0">
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
+      <figure key={index} aria-live="polite" className="min-w-0 motion-safe:animate-fade-in">
         <svg aria-hidden viewBox="0 0 48 36" className="h-9 w-12 text-flame-400">
           <path
             fill="currentColor"
@@ -40,26 +41,54 @@ export function ReviewSpotlight({ reviews }: { reviews: Testimonial[] }) {
         </figcaption>
       </figure>
 
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => step(-1)}
-          aria-label="Previous review"
-          className="flex h-12 w-12 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-blue-300 focus-visible:outline-none"
-        >
-          <ArrowLeft size={18} aria-hidden />
-        </button>
-        <span className="min-w-12 text-center text-sm font-semibold text-blue-100 tabular-nums">
-          {index + 1} / {reviews.length}
-        </span>
-        <button
-          type="button"
-          onClick={() => step(1)}
-          aria-label="Next review"
-          className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-blue-950 transition-colors hover:bg-cream-100 focus-visible:ring-3 focus-visible:ring-blue-300 focus-visible:outline-none"
-        >
-          <ArrowRight size={18} aria-hidden />
-        </button>
+      <div className="flex flex-col gap-6 lg:justify-between">
+        {/* Every review at a glance, so it's clear there's more than one. */}
+        <ul className="hidden gap-2 lg:grid">
+          {reviews.map((r, i) => (
+            <li key={r.name}>
+              <button
+                type="button"
+                aria-pressed={i === index}
+                onClick={() => setIndex(i)}
+                className={cn(
+                  "group flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition-colors duration-200 focus-visible:ring-3 focus-visible:ring-blue-300 focus-visible:outline-none",
+                  i === index ? "border-white/25 bg-white/10" : "border-white/10 hover:border-white/20 hover:bg-white/[0.05]",
+                )}
+              >
+                <Avatar name={r.name} size="sm" />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-sm font-bold text-white">
+                    {r.name}
+                    {i === index && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-flame-400" />}
+                  </span>
+                  <span className="mt-1 line-clamp-2 text-[0.8125rem] leading-snug text-blue-100">{r.translation ?? r.quote}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => step(-1)}
+            aria-label="Previous review"
+            className="flex h-12 w-12 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-blue-300 focus-visible:outline-none"
+          >
+            <ArrowLeft size={18} aria-hidden />
+          </button>
+          <span className="min-w-12 text-center text-sm font-semibold text-blue-100 tabular-nums">
+            {index + 1} / {reviews.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => step(1)}
+            aria-label="Next review"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-blue-950 transition-colors hover:bg-cream-100 focus-visible:ring-3 focus-visible:ring-blue-300 focus-visible:outline-none"
+          >
+            <ArrowRight size={18} aria-hidden />
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -141,6 +141,18 @@
   --animate-marquee: marquee 34s linear infinite;
   --animate-blob: blob 18s ease-in-out infinite;
   --animate-typing: typing 1.3s ease-in-out infinite;
+  --animate-float: float 7s ease-in-out infinite;
+}
+
+/* Chips drifting over a photo: a few px, slowly, so it reads as depth, not motion. */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
 }
 
 @keyframes fade-up {

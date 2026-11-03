@@ -240,9 +240,9 @@ export default function ExercisesPage() {
 
           <Reveal delay={100}>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Button href="/contact" size="lg">
+              <Button href="/#book" size="lg">
                 <CalendarCheck size={18} />
-                Book an Appointment
+                Book an evaluation
               </Button>
               <Button href="/programs" variant="outline" size="lg">
                 <Dumbbell size={17} />

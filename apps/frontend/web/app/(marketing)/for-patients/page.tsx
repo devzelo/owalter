@@ -46,15 +46,17 @@ export default function ForPatientsPage() {
   return (
     <>
       <PageHero
+        image="session-assessment"
+        imageRatio="4/5"
         label="For patients"
         title="One-to-one care,"
         highlight="and support in between"
         body={`${PRACTICE.subTagline} Here is what to expect from your first call to the day you no longer need us.`}
         actions={
           <>
-            <Button href="/contact" size="lg">
+            <Button href="/#book" size="lg">
               <CalendarCheck size={18} />
-              Book an Appointment
+              Book an evaluation
             </Button>
             <Button href="/patient" variant="blue" size="lg">
               <Smartphone size={18} />
@@ -196,9 +198,9 @@ export default function ForPatientsPage() {
               {PRACTICE.contactPromise}
             </p>
             <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Button href="/contact" size="lg">
+              <Button href="/#book" size="lg">
                 <CalendarCheck size={18} />
-                Book an Appointment
+                Book an evaluation
               </Button>
               <Button href={PRACTICE.phoneHref} variant="outline" size="lg">
                 <Phone size={17} />

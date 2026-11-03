@@ -70,13 +70,18 @@ up.
 
 ## 4. Layout recipes (public site)
 
-1. **Photo-led hero.** Cream background.
-   - **Left:** eyebrow, Display XL headline, lead, primary "Book an evaluation"
-     and secondary "Call", plus a phone, areas and hours line.
-   - **Right:** a tall 32px-radius photo of Dr. Walters at work, with two small
-     floating chips (credential; home visits).
-   - Immediately below, a **brand-dark fact strip** of 3–4 true facts. Never
-     invented statistics.
+1. **Portrait hero with booking.** Brand-dark, with soft radial glows and a
+   fading dot grid.
+   - **Left:** eyebrow, Display XL headline, lead, the Google badge and phone,
+     then areas and hours.
+   - **Centre (xl and up):** the studio portrait, its dark backdrop blended
+     into the navy (`mix-blend-lighten` plus a radial mask), the printed name
+     cropped off, and two floating chips over the polo (name and credential;
+     years licensed). Below xl it shrinks to a round name plate.
+   - **Right:** the booking widget (`HeroBooking`), id `#book`; every "Book an
+     evaluation" button on the site links there.
+   - Immediately below, a white **trust strip** of four true facts (2×2 on
+     phones). Never invented statistics.
 2. **Statement.** One large (32–40 px, weight 300) paragraph that says what
    the practice is, with a small portrait and signature line beside it.
 3. **Image cards.**
@@ -88,20 +93,27 @@ up.
    prefers reduced motion.
 5. **Collage + badge.** Two photos overlapped, with a brand-dark badge
    ("15+ years licensed"), next to the story and a single CTA.
-6. **Numbered steps.** 01 / 02 / 03, with an image per step, staggered on
-   desktop. For "your first visit".
+6. **Step timeline.** Numbered step cards joined by a line that fills as the
+   reader scrolls, each step lighting up as it passes 60% of the viewport
+   (`StepTimeline`; all lit under reduced motion). Beside it, a sticky
+   heading, one CTA and a "talk it through first?" call card. For "your first
+   visit".
 7. **Numbered rows.** A full-width list: big number, title, one line, arrow.
    Hairline dividers. For principles and approach.
 8. **Spotlight review.** One review at a time:
    - Large quote in Display, the original language first, the translation
      under it.
    - Name, then previous/next buttons.
+   - On desktop, a list of every reviewer beside it to jump between them. It
+     never rotates on its own.
    - No photos of reviewers we don't have, no stars we weren't given.
 9. **Split dark band.** A photo on one side and brand-dark text on the other.
    For home visits and service areas.
 10. **FAQ.** An accordion, plus a "Have a different question? Call …" bar.
-11. **Closing CTA on cream.** A photo, then a card with the headline, Book
-    and Call. Never a dark CTA right above the dark footer.
+11. **Closing CTA card.** A brand-dark rounded card on a white band: the
+    headline, Book and Call on the left, and a photo fading in from the right
+    (on top on phones). The white band keeps it from merging with the dark
+    footer.
 12. **Footer.** Brand-dark:
     - columns, contact, hours and social links;
     - an oversized "Orlando Walters" wordmark at the bottom (Outfit, light,

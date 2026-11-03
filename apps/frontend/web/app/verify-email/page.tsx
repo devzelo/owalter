@@ -7,11 +7,13 @@ import { ArrowRight, Hash, Lock, Mail, MailCheck } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import { verifyEmailInputSchema } from "@owalter/contracts";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { BookingDraftSummary } from "@/components/auth/BookingDraftSummary";
 import { Button } from "@owalter/ui/components/Button";
 import { PasswordInput, TextInput } from "@owalter/ui/components/Field";
 import { useToast } from "@owalter/ui/components/Toast";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import { api } from "@/lib/api";
+import { completeBookingDraft, readBookingDraft, type BookingDraft } from "@/lib/booking-draft";
 import { readPendingEmail, clearPendingEmail } from "@/lib/pending-email";
 
 type Errors = Partial<Record<"email" | "code" | "password", string>>;
@@ -26,8 +28,10 @@ export default function VerifyEmailPage() {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState<BookingDraft | null>(null);
 
   useEffect(() => {
+    setDraft(readBookingDraft());
     const pending = readPendingEmail();
     if (pending) {
       setEmail(pending);
@@ -51,7 +55,9 @@ export default function VerifyEmailPage() {
     try {
       const { user } = await api.verifyEmail(parsed.data);
       clearPendingEmail();
-      router.replace(user.role === "therapist" ? "/therapist/profile" : "/patient");
+      if (user.role === "therapist") return router.replace("/therapist/profile");
+      // They picked a time on the website before signing up: request it now.
+      router.replace((await completeBookingDraft(api)) ?? "/patient");
     } catch (err) {
       setBusy(false);
       if (err instanceof ApiError && err.code === "invalid_code") setErrors({ code: err.message });
@@ -103,6 +109,8 @@ export default function VerifyEmailPage() {
         )}
       </p>
 
+      {draft && <BookingDraftSummary draft={draft} note="We'll request this time as soon as your email is confirmed." />}
+
       <form onSubmit={verify} noValidate className="mt-7 space-y-3.5">
         {!knownEmail && (
           <TextInput
@@ -149,7 +157,7 @@ export default function VerifyEmailPage() {
         )}
 
         <Button type="submit" variant="coral" size="lg" fullWidth disabled={busy} className="mt-3">
-          {busy ? "Confirming…" : "Confirm email"}
+          {busy ? (draft ? "Confirming and booking…" : "Confirming…") : draft ? "Confirm and book" : "Confirm email"}
           <ArrowRight size={18} aria-hidden />
         </Button>
       </form>

@@ -19,14 +19,16 @@ import {
 import { Button } from "@owalter/ui/components/Button";
 import { FAQ } from "@/components/marketing/FAQ";
 import { GoogleReviewsBadge } from "@/components/marketing/GoogleReviews";
-import { HeroBookingForm } from "@/components/marketing/HeroBookingForm";
+import { HeroBooking } from "@/components/marketing/HeroBooking";
+import { HeroPortrait } from "@/components/marketing/HeroPortrait";
 import { Marquee } from "@/components/marketing/Marquee";
 import { MediaFrame } from "@/components/marketing/MediaFrame";
 import { Parallax } from "@/components/marketing/Parallax";
 import { Reveal } from "@/components/marketing/Reveal";
 import { ReviewSpotlight } from "@/components/marketing/ReviewSpotlight";
+import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
-import { CONDITION_IMAGE, SERVICE_IMAGE } from "@/lib/data/images";
+import { CONDITION_IMAGE, IMAGE_BRIEFS, SERVICE_IMAGE } from "@/lib/data/images";
 import { APPROACH, CONDITIONS, PAYMENT, PRACTICE, SERVICES, TESTIMONIALS } from "@/lib/data/site";
 import { POSTS } from "@/lib/data/blog";
 import { EPISODES, PODCAST, VIDEO_CATEGORIES } from "@/lib/data/media";
@@ -98,10 +100,13 @@ export default function HomePage() {
   return (
     <>
       {/* ============================== HERO ============================== */}
-      <section className="relative overflow-hidden bg-blue-950 text-white">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_85%_0%,rgb(43_91_169/0.55),transparent_60%),radial-gradient(40%_50%_at_0%_100%,rgb(232_81_31/0.18),transparent_70%)]" />
-        <div className="relative mx-auto grid max-w-[84rem] gap-12 px-5 pt-12 pb-40 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pt-20 lg:pb-52">
-          <div className="min-w-0 lg:pt-6">
+      <section className="relative isolate overflow-hidden bg-blue-950 text-white">
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_70%_at_62%_8%,rgb(43_91_169/0.55),transparent_65%),radial-gradient(40%_50%_at_0%_100%,rgb(232_81_31/0.16),transparent_70%)]" />
+        {/* A fine dot grid, fading out: texture without noise. */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.07)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,#000,transparent_75%)]" />
+
+        <div className="relative mx-auto grid max-w-[84rem] gap-10 px-5 pt-10 pb-14 sm:px-8 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_28rem] lg:gap-12 lg:pt-16 lg:pb-20 xl:grid-cols-[minmax(0,1fr)_14rem_29rem] xl:gap-6">
+          <div className="relative z-10 min-w-0 lg:pt-6">
             <Reveal>
               <Eyebrow tone="light">Physical therapy · Pembroke Pines & Fort Lauderdale</Eyebrow>
             </Reveal>
@@ -109,78 +114,81 @@ export default function HomePage() {
               <Headline as="h1" size="xl" tone="white" light="Healing starts" strong="from" accent="within." className="mt-6" />
             </Reveal>
             <Reveal delay={140}>
-              <p className="mt-7 max-w-xl text-lg leading-relaxed text-blue-100 sm:text-xl">
+              <p className="mt-7 max-w-xl text-lg leading-relaxed text-blue-100">
                 One-to-one physical therapy with {PRACTICE.practitioner.name}, {PRACTICE.practitioner.credential}. We
                 find what is causing your pain, treat it with gentle hands-on care and targeted exercise, and leave you
                 with a plan you can keep up on your own.
               </p>
             </Reveal>
-            <Reveal delay={200}>
-              <div className="mt-9 flex flex-wrap items-center gap-4">
+
+            {/* Below xl the portrait becomes a name plate. */}
+            <Reveal delay={180} className="mt-8 xl:hidden">
+              <div className="inline-flex items-center gap-3.5 rounded-full border border-white/12 bg-white/[0.06] py-2 pr-5 pl-2">
+                <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-ink-900 ring-2 ring-flame-550/70">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static export: plain <img> */}
+                  <img src={IMAGE_BRIEFS.portrait.src} alt="" className="absolute top-0 left-[-18%] h-[175%] w-auto max-w-none" />
+                </span>
+                <span className="text-sm leading-tight">
+                  <span className="block font-bold text-white">{PRACTICE.practitioner.name}</span>
+                  <span className="text-blue-100">{PRACTICE.practitioner.title}</span>
+                </span>
+              </div>
+            </Reveal>
+
+            <Reveal delay={220}>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <GoogleReviewsBadge tone="dark" />
-                <a href={PRACTICE.phoneHref} className="inline-flex items-center gap-2 text-[0.9375rem] font-bold text-white underline-offset-4 hover:underline">
+                <a href={PRACTICE.phoneHref} className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-bold text-white underline-offset-4 hover:underline">
                   <Phone size={17} className="text-flame-400" aria-hidden />
                   {PRACTICE.phone}
                 </a>
               </div>
             </Reveal>
             <Reveal delay={260}>
-              <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3 text-sm text-blue-100">
+              <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/10 pt-6 text-sm text-blue-100">
                 <li className="flex items-center gap-2.5">
                   <MapPin size={16} className="shrink-0 text-flame-400" aria-hidden />
                   {PRACTICE.serviceAreas.join(" · ")}
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <HomeIcon size={16} className="shrink-0 text-flame-400" aria-hidden />
-                  Home visits available
+                  <Clock size={16} className="shrink-0 text-flame-400" aria-hidden />
+                  Mon–Fri 8–7, weekends by appointment
                 </li>
               </ul>
             </Reveal>
           </div>
 
-          {/* The form overlaps the photo below on large screens. */}
-          <Reveal delay={160} className="relative z-20 lg:-mb-[24rem]">
-            <HeroBookingForm />
-          </Reveal>
+          <div className="relative hidden xl:block">
+            <HeroPortrait />
+          </div>
+
+          <div id="book" className="relative z-20 min-w-0 scroll-mt-28">
+            <Reveal delay={160}>
+              <HeroBooking />
+            </Reveal>
+          </div>
         </div>
       </section>
 
-      <section className="bg-cream-50 pb-16 sm:pb-20">
-        <div className="relative z-10 mx-auto -mt-28 max-w-[84rem] px-5 sm:px-8 lg:-mt-36">
-          <Reveal>
-            <MediaFrame slot="hero" ratio="" priority parallax={0.12} rounded="rounded-[2rem]" className="h-[22rem] shadow-[0_40px_80px_-40px_rgba(8,19,42,0.5)] sm:h-[30rem] lg:h-[38rem]">
-              <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-blue-950/75 via-blue-950/10 to-transparent" />
-              <div className="absolute bottom-5 left-5 flex items-center gap-4 rounded-2xl bg-white/95 p-3 pr-5 shadow-[var(--shadow-lift)] sm:bottom-8 sm:left-8">
-                <MediaFrame slot="portrait" ratio="1/1" rounded="rounded-xl" className="w-14 shrink-0" />
-                <div>
-                  <p className="font-display text-lg font-bold text-ink-900">{PRACTICE.practitioner.name}</p>
-                  <p className="text-[0.8125rem] text-ink-600">{PRACTICE.practitioner.title}</p>
-                </div>
+      {/* =========================== TRUST STRIP ========================== */}
+      <section aria-label="At a glance" className="border-b border-ink-100 bg-white">
+        <ul className="mx-auto grid max-w-[84rem] grid-cols-2 gap-px bg-ink-100 lg:grid-cols-4">
+          {FACTS.map((f, i) => (
+            <Reveal as="li" key={f.value} delay={i * 70} className="flex flex-col items-start gap-3 bg-white px-5 py-5 sm:flex-row sm:items-center sm:gap-4 sm:px-8 sm:py-6">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                <f.icon size={19} aria-hidden />
+              </span>
+              <div>
+                <p className="font-display text-base font-bold text-ink-900 sm:text-lg">{f.value}</p>
+                <p className="text-[0.8125rem] leading-snug text-ink-600 sm:text-sm">{f.label}</p>
               </div>
-            </MediaFrame>
-          </Reveal>
-
-          {/* Facts: true ones only */}
-          <Reveal delay={120}>
-            <ul className="mt-8 grid gap-px overflow-hidden rounded-[1.5rem] border border-ink-100 bg-ink-100 sm:grid-cols-2 lg:grid-cols-4">
-              {FACTS.map((f) => (
-                <li key={f.value} className="flex items-center gap-4 bg-white px-6 py-5">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-                    <f.icon size={19} aria-hidden />
-                  </span>
-                  <div>
-                    <p className="font-display text-lg font-bold text-ink-900">{f.value}</p>
-                    <p className="text-sm text-ink-600">{f.label}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
-        </div>
+            </Reveal>
+          ))}
+        </ul>
       </section>
 
       {/* ========================= WHERE DOES IT HURT ===================== */}
-      <Section tone="cream" className="pt-0 sm:pt-4 lg:pt-6">
+      <Section tone="cream">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <Reveal className="max-w-2xl">
             <Headline light="Where does it" strong="hurt?" />
@@ -333,37 +341,33 @@ export default function HomePage() {
                 <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-ink-600">
                   No guesswork and no printed handout: you always know what is happening and why.
                 </p>
-                <div className="mt-8 flex flex-wrap gap-3">
-                  <Button href="/contact" size="lg" pill>
-                    <CalendarCheck size={18} aria-hidden />
-                    Book an evaluation
-                  </Button>
+                <Button href="/#book" size="lg" pill className="mt-8">
+                  <CalendarCheck size={18} aria-hidden />
+                  Book an evaluation
+                </Button>
+              </Reveal>
+              <Reveal delay={120}>
+                <div className="mt-10 flex max-w-md items-center gap-4 rounded-[1.5rem] bg-blue-950 p-4 pr-5 text-white">
+                  <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-full bg-ink-900">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- static export: plain <img> */}
+                    <img src={IMAGE_BRIEFS.portrait.src} alt="" loading="lazy" className="absolute top-0 left-[-18%] h-[175%] w-auto max-w-none" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-display text-[1.0625rem] font-bold">Rather talk it through first?</p>
+                    <p className="mt-0.5 text-sm text-blue-100">Call the practice, Mon–Fri 8–7.</p>
+                  </div>
+                  <a
+                    href={PRACTICE.phoneHref}
+                    aria-label={`Call ${PRACTICE.phone}`}
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-flame-550 text-white transition-transform duration-200 hover:scale-105 focus-visible:ring-3 focus-visible:ring-white focus-visible:outline-none motion-reduce:hover:scale-100"
+                  >
+                    <Phone size={19} aria-hidden />
+                  </a>
                 </div>
               </Reveal>
             </div>
           </div>
-          <ol className="relative space-y-6">
-            <span aria-hidden className="absolute top-8 bottom-8 left-[2.25rem] w-px bg-gradient-to-b from-flame-300 via-blue-200 to-transparent" />
-            {STEPS.map((step, i) => (
-              <Reveal as="li" key={step.title} delay={i * 80} className="relative">
-                <div className="flex gap-6 rounded-[1.75rem] border border-ink-100 bg-white p-6 transition-shadow duration-300 hover:shadow-[var(--shadow-lift)] sm:p-8">
-                  <span className="relative flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full bg-cream-100 text-flame-600">
-                    <step.icon size={26} aria-hidden />
-                    <span className="absolute -top-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-blue-950 text-xs font-bold text-white">
-                      {i + 1}
-                    </span>
-                  </span>
-                  <div>
-                    <h3 className="font-display text-2xl font-bold text-ink-900">{step.title}</h3>
-                    <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-ink-600">{step.body}</p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-            <Reveal as="li" delay={260} className="relative">
-              <MediaFrame slot="session-assessment" ratio="16/9" parallax={0.1} rounded="rounded-[1.75rem]" />
-            </Reveal>
-          </ol>
+          <StepTimeline steps={STEPS.map((s) => ({ icon: <s.icon size={26} aria-hidden />, title: s.title, body: s.body }))} />
         </div>
       </Section>
 
@@ -526,12 +530,20 @@ export default function HomePage() {
       <section className="bg-white py-16 sm:py-24">
         <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
           <Reveal>
-            <div className="grid overflow-hidden rounded-[2rem] bg-cream-100 lg:grid-cols-[1fr_1fr]">
-              <div className="flex flex-col justify-center p-8 sm:p-12 lg:p-16">
-                <Headline light="Let's beat pain and get you back to" strong="your best" />
-                <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">{PRACTICE.contactPromise}</p>
+            <div className="relative isolate overflow-hidden rounded-[2rem] bg-blue-950 text-white">
+              {/* Phones: the photo on top. Wide screens: it fills the right and fades into the navy. */}
+              <div className="relative h-56 sm:h-72 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[62%]">
+                <MediaFrame slot="cta" ratio="" parallax={0.1} rounded="rounded-none" className="h-full" />
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-blue-950 via-blue-950/20 to-transparent lg:bg-gradient-to-r lg:from-blue-950 lg:via-blue-950/40 lg:via-35% lg:to-transparent" />
+              </div>
+              <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-flame-500/20 blur-3xl" />
+              <div className="relative max-w-xl p-8 sm:p-12 lg:px-16 lg:py-20">
+                <Headline light="Let's beat pain and get you back to" strong="your best" tone="white" />
+                <p className="mt-5 text-[1.0625rem] leading-relaxed text-blue-100">
+                  Relieving your pain is my priority. Book an evaluation, or call and talk it through first.
+                </p>
                 <div className="mt-9 flex flex-wrap gap-3">
-                  <Button href="/contact" size="lg" pill>
+                  <Button href="/#book" size="lg" pill>
                     <CalendarCheck size={18} aria-hidden />
                     Book an evaluation
                   </Button>
@@ -540,14 +552,13 @@ export default function HomePage() {
                     {PRACTICE.phone}
                   </Button>
                 </div>
-                <p className="mt-6 text-sm text-ink-600">
+                <p className="mt-6 text-sm text-blue-100">
                   {PRACTICE.hours[0].days}, {PRACTICE.hours[0].time} ·{" "}
-                  <Link href="/signup" className="font-semibold text-blue-600 underline underline-offset-2">
+                  <Link href="/signup" className="font-semibold text-white underline underline-offset-2">
                     Create a patient account
                   </Link>
                 </p>
               </div>
-              <MediaFrame slot="session-core" ratio="" parallax={0.1} rounded="rounded-none" className="min-h-80" />
             </div>
           </Reveal>
         </div>

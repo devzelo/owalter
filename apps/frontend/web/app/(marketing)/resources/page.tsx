@@ -158,9 +158,9 @@ export default function ResourcesPage() {
                   actually causing your pain.
                 </p>
                 <div className="mt-5 flex flex-col gap-2.5">
-                  <Button href="/contact" size="sm" fullWidth>
+                  <Button href="/#book" size="sm" fullWidth>
                     <CalendarCheck size={14} />
-                    Book an Appointment
+                    Book an evaluation
                   </Button>
                   <Button
                     href={PRACTICE.phoneHref}

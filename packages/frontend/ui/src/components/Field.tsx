@@ -176,6 +176,7 @@ export function SelectInput({
   hint,
   error,
   wrapClassName,
+  className,
   children,
   ...props
 }: {
@@ -198,8 +199,9 @@ export function SelectInput({
     >
       <select
         id={id}
-        className="h-full w-full appearance-none bg-transparent text-[0.9375rem] font-medium text-ink-900 outline-none"
         {...props}
+        // Merged, not replaced: a caller's colour must not bring back the native arrow.
+        className={cn("h-full w-full appearance-none bg-transparent text-[0.9375rem] font-medium text-ink-900 outline-none", className)}
       >
         {children}
       </select>
