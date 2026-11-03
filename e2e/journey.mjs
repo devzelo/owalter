@@ -56,8 +56,9 @@ const overflow = async (page, label) => {
   const o = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   check(`no sideways scroll at 375px: ${label}`, o <= 1, o > 1 ? `${o}px` : "");
 };
+// Up to 15 s: CI runners are slower than a laptop.
 const mailSince = async (mark, pattern) => {
-  for (let i = 0; i < 40; i++) { const m = fs.readFileSync(LOG, "utf8").slice(mark).match(pattern); if (m) return m; await sleep(150); }
+  for (let i = 0; i < 100; i++) { const m = fs.readFileSync(LOG, "utf8").slice(mark).match(pattern); if (m) return m; await sleep(150); }
   return null;
 };
 const logMark = () => fs.readFileSync(LOG, "utf8").length;
@@ -90,6 +91,12 @@ await waitText(patient, "Confirm your email");
 await axe(patient, "verify-email");
 let mail = await mailSince(mark, /confirmation code is (\d{6})/);
 check("sign-up: confirmation code emailed", Boolean(mail));
+if (!mail) {
+  // Nothing else can run without the code. Usually the log isn't being written as it happens.
+  console.log(`\nNo email found in ${LOG}. Emails print to the API's console: start the stack with its output streaming into that file (turbo --log-order=stream).`);
+  await browser.close();
+  process.exit(1);
+}
 await fill(patient, 'input[name="code"]', mail[1] === "000000" ? "111111" : "000000");
 await clickText(patient, "Confirm email");
 check("sign-up: wrong code refused", await waitText(patient, "That code is invalid"));
