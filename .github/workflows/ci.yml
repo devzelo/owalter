@@ -71,6 +71,15 @@ jobs:
         id: chrome
         uses: browser-actions/setup-chrome@v1
 
+      # Ubuntu 24.04 runners block the unprivileged user namespaces Chrome's
+      # sandbox needs, so Chrome exits with "No usable sandbox!". Allow them on
+      # this throwaway VM rather than turning the browser's sandbox off.
+      - name: Let Chrome use its sandbox
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
       - name: Start web, admin and API with synthetic data
         run: npm run dev > e2e/dev.log 2>&1 &
 
