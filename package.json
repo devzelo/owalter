@@ -2,7 +2,7 @@
   "name": "owalter",
   "private": true,
   "description": "Owalter web platform — Turborepo monorepo (public site, patient & therapist portals, admin portal, shared UI)",
-  "packageManager": "npm@10.9.2",
+  "packageManager": "npm@11.21.1",
   "workspaces": [
     "apps/frontend/*",
     "apps/backend/*",
@@ -25,12 +25,17 @@
     "typescript": "^5.7.0"
   },
   "engines": {
-    "node": ">=18.18"
+    "node": ">=22"
   },
   "config": {
     "mongodbMemoryServer": {
       "downloadDir": "node_modules/.cache/mongodb-memory-server",
       "version": "7.0.24"
+    }
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.32"
     }
   }
 }

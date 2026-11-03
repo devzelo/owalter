@@ -52,7 +52,9 @@ patient data flows (adding MongoDB Atlas to BAA Schedule A), is in
 
 ## Getting started
 
-Requires **Node 18.18+** and npm (workspaces). No global tools needed; `turbo`
+Requires **Node 22+** (Node 18 is end-of-life). Install with `npm ci`, which works with the npm
+that ships with Node 22. **To add or upgrade packages, use npm 11** (`npx npm@11 install …`):
+npm 10.9.2 crashes resolving Vitest 4's optional peers. No global tools needed; `turbo`
 is a dev dependency.
 
 ```bash

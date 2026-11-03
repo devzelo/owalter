@@ -33,7 +33,7 @@ npm run build      # production build of every app (cached by Turborepo)
 npm start          # serve the production builds
 ```
 
-Requires Node 18.18+. All 74 pages are statically prerendered. Shared design
+Requires Node 22+. All 74 pages are statically prerendered. Shared design
 system code (tokens, UI components, charts, logo) comes from
 [`@owalter/ui`](../../../packages/frontend/ui).
 
