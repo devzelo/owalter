@@ -23,7 +23,8 @@ export const ADMIN_LOGIN_LIMITS = {
   /**
    * Wrong authenticator codes per account from all IPs. Only someone who
    * already has the password can use these up, so it stops a stolen password
-   * from being paired with codes guessed from many addresses.
+   * from being paired with codes guessed from many addresses. Past it, the
+   * answer is the same 401 as a wrong password.
    */
   codeFailuresPerAccount: 10,
   codeWindowSeconds: 60 * 60,
@@ -59,12 +60,6 @@ export function adminAuthRoutes(env: Env, box: SecretBox, hasher: Hasher) {
       }
       fail(429, "rate_limited", TOO_MANY);
     }
-    // Checked before the password, and refused whatever the password, so it
-    // can't tell a guesser that a password was right.
-    if ((await limiter.count(codeKey)) >= ADMIN_LOGIN_LIMITS.codeFailuresPerAccount) {
-      await audit(c, { action: "admin.login", outcome: "denied", meta: { reason: "code_limit", account } });
-      fail(429, "rate_limited", TOO_MANY);
-    }
 
     const admin = await AdminUser.findOne({ email })
       .select("+password +totpSecretEnc +totpLastStep name email status")
@@ -87,6 +82,10 @@ export function adminAuthRoutes(env: Env, box: SecretBox, hasher: Hasher) {
     if (!admin) return reject("unknown_account");
     if (!passwordOk) return reject("bad_password");
     // The password was right: from here on, a wrong code counts per account.
+    // Over the limit, even the right code gets the same 401 as everything
+    // else, so the limit can't be watched to learn that a password is right.
+    // (Admin sign-in has no account-wide password limit: the code is still
+    // needed, and strangers shouldn't be able to lock the admins out.)
     if ((await limiter.hit(codeKey, ADMIN_LOGIN_LIMITS.codeWindowSeconds)) > ADMIN_LOGIN_LIMITS.codeFailuresPerAccount) {
       return reject("code_limit");
     }

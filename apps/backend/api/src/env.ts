@@ -14,6 +14,23 @@ export const DEV_HMAC_KEY = "b3dhbHRlci1kZXYtb25seS1obWFjLWtleS0zMmJ5dGU=";
 
 const isBase64Key = (value: string) => Buffer.from(value, "base64").length === 32;
 
+/**
+ * TLS on, and certificates checked. `mongodb+srv://` turns TLS on by default,
+ * but a query option can still turn it off or skip the checks.
+ */
+function usesVerifiedTls(uri: string) {
+  const options = new URLSearchParams(uri.split("?")[1] ?? "");
+  const option = (name: string) => {
+    for (const [key, value] of options) if (key.toLowerCase() === name.toLowerCase()) return value.toLowerCase();
+    return undefined;
+  };
+  if (option("tls") === "false" || option("ssl") === "false") return false;
+  for (const name of ["tlsInsecure", "tlsAllowInvalidCertificates", "tlsAllowInvalidHostnames"]) {
+    if (option(name) === "true") return false;
+  }
+  return uri.startsWith("mongodb+srv://") || option("tls") === "true" || option("ssl") === "true";
+}
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -63,8 +80,9 @@ const envSchema = z
     message: "MONGODB_URI is required in production",
     path: ["MONGODB_URI"],
   })
-  .refine((e) => e.NODE_ENV !== "production" || /^mongodb\+srv:\/\/|[?&]tls=true\b|[?&]ssl=true\b/.test(e.MONGODB_URI ?? ""), {
-    message: "Production MONGODB_URI must use TLS (mongodb+srv:// or tls=true)",
+  .refine((e) => e.NODE_ENV !== "production" || usesVerifiedTls(e.MONGODB_URI ?? ""), {
+    message:
+      "Production MONGODB_URI must use TLS with certificate checks (mongodb+srv:// or tls=true, and no tls=false, tlsInsecure or tlsAllowInvalid* options)",
     path: ["MONGODB_URI"],
   })
   .refine((e) => isBase64Key(e.MFA_ENCRYPTION_KEY), {

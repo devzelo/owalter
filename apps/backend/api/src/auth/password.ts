@@ -5,9 +5,11 @@ import {
   resetPasswordInputSchema,
   type OkResponse,
 } from "@owalter/contracts";
+import mongoose from "mongoose";
 import { User, hashPassword } from "@owalter/db";
 import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
+import { inBackground } from "../lib/background.js";
 import { fail } from "../lib/http.js";
 import type { Hasher } from "../lib/identifiers.js";
 import type { Mailer } from "../lib/mailer.js";
@@ -63,17 +65,21 @@ export function passwordRoutes(mailer: Mailer, hasher: Hasher) {
       roleForUserType(user.userType) &&
       user.status !== "rejected" &&
       user.status !== "suspended";
-    if (eligible) {
-      const code = await issueCode(hasher, user._id, "password_reset", RESET_RULES.codeMinutes);
-      sendNotice(mailer, user.email, NOTICES.passwordResetCode(code, RESET_RULES.codeMinutes));
-      await audit(c, { action: "auth.password_reset_request", outcome: "success", actorId: String(user._id) });
-    } else {
-      await audit(c, {
-        action: "auth.password_reset_request",
-        outcome: "failure",
-        meta: { reason: "no_eligible_account", account },
-      });
-    }
+    // Issuing a code is extra work only a real account gets, so it runs after
+    // the response, and the time to answer is the same either way.
+    inBackground("password_reset_request", async () => {
+      if (eligible) {
+        const code = await issueCode(hasher, user._id, "password_reset", RESET_RULES.codeMinutes);
+        sendNotice(mailer, user.email, NOTICES.passwordResetCode(code, RESET_RULES.codeMinutes));
+        await audit(c, { action: "auth.password_reset_request", outcome: "success", actorId: String(user._id) });
+      } else {
+        await audit(c, {
+          action: "auth.password_reset_request",
+          outcome: "failure",
+          meta: { reason: "no_eligible_account", account },
+        });
+      }
+    });
 
     // Identical answer either way: no account enumeration.
     const body: OkResponse = { ok: true };
@@ -97,11 +103,12 @@ export function passwordRoutes(mailer: Mailer, hasher: Hasher) {
       fail(400, "invalid_code", INVALID_CODE);
     };
 
+    // An unknown address is checked against an id nobody has, so it does the
+    // same database work as a real one and takes as long to refuse.
     const user = await User.findOne({ email }).select("_id").lean();
+    const result = await consumeCode(hasher, user?._id ?? new mongoose.Types.ObjectId(), "password_reset", code);
     if (!user) return rejectCode("no_account");
     const userId = String(user._id);
-
-    const result = await consumeCode(hasher, user._id, "password_reset", code);
     if (result !== "ok") return rejectCode(result, userId);
     await limiter.release(tries);
 

@@ -19,6 +19,7 @@ import { createAdminAccount, resealAuthenticatorSecrets } from "../src/admin/acc
 import { ADMIN_LOGIN_LIMITS } from "../src/auth/admin.js";
 import { RESET_RULES } from "../src/auth/password.js";
 import { totp } from "../src/auth/totp.js";
+import { backgroundSettled } from "../src/lib/background.js";
 import { createHasher } from "../src/lib/identifiers.js";
 import { createSecretBox } from "../src/lib/secret-box.js";
 import type { MailMessage } from "../src/lib/mailer.js";
@@ -77,6 +78,8 @@ const cookieFrom = (res: Response, name: string) => {
   return m ? `${name}=${m[1]}` : null;
 };
 const codeFromMail = () => outbox.at(-1)?.text.match(/\b(\d{6})\b/)?.[1];
+/** Codes are issued after the response; wait for that work to finish. */
+const settle = () => backgroundSettled();
 
 describe("password reset", () => {
   it("answers identically for known and unknown emails, and only mails the real account", async () => {
@@ -84,7 +87,7 @@ describe("password reset", () => {
     const known = await post("/auth/password/forgot", { email: PATIENT.email });
     expect(unknown.status).toBe(200);
     expect(await unknown.json()).toEqual(await known.json());
-    await new Promise((r) => setTimeout(r, 10)); // the send isn't awaited by the handler
+    await settle(); // the send isn't awaited by the handler
     expect(outbox).toHaveLength(1);
     expect(outbox[0]!.to).toBe(PATIENT.email);
     expect(codeFromMail()).toMatch(/^\d{6}$/);
@@ -92,7 +95,7 @@ describe("password reset", () => {
 
   it("stores only a keyed hash of the code", async () => {
     await post("/auth/password/forgot", { email: PATIENT.email });
-    await new Promise((r) => setTimeout(r, 10));
+    await settle();
     const row = await OneTimeCode.findOne({}).lean();
     const code = codeFromMail()!;
     expect(JSON.stringify(row)).not.toContain(code);
@@ -105,10 +108,10 @@ describe("password reset", () => {
 
   it("keeps an earlier code working when someone requests another", async () => {
     await post("/auth/password/forgot", { email: PATIENT.email });
-    await new Promise((r) => setTimeout(r, 10));
+    await settle();
     const first = codeFromMail()!;
     await post("/auth/password/forgot", { email: PATIENT.email }); // e.g. a stranger, using the address
-    await new Promise((r) => setTimeout(r, 10));
+    await settle();
     expect(outbox).toHaveLength(2);
     const reset = await post("/auth/password/reset", { email: PATIENT.email, code: first, password: "Brand-New-Pass-9" });
     expect(reset.status).toBe(200);
@@ -116,7 +119,7 @@ describe("password reset", () => {
 
   it("lets a code through only once, even to parallel requests", async () => {
     await post("/auth/password/forgot", { email: PATIENT.email });
-    await new Promise((r) => setTimeout(r, 10));
+    await settle();
     const code = codeFromMail()!;
     const results = await Promise.all(
       ["Parallel-Pass-01", "Parallel-Pass-02", "Parallel-Pass-03"].map((password) =>
@@ -137,7 +140,7 @@ describe("password reset", () => {
     const oldSession = cookieFrom(login, "ow_session");
 
     await post("/auth/password/forgot", { email: PATIENT.email });
-    await new Promise((r) => setTimeout(r, 10));
+    await settle();
     const code = codeFromMail()!;
     const reset = await post("/auth/password/reset", { email: PATIENT.email, code, password: "Brand-New-Pass-9" });
     expect(reset.status).toBe(200);
@@ -152,7 +155,7 @@ describe("password reset", () => {
 
   it(`burns the code after ${RESET_RULES.maxCodeAttempts} wrong tries`, async () => {
     await post("/auth/password/forgot", { email: PATIENT.email });
-    await new Promise((r) => setTimeout(r, 10));
+    await settle();
     const code = codeFromMail()!;
     const wrong = code === "000000" ? "111111" : "000000";
     for (let i = 0; i < RESET_RULES.maxCodeAttempts; i++) {
@@ -266,10 +269,12 @@ describe("admin sign-in (password + authenticator)", () => {
     for (let i = 0; i < ADMIN_LOGIN_LIMITS.codeFailuresPerAccount; i++) {
       expect((await from(`203.0.113.${i + 1}`, { email: ADMIN.email, password: ADMIN.password, code: wrong })).status).toBe(401);
     }
-    // Now even the right code is refused, and so is a wrong password: the
-    // refusal can't be used to test whether a password is right.
-    expect((await from("203.0.113.99", { email: ADMIN.email, password: ADMIN.password, code: right })).status).toBe(429);
-    expect((await from("203.0.113.98", { email: ADMIN.email, password: "wrong-password-1", code: right })).status).toBe(429);
+    // Now even the right code is refused, with the same answer as a wrong
+    // password: watching the limit can't show whether a password is right.
+    const locked = await from("203.0.113.99", { email: ADMIN.email, password: ADMIN.password, code: right });
+    const wrongPassword = await from("203.0.113.98", { email: ADMIN.email, password: "wrong-password-1", code: right });
+    expect(locked.status).toBe(401);
+    expect(await locked.json()).toEqual(await wrongPassword.json());
   });
 
   it("doesn't count wrong passwords against the code limit", async () => {

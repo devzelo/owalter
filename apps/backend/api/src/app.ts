@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
-import { requestId } from "hono/request-id";
+import { randomUUID } from "node:crypto";
 import { secureHeaders } from "hono/secure-headers";
 import type { ErrorCode } from "@owalter/contracts";
 import { isDbReady } from "@owalter/db";
@@ -11,6 +11,7 @@ import type { AppEnv } from "./types.js";
 import { adminUserRoutes } from "./admin/users.js";
 import { appointmentRoutes } from "./appointments/routes.js";
 import { adminAuthRoutes } from "./auth/admin.js";
+import { mfaRoutes } from "./auth/mfa.js";
 import { isAdminPath, loadSession } from "./auth/middleware.js";
 import { passwordRoutes } from "./auth/password.js";
 import { authRoutes } from "./auth/routes.js";
@@ -66,7 +67,15 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   const adminOrigins = new Set(env.ADMIN_ORIGINS);
   const originAllowed = (origin: string, path: string) => (isAdminPath(path) ? adminOrigins : webOrigins).has(origin);
 
-  app.use("*", requestId());
+  // Always made here, never taken from the client's X-Request-Id, so nobody
+  // can plant or reuse ids in the logs and audit rows. Still returned in the
+  // response header, for support.
+  app.use("*", async (c, next) => {
+    const id = randomUUID();
+    c.set("requestId", id);
+    c.header("X-Request-Id", id);
+    await next();
+  });
 
   // Method, path (ids removed), status and timing only — no query strings,
   // bodies or user identifiers, so request logs never carry PHI (BAA §8.4).
@@ -140,13 +149,14 @@ export function createApp(env: Env, deps: AppDeps = {}) {
       ? c.json({ status: "ok" })
       : c.json({ error: { code: "unavailable", message: "Database unavailable." } }, 503),
   );
-  app.route("/auth", authRoutes(env, hasher));
+  app.route("/auth", authRoutes(env, hasher, box));
+  app.route("/auth/mfa", mfaRoutes(box, mailer));
   app.route("/auth/password", passwordRoutes(mailer, hasher));
   app.route("/auth/admin", adminAuthRoutes(env, box, hasher));
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));
   app.route("/", therapistRoutes());
   app.route("/appointments", appointmentRoutes(env, mailer));
-  app.route("/admin/users", adminUserRoutes(mailer));
+  app.route("/admin/users", adminUserRoutes(mailer, hasher));
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found." } }, 404));
 

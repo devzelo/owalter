@@ -54,7 +54,12 @@ export async function reset(key: string) {
 export async function reserve(limits: Limit[]) {
   const totals = await Promise.all(limits.map((l) => hit(l.key, l.windowSeconds)));
   const over = totals.map((total, i) => total - limits[i]!.max);
-  return { blocked: over.some((n) => n > 0), firstRefusal: over.some((n) => n === 1) };
+  const blocked = over.some((n) => n > 0);
+  // A refused attempt counts only against the limits it's over. Otherwise one
+  // address, already stopped by its own limit, could keep pushing an
+  // account-wide counter until the owner is locked out from everywhere.
+  if (blocked) await Promise.all(limits.map((l, i) => (over[i]! > 0 ? undefined : refund(l.key))));
+  return { blocked, firstRefusal: over.some((n) => n === 1) };
 }
 
 /** Refunds an attempt counted by `reserve`. */

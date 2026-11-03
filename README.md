@@ -152,14 +152,15 @@ were removed, and the API refuses to start if either is set).
 | Area | Routes |
 |---|---|
 | Health | `GET /health` |
-| Sign-in | `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` |
+| Sign-in | `POST /auth/login` (with `code` when two-step sign-in is on) · `POST /auth/logout` · `GET /auth/me` |
+| Two-step sign-in (therapists) | `GET /auth/mfa` · `POST /auth/mfa/setup` · `POST /auth/mfa/enable` · `POST /auth/mfa/disable` |
 | Sign-up | `POST /auth/signup` · `POST /auth/signup/verify` · `POST /auth/signup/resend` |
 | Password | `POST /auth/password/forgot` · `POST /auth/password/reset` |
 | Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |
 | Directory | `GET /therapists` · `GET /therapists/:id/slots?serviceId&from&days&excludeAppointment` |
 | Therapist profile | `GET /therapist/profile` · `PUT /therapist/profile` |
 | Appointments | `GET /appointments?before` (upcoming plus history, paged) · `POST /appointments` · `POST /appointments/:id/confirm` (with the `startsAt` shown) · `/decline` · `/cancel` · `/complete` · `/reschedule` |
-| Admin users | `GET /admin/users` · `POST /admin/users/:id/status` |
+| Admin users | `GET /admin/users` · `POST /admin/users/:id/status` · `/password-reset` · `/mfa-reset` |
 
 Portal and admin sessions use separate cookies (`ow_session`,
 `ow_admin_session`) and can't stand in for each other.

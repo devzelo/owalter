@@ -222,6 +222,13 @@ describe("login limits across addresses", () => {
       body: JSON.stringify({ email: PATIENT.email, password }),
     });
 
+  it("won't let one address lock the owner out from everywhere", async () => {
+    // Long past its own limit of 5, one address keeps going…
+    for (let i = 0; i < LOGIN_LIMITS.perAccount + 10; i++) await loginFrom("198.51.100.66", "wrong");
+    // …but only its first 5 count against the account, so the owner gets in from elsewhere.
+    expect((await loginFrom("198.51.100.7", PATIENT.password)).status).toBe(200);
+  });
+
   it(`stops guessing spread over many IPs after ${LOGIN_LIMITS.perAccount} failures`, async () => {
     for (let i = 0; i < LOGIN_LIMITS.perAccount; i++) {
       expect((await loginFrom(`198.51.100.${i + 1}`, "wrong")).status).toBe(401);

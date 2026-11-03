@@ -34,7 +34,16 @@ const NOT_CHANGEABLE = "This appointment can't be changed any more.";
 /** Bookings and moves per account per hour: plenty for a person, too few to block a calendar. */
 export const BOOKING_CHANGES_PER_HOUR = 20;
 
+const PATIENT_BUSY = "You already have an appointment at that time.";
+
 const isDuplicateKey = (err: unknown) => (err as { code?: number }).code === 11000;
+
+/** Which calendar a write clashed with, going by the unique index it hit. */
+const clashOf = (err: unknown): "patient" | "therapist" | null => {
+  if (!isDuplicateKey(err)) return null;
+  const pattern = (err as { keyPattern?: Record<string, unknown> }).keyPattern ?? {};
+  return "patientId" in pattern ? "patient" : "therapist";
+};
 
 /** Fails unless the start time is an open slot on the therapist's calendar right now. */
 async function assertSlotOpen(
@@ -239,14 +248,15 @@ export function appointmentRoutes(env: Env, mailer: Mailer) {
     const input = c.req.valid("json");
     await throttleChanges(c);
 
-    const open = await Appointment.countDocuments({ patientId: patient.id, status: "requested", startsAt: { $gt: new Date() } });
-    if (open >= MAX_OPEN_REQUESTS) {
+    const openRequests = (extra: Record<string, unknown> = {}) =>
+      Appointment.countDocuments({ patientId: patient.id, status: "requested", startsAt: { $gt: new Date() }, ...extra });
+    const tooManyOpen = () =>
       fail(
         409,
         "invalid_state",
         `You have ${MAX_OPEN_REQUESTS} requests waiting for an answer. Please wait for a reply, or cancel one, before asking for another.`,
       );
-    }
+    if ((await openRequests()) >= MAX_OPEN_REQUESTS) tooManyOpen();
 
     const therapist = await User.findOne({
       _id: input.therapistId,
@@ -273,7 +283,7 @@ export function appointmentRoutes(env: Env, mailer: Mailer) {
       startsAt: { $lt: endsAt },
       endsAt: { $gt: startsAt },
     });
-    if (patientClash) fail(409, "slot_unavailable", "You already have an appointment at that time.");
+    if (patientClash) fail(409, "slot_unavailable", PATIENT_BUSY);
 
     let created;
     try {
@@ -293,9 +303,16 @@ export function appointmentRoutes(env: Env, mailer: Mailer) {
         reason: input.reason,
       });
     } catch (err) {
-      // The unique index: someone else got this time between the check and the insert.
-      if (isDuplicateKey(err)) fail(409, "slot_unavailable", SLOT_TAKEN);
+      // A unique index: this time was taken, on either calendar, between the checks and the insert.
+      const clash = clashOf(err);
+      if (clash) fail(409, "slot_unavailable", clash === "patient" ? PATIENT_BUSY : SLOT_TAKEN);
       throw err;
+    }
+    // The cap again, now that the request exists: of requests racing in
+    // together, the earliest few stay and the rest are withdrawn.
+    if ((await openRequests({ _id: { $lt: created._id } })) >= MAX_OPEN_REQUESTS) {
+      await Appointment.deleteOne({ _id: created._id });
+      tooManyOpen();
     }
 
     const doc = created.toObject() as Lean;
@@ -370,7 +387,11 @@ export function appointmentRoutes(env: Env, mailer: Mailer) {
           { new: true },
         ).lean();
       } catch (err) {
-        if (isDuplicateKey(err)) fail(409, "slot_unavailable", SLOT_TAKEN);
+        const clash = clashOf(err);
+        if (clash === "therapist") fail(409, "slot_unavailable", SLOT_TAKEN);
+        if (clash === "patient") {
+          fail(409, "slot_unavailable", viewer.role === "patient" ? PATIENT_BUSY : "The patient already has another appointment at that time.");
+        }
         throw err;
       }
       if (!doc) fail(409, "invalid_state", NOT_CHANGEABLE);

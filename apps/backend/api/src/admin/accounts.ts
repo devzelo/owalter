@@ -1,5 +1,5 @@
 import { newPasswordSchema } from "@owalter/contracts";
-import { AdminUser, hashPassword } from "@owalter/db";
+import { AdminUser, User, hashPassword } from "@owalter/db";
 import type { SecretBox } from "../lib/secret-box.js";
 import { generateTotpSecret, otpauthUri } from "../auth/totp.js";
 
@@ -30,10 +30,11 @@ export async function createAdminAccount(opts: {
 }
 
 /**
- * Re-seals every stored authenticator secret still sealed with the previous
- * key. Each write is conditional on the value it read, so a secret changed
- * meanwhile is left alone, and running it twice does nothing the second time.
- * Returns how many were re-sealed.
+ * Re-seals every stored authenticator secret (admins', and therapists' active
+ * or half-set-up ones) still sealed with the previous key. Each write is
+ * conditional on the value it read, so a secret changed meanwhile is left
+ * alone, and running it twice does nothing the second time. Returns how many
+ * were re-sealed.
  */
 export async function resealAuthenticatorSecrets(box: SecretBox) {
   let resealed = 0;
@@ -44,6 +45,15 @@ export async function resealAuthenticatorSecrets(box: SecretBox) {
       { $set: { totpSecretEnc: box.seal(box.open(admin.totpSecretEnc)) } },
     );
     resealed += result.modifiedCount;
+  }
+  const withSecrets = User.find({ $or: [{ totpSecretEnc: { $exists: true } }, { totpPendingEnc: { $exists: true } }] });
+  for await (const user of withSecrets.select("+totpSecretEnc +totpPendingEnc").lean().cursor()) {
+    for (const field of ["totpSecretEnc", "totpPendingEnc"] as const) {
+      const sealed = user[field];
+      if (!sealed || !box.needsReseal(sealed)) continue;
+      const result = await User.updateOne({ _id: user._id, [field]: sealed }, { $set: { [field]: box.seal(box.open(sealed)) } });
+      resealed += result.modifiedCount;
+    }
   }
   return resealed;
 }

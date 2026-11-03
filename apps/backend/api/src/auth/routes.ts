@@ -9,9 +9,12 @@ import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
 import type { Hasher } from "../lib/identifiers.js";
 import * as limiter from "../lib/rate-limit.js";
+import type { SecretBox } from "../lib/secret-box.js";
+import { claimTotpStep } from "./mfa.js";
 import { requireSession } from "./middleware.js";
 import { roleForUserType } from "./roles.js";
 import { SESSION_COOKIE, createSession, revokeSession, sessionCookieOptions } from "./session.js";
+import { verifyTotp } from "./totp.js";
 import { validationHook } from "./validation.js";
 
 /**
@@ -24,22 +27,27 @@ export const LOGIN_LIMITS = {
   perAccount: 20,
   perIp: 30,
   windowSeconds: 15 * 60,
+  /** Wrong authenticator codes per account from all IPs, for accounts with two-step sign-in. */
+  codeFailuresPerAccount: 10,
+  codeWindowSeconds: 60 * 60,
 } as const;
 
 const INVALID_CREDENTIALS = "That email and password don't match. Please try again.";
+const TOO_MANY = "Too many sign-in attempts. Please wait and try again.";
 
-export function authRoutes(env: Env, hasher: Hasher) {
+export function authRoutes(env: Env, hasher: Hasher, box: SecretBox) {
   const r = new Hono<AppEnv>();
 
   r.post(
     "/login",
     zValidator("json", loginInputSchema, validationHook),
     async (c) => {
-      const { email, password, portal } = c.req.valid("json");
+      const { email, password, portal, code } = c.req.valid("json");
       const ip = c.get("ip");
       const account = hasher.emailHandle(email);
       const { windowSeconds } = LOGIN_LIMITS;
       const pairKey = `login:acct:${account}:${ip}`;
+      const codeKey = `login:code:${account}`;
       const limits: limiter.Limit[] = [
         { key: pairKey, max: LOGIN_LIMITS.perAccountIp, windowSeconds },
         { key: `login:acct:${account}`, max: LOGIN_LIMITS.perAccount, windowSeconds },
@@ -55,9 +63,16 @@ export function authRoutes(env: Env, hasher: Hasher) {
         }
         fail(429, "rate_limited", "Too many sign-in attempts. Please wait 15 minutes and try again.");
       }
+      // Only someone with the password can use up the code limit, so it's
+      // checked before the password and refused whatever the password: the
+      // refusal can't tell a guesser that a password was right.
+      if ((await limiter.count(codeKey)) >= LOGIN_LIMITS.codeFailuresPerAccount) {
+        await audit(c, { action: "auth.login", outcome: "denied", meta: { reason: "code_limit", account } });
+        fail(429, "rate_limited", TOO_MANY);
+      }
 
       const user = await User.findOne({ email })
-        .select("+password name email userType status isVerified")
+        .select("+password +totpSecretEnc +totpLastStep name email userType status isVerified mfaEnabledAt")
         .lean();
       const ok = user?.password
         ? await verifyPassword(password, user.password)
@@ -105,6 +120,21 @@ export function authRoutes(env: Env, hasher: Hasher) {
             ? "This is a therapist account. Use the Therapist tab to sign in."
             : "This is a patient account. Use the Patient tab to sign in.",
         );
+      }
+
+      // Two-step sign-in. The password was right, so asking for the code
+      // reveals nothing a guesser could use.
+      if (user.mfaEnabledAt && user.totpSecretEnc) {
+        if (!code) fail(401, "mfa_required", "Enter the 6-digit code from your authenticator app.");
+        if ((await limiter.hit(codeKey, LOGIN_LIMITS.codeWindowSeconds)) > LOGIN_LIMITS.codeFailuresPerAccount) {
+          fail(429, "rate_limited", TOO_MANY);
+        }
+        const step = verifyTotp(box.open(user.totpSecretEnc), code, user.totpLastStep ?? 0);
+        if (step === null || !(await claimTotpStep(user._id, step))) {
+          await audit(c, { action: "auth.login", outcome: "failure", actorId: userId, actorRole: role, meta: { reason: "bad_code" } });
+          fail(401, "invalid_code", "That code isn't right. Check your authenticator app and try again.");
+        }
+        await limiter.refund(codeKey);
       }
 
       await limiter.reset(pairKey);

@@ -5,6 +5,8 @@ import {
   appointmentResponseSchema,
   appointmentsResponseSchema,
   authResponseSchema,
+  mfaSetupResponseSchema,
+  mfaStatusResponseSchema,
   okResponseSchema,
   slotsResponseSchema,
   therapistProfileResponseSchema,
@@ -18,6 +20,7 @@ import {
   type CreateAppointmentInput,
   type ForgotPasswordInput,
   type LoginInput,
+  type MfaChangeInput,
   type ResendVerificationInput,
   type ResetPasswordInput,
   type RescheduleAppointmentInput,
@@ -145,9 +148,18 @@ export function createApiClient(baseUrl: string) {
     rescheduleAppointment: (id: string, input: RescheduleAppointmentInput) =>
       request(`/appointments/${id}/reschedule`, appointmentResponseSchema, { method: "POST", body: input }),
 
+    /** Two-step sign-in (therapists). */
+    mfaStatus: () => request("/auth/mfa", mfaStatusResponseSchema),
+    mfaSetup: () => request("/auth/mfa/setup", mfaSetupResponseSchema, { method: "POST" }),
+    mfaEnable: (input: MfaChangeInput) => request("/auth/mfa/enable", okResponseSchema, { method: "POST", body: input }),
+    mfaDisable: (input: MfaChangeInput) => request("/auth/mfa/disable", okResponseSchema, { method: "POST", body: input }),
+
     adminUsers: (q: AdminUsersQuery = {}) => request(`/admin/users${query(q)}`, adminUsersResponseSchema),
     adminSetUserStatus: (id: string, input: AdminSetUserStatusInput) =>
       request(`/admin/users/${id}/status`, adminUserResponseSchema, { method: "POST", body: input }),
+    adminSendPasswordReset: (id: string) =>
+      request(`/admin/users/${id}/password-reset`, okResponseSchema, { method: "POST" }),
+    adminResetMfa: (id: string) => request(`/admin/users/${id}/mfa-reset`, adminUserResponseSchema, { method: "POST" }),
   };
 }
 

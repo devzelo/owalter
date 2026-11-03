@@ -13,6 +13,7 @@ import { TherapistProfile, User, hashPassword, verifyAgainstDummy, verifyPasswor
 import type { Env } from "../env.js";
 import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
+import { inBackground } from "../lib/background.js";
 import { fail } from "../lib/http.js";
 import type { Hasher } from "../lib/identifiers.js";
 import type { Mailer } from "../lib/mailer.js";
@@ -110,11 +111,16 @@ export function signupRoutes(env: Env, mailer: Mailer, hasher: Hasher) {
       if ((err as { code?: number }).code !== 11000) throw err;
     }
 
-    if (!user) {
-      sendNotice(mailer, input.email, NOTICES.accountExists());
-      await audit(c, { action: "auth.signup", outcome: "failure", meta: { reason: "email_taken", account } });
-    } else {
-      const userId = user._id;
+    // The rest differs between a new and a taken address, so it runs after
+    // the response: the time to answer can't tell them apart.
+    const created = user;
+    inBackground("signup", async () => {
+      if (!created) {
+        sendNotice(mailer, input.email, NOTICES.accountExists());
+        await audit(c, { action: "auth.signup", outcome: "failure", meta: { reason: "email_taken", account } });
+        return;
+      }
+      const userId = created._id;
       if (input.role === "therapist") {
         await TherapistProfile.updateOne(
           { userId },
@@ -134,7 +140,7 @@ export function signupRoutes(env: Env, mailer: Mailer, hasher: Hasher) {
       const code = await issueCode(hasher, userId, "email_verification", SIGNUP_RULES.codeMinutes);
       sendNotice(mailer, input.email, NOTICES.verifyEmailCode(code, SIGNUP_RULES.codeMinutes));
       await audit(c, { action: "auth.signup", outcome: "success", actorId: String(userId) });
-    }
+    });
 
     const body: OkResponse = { ok: true };
     return c.json(body);
@@ -219,10 +225,15 @@ export function signupRoutes(env: Env, mailer: Mailer, hasher: Hasher) {
     const user = await User.findOne({ email, isVerified: false, status: { $nin: BLOCKED_STATUSES } })
       .select("_id")
       .lean();
-    if (user) {
-      const code = await issueCode(hasher, user._id, "email_verification", SIGNUP_RULES.codeMinutes);
-      sendNotice(mailer, email, NOTICES.verifyEmailCode(code, SIGNUP_RULES.codeMinutes));
-    }
+    inBackground("verify_resend", async () => {
+      if (user) {
+        const code = await issueCode(hasher, user._id, "email_verification", SIGNUP_RULES.codeMinutes);
+        sendNotice(mailer, email, NOTICES.verifyEmailCode(code, SIGNUP_RULES.codeMinutes));
+        await audit(c, { action: "auth.verify_resend", outcome: "success", actorId: String(user._id) });
+      } else {
+        await audit(c, { action: "auth.verify_resend", outcome: "failure", meta: { reason: "no_pending_account", account } });
+      }
+    });
     const body: OkResponse = { ok: true };
     return c.json(body);
   });

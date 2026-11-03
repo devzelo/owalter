@@ -111,7 +111,13 @@ Still open: 0.5 (countersigned contracts and the deposit date), 0.7 (governance 
 
 **Goal:** safe to deploy.
 
-**Status (2026-11-03):** mostly done, on branch `section-2/backend-hardening` (based on `section-0/foundations`). Verified by 130 API tests (44 new), 118 regression checks, the 63-step journey, 40 follow-up checks, 61 demo-mode checks, clean type checks and builds, and 0 audit findings.
+**Status (2026-11-03):** done, on branch `section-2/backend-hardening` (based on `section-0/foundations`). Verified by:
+- 147 API tests (61 new)
+- 120 regression checks
+- the 73-step journey (run before the last batch of re-check fixes, which changed only API code)
+- 40 follow-up checks
+- 61 demo-mode checks
+- clean type checks and builds, and 0 audit findings
 
 Done:
 - **2.1, 2.2, 2.7, 2.8** Startup refusals, `TRUST_PROXY_HOPS`, router-level default deny, separate `ADMIN_ORIGINS`, host-only cookies.
@@ -120,12 +126,32 @@ Done:
 - **2.5** The list returns every upcoming appointment plus history in pages of 50, with "Load older appointments" on both screens. A patient can have at most 5 open requests. Bookings and moves are limited to 20 per hour. Confirming checks the time the therapist was shown.
 - **2.6** Suspending or rejecting an account cancels its future appointments (`cancelledBy: "practice"`) and sends notice emails. Reschedule checks the therapist is still approved. Overdue confirmed sessions are no longer auto-completed; they show "awaiting close-out" until the therapist marks them.
 - **2.9** `PATIENT_DATA_ENABLED` closes patient sign-up, booking and moves with `patient_data_disabled`. Off by default in production; therapists can still apply.
-- **2.10 (part)** `npm run mfa:rotate` re-seals admin authenticator secrets during a key rotation, and is tested end to end.
+- **2.10** Optional two-step sign-in for therapists, on a live Settings screen:
+    - The QR code is drawn in the browser, so the secret never goes to a QR service.
+    - Setup does nothing until a code confirms it.
+    - Turning it on or off takes the password and a current code, and each change is emailed as a notice.
+    - At sign-in the code is asked for only after the right password. Wrong codes are limited to 10 per account per hour, from any IP.
+    - Admins can send a password reset (they never see or set a password) and remove a lost authenticator, which signs the person out everywhere.
+    - `npm run mfa:rotate` re-seals admin and therapist secrets during a key rotation.
 - **2.11** Real calendar dates only; no slots for retired services (an existing booking can still move); a code can be used once, even in parallel; HMAC (`HMAC_KEY`) for codes and email handles; new passwords capped at 72 bytes; logs carry the error name, code and location only; graceful shutdown.
 
-Still to do in §2:
-- **2.10** Optional therapist MFA (enrolment, sign-in step, turning it off), and admin tools to send a user a password reset or clear their authenticator. Both need screens in the web and admin apps.
-- **2.12** The security reviewer's re-check of B1–B21.
+- **2.12** An independent security re-check of B1–B21 found 14 closed, 2 partly closed and 5 open, plus 7 new issues. All the new issues are fixed except N2:
+    - **N1:** a refused attempt no longer counts against the other limits, so one address can't lock an account out from everywhere.
+    - **N3:** the admin code limit answers with the same 401 as a wrong password, so it can't be used to confirm a password.
+    - **N4 / B11:** the open-request cap is enforced again after the insert.
+    - **B12:** a unique index stops a patient being booked into two sessions at once, including by rescheduling.
+    - **N5:** sign-up, resend and "forgot password" do their account-dependent work after responding, and reset checks an unknown address against a dummy id, so timing doesn't reveal accounts.
+    - **N6:** the TLS check parses the connection options and rejects `tls=false` and the insecure TLS options.
+    - **N7:** request ids are always made by the server.
+    - **B16:** an admin-sent reset has its own allowance.
+    - **B21:** resend is audited.
+
+Open on purpose:
+- **B6** (index builds) and **B8** (export and delete): §3.2 and §3.8.
+- **B15** at the database: §3.1.
+- **B17** (email on Cloud Run): §8.1.
+- **N2 / B16 residual:** someone who knows an address can use up its 3 resets an hour, and 6 wrong codes burn its live codes. The person can still get help from the practice (admin reset). A link token instead of a 6-digit code would remove this; it's a product decision for later.
+- **B21 residual:** every failed sign-in still writes an audit row, capped at 30 per IP per 15 minutes. Kept deliberately as security evidence.
 
 New production secret: `HMAC_KEY` (32 random bytes, base64, different from `MFA_ENCRYPTION_KEY`). It's listed in the README and refused if missing in production.
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { Mail, Lock, ArrowRight, Sparkles, HeartPulse, Stethoscope, Info, CheckCircle2 } from "lucide-react";
+import { Mail, Lock, ArrowRight, Sparkles, HeartPulse, Stethoscope, Info, CheckCircle2, Hash } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import { loginInputSchema } from "@owalter/contracts";
 import { AuthShell } from "@/components/auth/AuthShell";
@@ -37,7 +37,9 @@ export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [role, setRole] = useState<Role>("patient");
-  const [form, setForm] = useState({ email: "", password: "" });
+  const [form, setForm] = useState({ email: "", password: "", code: "" });
+  /** The password was right and the account has two-step sign-in: ask for the code. */
+  const [needCode, setNeedCode] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   /** After a refused sign-in, point to email confirmation. Shown for every refusal, so it reveals nothing. */
@@ -59,7 +61,12 @@ export default function LoginPage() {
     e?.preventDefault();
     setFormError(undefined);
     setConfirmHint(false);
-    const parsed = loginInputSchema.safeParse({ ...form, portal: role });
+    const parsed = loginInputSchema.safeParse({
+      email: form.email,
+      password: form.password,
+      portal: role,
+      ...(needCode ? { code: form.code } : {}),
+    });
     if (!parsed.success) {
       const next: Record<string, string> = {};
       for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.message;
@@ -81,6 +88,14 @@ export default function LoginPage() {
       router.replace(destinationFor(role, new URLSearchParams(window.location.search).get("next")));
     } catch (err) {
       setBusy(false);
+      if (err instanceof ApiError && err.code === "mfa_required") {
+        setNeedCode(true);
+        return;
+      }
+      if (err instanceof ApiError && err.code === "invalid_code") {
+        setErrors({ code: err.message });
+        return;
+      }
       // An unconfirmed account gets the same refusal as a wrong password, so
       // the way to confirm is offered after every one.
       setConfirmHint(err instanceof ApiError && err.code === "invalid_credentials");
@@ -214,7 +229,10 @@ export default function LoginPage() {
             icon={<Mail size={19} />}
             value={form.email}
             error={errors.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            onChange={(e) => {
+              setForm({ ...form, email: e.target.value, code: "" });
+              setNeedCode(false);
+            }}
           />
           <PasswordInput
             name="password"
@@ -226,6 +244,22 @@ export default function LoginPage() {
             error={errors.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
           />
+          {needCode && (
+            <TextInput
+              name="code"
+              label="Code from your authenticator app"
+              hint="Two-step sign-in is on for this account."
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="6-digit code"
+              icon={<Hash size={19} />}
+              autoFocus
+              value={form.code}
+              error={errors.code}
+              onChange={(e) => setForm({ ...form, code: e.target.value.replace(/\D/g, "") })}
+            />
+          )}
         </div>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

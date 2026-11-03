@@ -50,8 +50,26 @@ export const loginInputSchema = z.object({
   password: z.string().min(1, "Enter your password").max(200),
   /** Which tab the user signed in from; a mismatch gets a helpful error, not a session. */
   portal: portalSchema.optional(),
+  /** Authenticator code, for accounts with two-step sign-in. Asked for with `mfa_required`. */
+  code: sixDigitCodeSchema.optional(),
 });
 export type LoginInput = z.infer<typeof loginInputSchema>;
+
+/* ---- Two-step sign-in for therapists (optional; always on for admins) ---- */
+
+export const mfaStatusResponseSchema = z.object({ enabled: z.boolean() });
+export type MfaStatusResponse = z.infer<typeof mfaStatusResponseSchema>;
+
+/** A new authenticator secret, shown once while setting up. Not active until confirmed with a code. */
+export const mfaSetupResponseSchema = z.object({ secret: z.string(), otpauthUri: z.string() });
+export type MfaSetupResponse = z.infer<typeof mfaSetupResponseSchema>;
+
+/** Turning two-step sign-in on or off takes the password and a current code. */
+export const mfaChangeInputSchema = z.object({
+  password: z.string().min(1, "Enter your password").max(200),
+  code: sixDigitCodeSchema,
+});
+export type MfaChangeInput = z.infer<typeof mfaChangeInputSchema>;
 
 export const sessionUserSchema = z.object({
   id: z.string(),
@@ -381,6 +399,8 @@ export const adminUserSchema = z.object({
   role: portalSchema,
   status: accountStatusSchema,
   emailVerified: z.boolean(),
+  /** Two-step sign-in is on, so an admin can clear it if the person loses their authenticator. */
+  mfaEnabled: z.boolean(),
   createdAt: z.string(),
   discipline: z.string().nullable(),
   registrationNumber: z.string().nullable(),
@@ -414,6 +434,8 @@ export const ERROR_CODES = [
   "invalid_credentials",
   "invalid_code",
   "account_disabled",
+  /** The password was right; now the authenticator code is needed. */
+  "mfa_required",
   "wrong_portal",
   /** Patient sign-up and booking are closed until the client authorizes them (BAA §9.4). */
   "patient_data_disabled",

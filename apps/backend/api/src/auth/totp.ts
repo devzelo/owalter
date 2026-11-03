@@ -92,7 +92,7 @@ export function verifyTotp(
   return null;
 }
 
-/** URI for authenticator apps (and QR codes). */
+/** URI for authenticator apps (and QR codes). Admin accounts are labelled apart from therapist ones. */
 export function otpauthUri(secretBase32: string, account: string, issuer = "Owalter Admin") {
   const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(account)}`;
   const params = new URLSearchParams({

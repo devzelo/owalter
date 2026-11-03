@@ -6,11 +6,11 @@ const { Schema, model, models } = mongoose;
  * Patient–therapist bookings.
  *
  * Double-booking is impossible at the database level: each live appointment
- * lists the 15-minute cells it occupies in `slotKeys`, and a unique multikey
- * index on (therapistId, slotKeys) covers live appointments only. Two
- * overlapping bookings would share a cell, so the second insert fails, however
- * close together they arrive. Cancelling flips `active` off, which frees the
- * cells at once.
+ * lists the 15-minute cells it occupies in `slotKeys`, and unique multikey
+ * indexes on (therapistId, slotKeys) and (patientId, slotKeys) cover live
+ * appointments only. Two overlapping bookings would share a cell, so the
+ * second write fails, however close together they arrive. Cancelling flips
+ * `active` off, which frees the cells at once.
  *
  * `reason` is free text from the patient and may hold health information:
  * never log it, email it or send it to a third party.
@@ -44,6 +44,12 @@ const appointmentSchema = new Schema(
 
 appointmentSchema.index(
   { therapistId: 1, slotKeys: 1 },
+  { unique: true, partialFilterExpression: { active: true } },
+);
+// The same for the patient: one person can't be in two live sessions at once,
+// with the same therapist or different ones, by booking or by rescheduling.
+appointmentSchema.index(
+  { patientId: 1, slotKeys: 1 },
   { unique: true, partialFilterExpression: { active: true } },
 );
 // Each side's list: upcoming in time order, history paged newest first.

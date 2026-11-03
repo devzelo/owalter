@@ -29,6 +29,7 @@ import {
 import { createApp } from "../src/app.js";
 import { createAdminAccount } from "../src/admin/accounts.js";
 import { BOOKING_CHANGES_PER_HOUR } from "../src/appointments/routes.js";
+import { backgroundSettled } from "../src/lib/background.js";
 import { MIN_LEAD_MINUTES, cellsFor, slotsForDate } from "../src/appointments/slots.js";
 import { totp } from "../src/auth/totp.js";
 import { startMemoryDb } from "../src/dev/memory-db.js";
@@ -462,6 +463,33 @@ describe("appointment lists", () => {
 });
 
 describe("booking limits", () => {
+  it(`keeps the ${MAX_OPEN_REQUESTS}-request cap even against parallel requests`, async () => {
+    const results = await Promise.all(Array.from({ length: 8 }, (_, i) => book(clinicTime(9 + i))));
+    expect(results.filter((r) => r.status === 201)).toHaveLength(MAX_OPEN_REQUESTS);
+    expect(await Appointment.countDocuments({ status: "requested" })).toBe(MAX_OPEN_REQUESTS);
+  });
+
+  it("won't move an appointment onto a time the patient already has booked", async () => {
+    const second = await createUser("doc3@example.com", "doctor", "approved", "Dr. Third");
+    await TherapistProfile.create({
+      userId: second._id,
+      timeZone: ZONE,
+      availability: [1, 2, 3, 4, 5].map((day) => ({ day, from: "09:00", to: "17:00" })),
+      services: [{ id: "s", type: "video", durationMinutes: 30, priceCents: 5000, active: true }],
+    });
+    try {
+      expect((await book(clinicTime(10))).status).toBe(201);
+      const other = await post("/appointments", { therapistId: String(second._id), serviceId: "s", startsAt: clinicTime(12) }, patientCookie);
+      const { appointment } = appointmentResponseSchema.parse(await other.json());
+      // Free on the second therapist's calendar, but the patient is already booked at 10:00.
+      const moved = await post(`/appointments/${appointment.id}/reschedule`, { startsAt: clinicTime(10) }, patientCookie);
+      expect(await errorOf(moved)).toEqual({ code: "slot_unavailable", message: "You already have an appointment at that time." });
+    } finally {
+      await TherapistProfile.deleteOne({ userId: second._id });
+      await User.deleteOne({ _id: second._id });
+    }
+  });
+
   it(`caps a patient at ${MAX_OPEN_REQUESTS} unanswered requests`, async () => {
     for (let i = 0; i < MAX_OPEN_REQUESTS; i++) {
       expect((await book(clinicTime(9 + i))).status).toBe(201);
@@ -513,7 +541,8 @@ describe("sign-up", () => {
     acceptTerms: true,
   };
   const codeFromMail = () => outbox.at(-1)?.text.match(/\b(\d{6})\b/)?.[1];
-  const settle = () => new Promise((r) => setTimeout(r, 10));
+  /** Sign-up finishes its work after the response; wait for it. */
+  const settle = () => backgroundSettled();
 
   beforeEach(async () => {
     await User.deleteMany({ email: { $in: ["new@example.com", "newdoc@example.com"] } });
@@ -602,6 +631,7 @@ describe("sign-up", () => {
     // Therapists hold no patient data, so they can still apply.
     const therapist = await signup({ ...form, role: "therapist", email: "newdoc@example.com", discipline: "Physical Therapy", registrationNumber: "REG-9" });
     expect(therapist.status).toBe(200);
+    await settle();
     const created = await User.findOne({ email: "newdoc@example.com" }).lean();
     await TherapistProfile.deleteOne({ userId: created!._id });
   });

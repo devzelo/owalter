@@ -37,6 +37,15 @@ describe("environment", () => {
   it("requires TLS to the production database", () => {
     expect(() => loadEnv({ ...PROD, MONGODB_URI: "mongodb://10.0.0.5/owalter" })).toThrow(/TLS/);
     expect(loadEnv({ ...PROD, MONGODB_URI: "mongodb://10.0.0.5/owalter?tls=true" }).NODE_ENV).toBe("production");
+    for (const uri of [
+      "mongodb+srv://x.example.net/owalter?tls=false",
+      "mongodb+srv://x.example.net/owalter?retryWrites=true&TLS=false",
+      "mongodb+srv://x.example.net/owalter?tlsInsecure=true",
+      "mongodb://10.0.0.5/owalter?tls=true&tlsAllowInvalidCertificates=true",
+      "mongodb://10.0.0.5/owalter?tls=true&tlsAllowInvalidHostnames=true",
+    ]) {
+      expect(() => loadEnv({ ...PROD, MONGODB_URI: uri }), uri).toThrow(/TLS/);
+    }
   });
 
   it("requires the proxy hop count in production", () => {
@@ -135,6 +144,13 @@ describe("HTTP layer", () => {
   it("accepts admin calls only from the admin site, and portal calls only from the public site", async () => {
     expect((await call("POST", "/auth/admin/login", WEB, {})).status).toBe(403);
     expect((await call("POST", "/auth/login", ADMIN, {})).status).toBe(403);
+  });
+
+  it("makes its own request ids, whatever the client sends", async () => {
+    const res = await app.request("/health", { headers: { "x-request-id": "planted-id" } });
+    const id = res.headers.get("x-request-id");
+    expect(id).not.toBe("planted-id");
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it("answers CORS preflight only for the matching site", async () => {
