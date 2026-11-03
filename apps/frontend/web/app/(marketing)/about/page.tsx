@@ -66,34 +66,13 @@ export default function AboutPage() {
       {/* ============================== THE PRACTICE ============================== */}
       <Section>
         <div className="grid items-center gap-16 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20">
-          <Reveal className="relative pb-24 sm:pb-16 lg:pr-10">
-            <MediaFrame slot="session-assessment" ratio="4/5" parallax={0.08} rounded="rounded-[2rem]" className="max-w-[30rem]" />
-            <Parallax speed={0.1} className="absolute top-10 right-0 w-[42%] max-w-[14rem] lg:-right-2">
+          {/* Two real sessions: the small one sits on the big one's lower corner, away from every face. */}
+          <Reveal className="relative pr-12 pb-14 sm:pr-20 sm:pb-16">
+            {/* No parallax here: its overhang would crop the top of his head. */}
+            <MediaFrame slot="session-assessment" ratio="4/5" rounded="rounded-[2rem]" className="max-w-[28rem] shadow-[0_40px_80px_-40px_rgba(8,19,42,0.45)]" />
+            <Parallax speed={0.08} className="absolute right-0 bottom-0 w-[48%] max-w-[15rem]">
               <div className="rounded-[1.5rem] border-[6px] border-white bg-white shadow-[var(--shadow-lift)]">
                 <MediaFrame slot="session-treatment" ratio="1/1" rounded="rounded-[1.1rem]" />
-              </div>
-            </Parallax>
-            {/* How to reach the practice, over the photo's corner. */}
-            <Parallax speed={-0.05} className="absolute right-4 bottom-0 left-4 sm:right-auto sm:left-8 sm:w-80">
-              <div className="rounded-[1.5rem] bg-blue-950 p-6 text-white shadow-[var(--shadow-lift)]">
-                <a href={PRACTICE.phoneHref} className="flex items-center gap-3 font-display text-lg font-bold underline-offset-4 hover:underline">
-                  <Phone size={17} className="shrink-0 text-flame-400" aria-hidden />
-                  {PRACTICE.phone}
-                </a>
-                <p className="mt-3 flex items-center gap-3 text-sm text-blue-100">
-                  <MapPin size={15} className="shrink-0 text-flame-400" aria-hidden />
-                  {PRACTICE.location}
-                </p>
-                <p className="mt-2 flex items-start gap-3 text-sm text-blue-100">
-                  <Clock size={15} className="mt-0.5 shrink-0 text-flame-400" aria-hidden />
-                  <span>
-                    {PRACTICE.hours.map((h) => (
-                      <span key={h.days} className="block">
-                        {h.days} · {h.time}
-                      </span>
-                    ))}
-                  </span>
-                </p>
               </div>
             </Parallax>
           </Reveal>
@@ -124,6 +103,22 @@ export default function AboutPage() {
                 </li>
               ))}
             </ul>
+
+            {/* How to reach the practice, under the facts rather than over a photo. */}
+            <div className="mt-5 flex flex-wrap gap-x-8 gap-y-4 rounded-[1.5rem] bg-blue-950 p-6 text-white">
+              <a href={PRACTICE.phoneHref} className="flex items-center gap-3 font-display text-lg font-bold underline-offset-4 hover:underline">
+                <Phone size={17} className="shrink-0 text-flame-400" aria-hidden />
+                {PRACTICE.phone}
+              </a>
+              <p className="flex items-center gap-3 text-sm text-blue-100">
+                <MapPin size={15} className="shrink-0 text-flame-400" aria-hidden />
+                {PRACTICE.location}
+              </p>
+              <p className="flex w-full items-start gap-3 text-sm text-blue-100">
+                <Clock size={15} className="mt-0.5 shrink-0 text-flame-400" aria-hidden />
+                <span>{PRACTICE.hours.map((h) => `${h.days} · ${h.time}`).join("  ·  ")}</span>
+              </p>
+            </div>
           </Reveal>
         </div>
       </Section>
