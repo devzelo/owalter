@@ -288,6 +288,8 @@ check("directory: no unbacked Verified badge", !(await pat.evaluate(() => docume
 // Sign-out that can't reach the server must not claim success
 const so = await session();
 await signIn(so, "patient", "patient.demo@example.com", "Demo-Patient-2026");
+// Wait for the dashboard to finish loading, so the click reaches a live button.
+await waitText(so, "Find a Therapist");
 await so.setRequestInterception(true);
 const blockLogout = (r) => (r.url().endsWith("/auth/logout") ? r.abort() : r.continue());
 so.on("request", blockLogout);

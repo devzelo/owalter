@@ -46,6 +46,27 @@ Effort is in **developer-days** for one experienced developer. These are my esti
 
 ## §0 Foundations and contract
 
+**Status (2026-11-03):** engineering items done on branch `section-0/foundations`. The rest needs you or the client.
+
+Done:
+- **0.1** Private repository `devzelo/owalter`; §1 merged as PR #1. Still to do: transfer it to the client's GitHub organisation, and turn on branch protection that requires the CI checks.
+- **0.2** `.github/workflows/ci.yml` runs type checks, tests, builds, the dependency audit and the browser suites on every pull request. Not yet validated on GitHub.
+- **0.9** Dependency security:
+    - Before: 1 high, 2 moderate and 2 critical advisories (the critical ones in dev tooling). After: 0 vulnerabilities.
+    - PostCSS patched inside Next.js (scoped override).
+    - `@hono/node-server` moved to 2.1.6.
+    - Vitest moved to 4.1.12.
+    - React moved to 19.3.1.
+    - Node 22 now required.
+    - The move to Next 16 is left for a later, separate change.
+
+Drafts ready for you to review and send (in `docs/contract/drafts/`, local only):
+- **0.3** technical assessment, which covers 0.4's Schedule A request
+- **0.6** security notice
+- **0.8** weekly progress update
+
+Still open: 0.5 (countersigned contracts and the deposit date), 0.7 (governance pack), and the client's replies.
+
 **Goal:** stop the running contract risks and get the decisions that everything else depends on.
 
 | Task | Fixes | Done when |

@@ -1,0 +1,120 @@
+# Runs on every pull request and on main. Branch protection should require
+# both jobs, so nothing merges with failing checks (BAA §8.5: code review,
+# dependency scanning, high-risk vulnerabilities fixed before release).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Types, tests, build, audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cache the MongoDB test binary
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/mongodb-memory-server
+          key: mongodb-memory-server-7.0.24-${{ runner.os }}
+
+      - run: npm ci
+
+      - name: Type checks, API tests, production builds
+        run: npx turbo run check-types test build
+
+      - name: Dependency audit (shipped code, high severity and above)
+        run: npm audit --omit=dev --audit-level=high
+
+  e2e:
+    name: Browser checks
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+
+      - name: Cache the MongoDB test binary
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/mongodb-memory-server
+          key: mongodb-memory-server-7.0.24-${{ runner.os }}
+
+      - run: npm ci
+      - run: npm ci --prefix e2e
+
+      - name: Install Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+
+      # Ubuntu 24.04 runners block the unprivileged user namespaces Chrome's
+      # sandbox needs, so Chrome exits with "No usable sandbox!". Allow them on
+      # this throwaway VM rather than turning the browser's sandbox off.
+      - name: Let Chrome use its sandbox
+        run: |
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+
+      # --log-order=stream: on GitHub Actions turbo otherwise groups each task's
+      # output and prints it only when the task exits, which dev servers never
+      # do. The journey reads emailed codes from this log as they arrive.
+      - name: Start web, admin and API with synthetic data
+        run: npm run dev -- --log-order=stream > e2e/dev.log 2>&1 &
+
+      - name: Wait for all three servers
+        run: |
+          for i in $(seq 1 120); do
+            if curl -sf -o /dev/null http://localhost:4000/health \
+              && curl -sf -o /dev/null http://localhost:3000/login \
+              && curl -sf -o /dev/null http://localhost:3001/login; then
+              exit 0
+            fi
+            sleep 2
+          done
+          tail -60 e2e/dev.log
+          exit 1
+
+      - name: Regressions, journey, follow-up
+        working-directory: e2e
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          mkdir -p shots
+          node regressions.mjs shots
+          node journey.mjs dev.log shots
+          node followup.mjs shots
+
+      - name: Keep screenshots and the server log when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-evidence
+          path: |
+            e2e/shots
+            e2e/dev.log
+          retention-days: 7
