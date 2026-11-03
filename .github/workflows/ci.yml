@@ -80,8 +80,11 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
 
+      # --log-order=stream: on GitHub Actions turbo otherwise groups each task's
+      # output and prints it only when the task exits, which dev servers never
+      # do. The journey reads emailed codes from this log as they arrive.
       - name: Start web, admin and API with synthetic data
-        run: npm run dev > e2e/dev.log 2>&1 &
+        run: npm run dev -- --log-order=stream > e2e/dev.log 2>&1 &
 
       - name: Wait for all three servers
         run: |
