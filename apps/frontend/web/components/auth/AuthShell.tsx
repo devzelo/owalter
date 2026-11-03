@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft, Phone, ShieldCheck, Quote, Star } from "lucide-react";
+import { ArrowLeft, Phone, ShieldCheck, Star } from "lucide-react";
 import { Logo, LogoMark } from "@owalter/ui/brand/Logo";
 import { Avatar } from "@owalter/ui/components/Avatar";
+import { Eyebrow } from "@/components/marketing/Section";
 import { api } from "@/lib/api";
 import { PRACTICE, TESTIMONIALS } from "@/lib/data/site";
 
@@ -23,8 +24,8 @@ const PRACTICE_STATS = [
 const REVIEW = TESTIMONIALS[0]!;
 
 /**
- * Split auth layout: a brand panel that carries the mobile app's
- * gradient identity, and a clean form column on the right.
+ * Split auth layout: a brand-dark panel with the homepage hero's depth, and a
+ * clean form column on the right.
  *
  * `panel` is the client-approved demo copy. Real accounts get `livePanel`
  * instead, with practice facts and a published review rather than sample
@@ -54,10 +55,18 @@ export function AuthShell({
   return (
     <div className="flex min-h-dvh">
       {/* ------------------------------ Brand panel ---------------------- */}
-      <aside className="relative hidden w-[46%] shrink-0 overflow-hidden bg-gradient-to-br from-blue-600 via-blue-700 to-ink-900 lg:flex lg:flex-col xl:w-[44%]">
-        <div className="pointer-events-none absolute -top-32 -right-24 h-[26rem] w-[26rem] animate-[var(--animate-blob)] rounded-full bg-flame-500/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-40 -left-24 h-[24rem] w-[24rem] animate-[var(--animate-blob)] rounded-full bg-magenta-500/25 blur-3xl [animation-delay:-7s]" />
-        <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-[0.07]" />
+      {/* The homepage hero's brand dark and depth (docs/design/MASTER.md §4.1). */}
+      <aside className="relative isolate hidden w-[46%] shrink-0 overflow-hidden bg-blue-950 lg:flex lg:flex-col xl:w-[44%]">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute inset-0 bg-[radial-gradient(60%_50%_at_85%_10%,rgb(43_91_169/0.55),transparent_70%),radial-gradient(50%_45%_at_0%_100%,rgb(232_81_31/0.18),transparent_70%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(rgb(255_255_255/0.07)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:linear-gradient(to_bottom,#000,transparent_75%)]" />
+          <svg viewBox="0 0 800 800" className="absolute -top-56 -right-64 h-[44rem] w-[44rem]">
+            {[390, 320, 250, 180].map((r, i) => (
+              <circle key={r} cx="400" cy="400" r={r} fill="none" stroke="white" strokeOpacity={0.04 + i * 0.015} strokeWidth="1.5" />
+            ))}
+          </svg>
+          <div className="absolute -bottom-32 left-[20%] h-80 w-80 rounded-full bg-flame-500/12 blur-3xl motion-safe:animate-blob" />
+        </div>
 
         <div className="relative flex flex-1 flex-col p-10 xl:p-14">
           <Link href="/" className="w-fit">
@@ -66,47 +75,37 @@ export function AuthShell({
 
           {panel && (
             <div className="mt-auto">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-[0.6875rem] font-bold tracking-[0.12em] text-flame-300 uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-flame-400" />
-                {panel.eyebrow}
-              </span>
-              <h2 className="mt-6 max-w-md font-display text-[2.1rem] leading-[1.14] font-extrabold text-balance text-white xl:text-[2.5rem]">
+              <Eyebrow tone="light">{panel.eyebrow}</Eyebrow>
+              <h2 className="mt-6 max-w-md font-display text-[2.25rem] leading-[1.08] font-bold tracking-[-0.03em] text-balance text-white xl:text-[2.75rem]">
                 {panel.title}
               </h2>
-              <p className="mt-4 max-w-md text-[0.9375rem] leading-relaxed text-blue-100/80">
-                {panel.body}
-              </p>
+              <p className="mt-5 max-w-md text-[0.9375rem] leading-relaxed text-blue-100">{panel.body}</p>
 
               {panel.stats && (
-                <div className="mt-9 grid max-w-md grid-cols-3 gap-4">
+                <ul className="mt-9 grid max-w-md grid-cols-3 gap-px overflow-hidden rounded-[1.25rem] border border-white/10 bg-white/10">
                   {panel.stats.map((s) => (
-                    <div key={s.label}>
-                      <p className="font-display text-2xl font-extrabold text-white">
-                        {s.value}
-                      </p>
-                      <p className="mt-0.5 text-[0.6875rem] font-medium text-blue-200/80">
-                        {s.label}
-                      </p>
-                    </div>
+                    <li key={s.label} className="bg-blue-950 px-4 py-4">
+                      <p className="font-display text-2xl font-bold text-white">{s.value}</p>
+                      <p className="mt-0.5 text-xs text-blue-100">{s.label}</p>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
 
               {panel.quote && (
-                <figure className="mt-10 max-w-md rounded-2xl border border-white/10 bg-white/8 p-6 backdrop-blur-sm">
-                  <Quote size={22} className="text-flame-300" />
-                  <blockquote className="mt-3 text-sm leading-relaxed text-blue-50">
-                    {panel.quote.text}
-                  </blockquote>
+                <figure className="mt-8 max-w-md rounded-[1.5rem] border border-white/10 bg-white/[0.06] p-6 backdrop-blur-sm">
+                  <svg aria-hidden viewBox="0 0 48 36" className="h-6 w-8 text-flame-400">
+                    <path
+                      fill="currentColor"
+                      d="M0 36V22.4C0 9.6 6.4 2.1 19.2 0l2 4.4C14.3 6.3 10.9 10 10.6 15.6H19V36H0Zm27 0V22.4C27 9.6 33.4 2.1 46.2 0l1.8 4.4c-6.9 1.9-10.3 5.6-10.6 11.2H46V36H27Z"
+                    />
+                  </svg>
+                  <blockquote className="mt-4 font-display text-[1.0625rem] leading-snug font-light text-white">{panel.quote.text}</blockquote>
                   <figcaption className="mt-5 flex items-center gap-3">
                     <Avatar name={panel.quote.name} size="sm" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-white">
-                        {panel.quote.name}
-                      </p>
-                      <p className="truncate text-[0.6875rem] text-blue-200/80">
-                        {panel.quote.role}
-                      </p>
+                      <p className="truncate text-sm font-bold text-white">{panel.quote.name}</p>
+                      <p className="truncate text-xs text-blue-100">{panel.quote.role}</p>
                     </div>
                     {/* The practice publishes no star ratings, so live mode shows none */}
                     {!api && (
@@ -123,7 +122,7 @@ export function AuthShell({
           )}
 
           {api ? (
-            <p className="mt-10 flex items-center gap-2 text-[0.6875rem] text-blue-200/80">
+            <p className="mt-10 flex items-center gap-2 text-xs text-blue-100">
               <Phone size={13} aria-hidden />
               Questions about your account? Call{" "}
               <a href={PRACTICE.phoneHref} className="font-semibold text-white underline-offset-2 hover:underline">
@@ -131,8 +130,8 @@ export function AuthShell({
               </a>
             </p>
           ) : (
-            <p className="mt-10 flex items-center gap-2 text-[0.6875rem] text-blue-200/70">
-              <ShieldCheck size={13} />
+            <p className="mt-10 flex items-center gap-2 text-xs text-blue-100">
+              <ShieldCheck size={13} aria-hidden />
               Frontend demonstration · no real accounts, no data stored
             </p>
           )}
@@ -140,24 +139,22 @@ export function AuthShell({
       </aside>
 
       {/* -------------------------------- Form --------------------------- */}
-      <main id="main" tabIndex={-1} className="relative flex flex-1 flex-col overflow-y-auto">
+      <main id="main" tabIndex={-1} className="relative flex flex-1 flex-col overflow-y-auto bg-white">
         <div className="flex items-center justify-between px-6 py-6 sm:px-10">
           <Link href="/" className="lg:hidden">
             <LogoMark className="h-11 w-auto" idSuffix="-auth-m" />
           </Link>
           <Link
             href="/"
-            className="ml-auto inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[0.8125rem] font-semibold text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900"
+            className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-full border border-ink-200 px-4 text-[0.8125rem] font-semibold text-ink-700 transition-colors hover:border-ink-300 hover:bg-ink-50 hover:text-ink-900 focus-visible:ring-3 focus-visible:ring-blue-400 focus-visible:outline-none"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={16} aria-hidden />
             Back to Home
           </Link>
         </div>
 
         <div className="flex flex-1 items-center justify-center px-6 pb-14 sm:px-10">
-          <div className="w-full max-w-[26rem] animate-[var(--animate-fade-up)]">
-            {children}
-          </div>
+          <div className="w-full max-w-[26rem] motion-safe:animate-[var(--animate-fade-up)]">{children}</div>
         </div>
       </main>
     </div>

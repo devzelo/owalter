@@ -97,8 +97,8 @@ export default function VerifyEmailPage() {
       <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint-50 text-mint-600">
         <MailCheck size={22} aria-hidden />
       </span>
-      <h1 className="mt-5 font-display text-[1.75rem] leading-tight font-extrabold">Confirm your email</h1>
-      <p className="mt-2 text-sm leading-relaxed text-ink-500">
+      <h1 className="mt-5 font-display text-[1.75rem] leading-tight font-bold">Confirm your email</h1>
+      <p className="mt-2 text-sm leading-relaxed text-ink-600">
         {knownEmail ? (
           <>
             If <span className="font-bold text-ink-800">{email}</span> is new to Owalter, we&apos;ve emailed
@@ -156,7 +156,7 @@ export default function VerifyEmailPage() {
           </p>
         )}
 
-        <Button type="submit" variant="coral" size="lg" fullWidth disabled={busy} className="mt-3">
+        <Button type="submit" size="lg" pill fullWidth disabled={busy} className="mt-3">
           {busy ? (draft ? "Confirming and booking…" : "Confirming…") : draft ? "Confirm and book" : "Confirm email"}
           <ArrowRight size={18} aria-hidden />
         </Button>
@@ -164,15 +164,15 @@ export default function VerifyEmailPage() {
 
       <div className="mt-6 rounded-2xl border border-ink-100 bg-ink-50/70 p-5">
         <p className="text-[0.8125rem] font-bold text-ink-800">Didn&apos;t get anything?</p>
-        <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-ink-500">
+        <p className="mt-1.5 text-[0.8125rem] leading-relaxed text-ink-600">
           Check your spam folder. Codes expire after 30 minutes, and any code from that time still works.
         </p>
-        <Button size="sm" variant="outline" className="mt-3" onClick={() => void resend()}>
+        <Button size="sm" variant="outline" pill className="mt-3" onClick={() => void resend()}>
           Send a new code
         </Button>
       </div>
 
-      <p className="mt-8 text-center text-sm text-ink-500">
+      <p className="mt-8 text-center text-sm text-ink-600">
         Already confirmed?{" "}
         <Link href="/login" className="font-bold text-flame-600 transition-colors hover:text-flame-700">
           Log In here

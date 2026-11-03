@@ -48,7 +48,7 @@ function strengthOf(pw: string) {
 }
 
 const STRENGTH_META = [
-  { label: "Too short", tone: "bg-ink-200", text: "text-ink-400" },
+  { label: "Too short", tone: "bg-ink-200", text: "text-ink-500" },
   { label: "Weak", tone: "bg-rose-500", text: "text-rose-600" },
   { label: "Fair", tone: "bg-amber-500", text: "text-amber-600" },
   { label: "Good", tone: "bg-blue-500", text: "text-blue-600" },
@@ -198,47 +198,51 @@ export default function SignUpPage() {
           <LogoMark className="h-16 w-auto" idSuffix="-signup" />
         </div>
 
-        <h1 className="font-display text-[2rem] leading-tight font-extrabold">
+        <h1 className="font-display text-[2rem] leading-tight font-bold">
           Continue as?
         </h1>
-        <p className="mt-1.5 text-sm text-ink-500">Select who you are</p>
+        <p className="mt-1.5 text-sm text-ink-600">Select who you are</p>
 
-        <div className="mt-8 grid gap-3.5 sm:grid-cols-2">
-          <button
-            onClick={() => setRole("therapist")}
-            className="group relative flex h-44 flex-col justify-between overflow-hidden rounded-3xl bg-magenta-500 p-5 text-left shadow-[0_16px_40px_-14px_rgba(206,30,134,0.55)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_50px_-14px_rgba(206,30,134,0.7)]"
-          >
-            <span className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full bg-white/12 transition-transform duration-500 group-hover:scale-125" />
-            <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20 text-white">
-              <Stethoscope size={20} />
-            </span>
-            <span className="relative">
-              <span className="block font-display text-xl font-extrabold text-white">
-                Therapist
+        <div className="mt-8 grid gap-3">
+          {(
+            [
+              {
+                key: "patient",
+                title: "Patient",
+                body: api ? "Book, move and cancel your sessions online" : "Your program, progress and sessions",
+                icon: HeartPulse,
+                chip: "bg-flame-50 text-flame-600 group-hover:bg-flame-550 group-hover:text-white",
+                hover: "hover:border-flame-300",
+              },
+              {
+                key: "therapist",
+                title: "Therapist",
+                body: api ? "Requests, hours and services, once the practice approves you" : "Manage your caseload, calendar and earnings",
+                icon: Stethoscope,
+                chip: "bg-magenta-50 text-magenta-600 group-hover:bg-magenta-500 group-hover:text-white",
+                hover: "hover:border-magenta-300",
+              },
+            ] as const
+          ).map((r) => (
+            <button
+              key={r.key}
+              type="button"
+              onClick={() => setRole(r.key)}
+              className={cn(
+                "group flex items-center gap-4 rounded-[1.5rem] border-2 border-ink-100 bg-white p-5 text-left transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)] focus-visible:ring-3 focus-visible:ring-blue-400 focus-visible:outline-none motion-reduce:hover:translate-y-0",
+                r.hover,
+              )}
+            >
+              <span className={cn("flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-colors duration-200", r.chip)}>
+                <r.icon size={22} aria-hidden />
               </span>
-              <span className="mt-1 block text-[0.6875rem] leading-relaxed text-white">
-                Manage your caseload, calendar and earnings
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-lg font-bold text-ink-900">{r.title}</span>
+                <span className="mt-0.5 block text-[0.8125rem] leading-snug text-ink-600">{r.body}</span>
               </span>
-            </span>
-          </button>
-
-          <button
-            onClick={() => setRole("patient")}
-            className="group relative flex h-44 flex-col justify-between overflow-hidden rounded-3xl bg-flame-500 p-5 text-left shadow-[var(--shadow-glow-flame)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_50px_-14px_rgba(232,81,31,0.7)]"
-          >
-            <span className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full bg-white/12 transition-transform duration-500 group-hover:scale-125" />
-            <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20 text-white">
-              <HeartPulse size={20} />
-            </span>
-            <span className="relative">
-              <span className="block font-display text-xl font-extrabold text-white">
-                Patient
-              </span>
-              <span className="mt-1.5 inline-flex rounded-lg bg-white px-2.5 py-1 text-[0.6875rem] font-bold text-flame-700">
-                Client
-              </span>
-            </span>
-          </button>
+              <ArrowRight size={18} aria-hidden className="shrink-0 text-ink-500 transition-transform duration-200 group-hover:translate-x-0.5" />
+            </button>
+          ))}
         </div>
 
         <div className="mt-8 space-y-3 rounded-2xl border border-ink-100 bg-ink-50/70 p-5">
@@ -264,7 +268,7 @@ export default function SignUpPage() {
           ))}
         </div>
 
-        <p className="mt-8 text-center text-sm text-ink-500">
+        <p className="mt-8 text-center text-sm text-ink-600">
           Already have an account?{" "}
           <Link
             href="/login"
@@ -321,7 +325,7 @@ export default function SignUpPage() {
           setRole(null);
           setErrors({});
         }}
-        className="mb-6 inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-ink-500 transition-colors hover:text-flame-600"
+        className="mb-6 inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-ink-600 transition-colors hover:text-flame-600"
       >
         <ArrowLeft size={15} />
         Change role
@@ -341,10 +345,10 @@ export default function SignUpPage() {
           {isTherapist ? <Stethoscope size={20} /> : <HeartPulse size={20} />}
         </span>
         <div>
-          <h1 className="font-display text-[1.75rem] leading-tight font-extrabold">
+          <h1 className="font-display text-[1.75rem] leading-tight font-bold">
             Sign Up
           </h1>
-          <p className="text-sm text-ink-500">
+          <p className="text-sm text-ink-600">
             Please enter your details.{" "}
             <span className={isTherapist ? "text-magenta-600" : "text-flame-600"}>
               {isTherapist ? "Therapist" : "Patient"} account
@@ -405,7 +409,7 @@ export default function SignUpPage() {
           value={form.gender}
           error={errors.gender}
           onChange={(e) => setForm({ ...form, gender: e.target.value })}
-          className={form.gender ? "" : "text-ink-400"}
+          className={form.gender ? "" : "text-ink-500"}
         >
           <option value="">Gender</option>
           <option value="female">Female</option>
@@ -424,7 +428,7 @@ export default function SignUpPage() {
               value={form.profession}
               error={errors.profession}
               onChange={(e) => setForm({ ...form, profession: e.target.value })}
-              className={form.profession ? "" : "text-ink-400"}
+              className={form.profession ? "" : "text-ink-500"}
             >
               <option value="">Discipline</option>
               {DISCIPLINES.map((d) => (
@@ -533,7 +537,8 @@ export default function SignUpPage() {
 
       <Button
         type="submit"
-        variant={isTherapist ? "magenta" : "coral"}
+        variant={isTherapist ? "magenta" : "primary"}
+        pill
         size="lg"
         fullWidth
         disabled={busy}
@@ -544,7 +549,7 @@ export default function SignUpPage() {
       </Button>
       </form>
 
-      <p className="mt-7 text-center text-sm text-ink-500">
+      <p className="mt-7 text-center text-sm text-ink-600">
         Already have an account?{" "}
         <Link
           href="/login"

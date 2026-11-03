@@ -140,6 +140,13 @@ therapists", on the homepage and About) renders only once a second therapist
 is approved, so until then the site reads as Dr. Walters' practice; its "Book
 with …" links preselect that therapist in the hero widget (`/?with=<id>#book`).
 
+**Auth pages** (`AuthShell`): the brand panel is the hero's brand dark with
+the same depth (glows, dot grid, rings), the light eyebrow, a bold title,
+true practice facts and a published review; the form column is white, with
+a pill "Back to Home". Patient actions are flame, therapist actions magenta.
+**Dead ends** (404, errors) use `StatusScreen`: brand dark, a big light
+number with one vermilion digit, plain words, pill buttons.
+
 ## 5. Images
 
 - **Real first.** Dr. Walters, his clinic, and his sessions are shown only in

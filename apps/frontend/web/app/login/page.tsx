@@ -143,8 +143,8 @@ export default function LoginPage() {
         <LogoMark className="h-16 w-auto" idSuffix="-login" />
       </div>
 
-      <h1 className="font-display text-[2rem] leading-tight font-extrabold">Log In</h1>
-      <p className="mt-1.5 text-sm text-ink-500">
+      <h1 className="font-display text-[2rem] leading-tight font-bold">Log In</h1>
+      <p className="mt-1.5 text-sm text-ink-600">
         Welcome back. Please enter your details.
       </p>
 
@@ -199,7 +199,7 @@ export default function LoginPage() {
                   ? r.key === "patient"
                     ? "bg-flame-550 text-white"
                     : "bg-magenta-500 text-white"
-                  : "bg-ink-100 text-ink-500",
+                  : "bg-ink-100 text-ink-600",
               )}
             >
               <r.icon size={17} />
@@ -216,7 +216,7 @@ export default function LoginPage() {
             >
               {r.label}
             </p>
-            <p className="mt-0.5 text-[0.6875rem] text-ink-400">{r.hint}</p>
+            <p className="mt-0.5 text-[0.6875rem] text-ink-500">{r.hint}</p>
           </button>
         ))}
       </div>
@@ -294,7 +294,7 @@ export default function LoginPage() {
           </div>
         )}
 
-        <Button type="submit" variant="coral" size="lg" fullWidth disabled={busy} className="mt-6">
+        <Button type="submit" size="lg" pill fullWidth disabled={busy} className="mt-6">
           {busy ? "Signing in…" : "Log In"}
           <ArrowRight size={18} />
         </Button>
@@ -305,7 +305,7 @@ export default function LoginPage() {
           {/* Demo shortcut — only in the sample-data prototype */}
           <div className="my-6 flex items-center gap-3">
             <span className="h-px flex-1 bg-ink-100" />
-            <span className="text-[0.6875rem] font-bold tracking-wider text-ink-400 uppercase">
+            <span className="text-[0.6875rem] font-bold tracking-wider text-ink-500 uppercase">
               or
             </span>
             <span className="h-px flex-1 bg-ink-100" />
@@ -336,7 +336,7 @@ export default function LoginPage() {
         </>
       )}
 
-      <p className="mt-8 text-center text-sm text-ink-500">
+      <p className="mt-8 text-center text-sm text-ink-600">
         Don&apos;t have an account?{" "}
         <Link
           href="/signup"
