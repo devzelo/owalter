@@ -300,6 +300,27 @@ export const slotsResponseSchema = z.object({
 });
 export type SlotsResponse = z.infer<typeof slotsResponseSchema>;
 
+/* ---- Public booking (the website's booking widget, before sign-up) ---- */
+
+/** Who can be booked and for what: public information only, no patient data. */
+export const publicBookingResponseSchema = z.object({
+  /** False while patient sign-up and booking are closed (BAA §9.4): the widget shows "call to book". */
+  open: z.boolean(),
+  therapists: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      title: z.string(),
+      timeZone: z.string(),
+      services: z.array(therapistServiceSchema),
+    }),
+  ),
+});
+export type PublicBookingResponse = z.infer<typeof publicBookingResponseSchema>;
+
+export const publicSlotsQuerySchema = slotsQuerySchema.omit({ excludeAppointment: true });
+export type PublicSlotsQuery = z.infer<typeof publicSlotsQuerySchema>;
+
 /* ---- Appointments ---- */
 
 export const APPOINTMENT_STATUSES = ["requested", "confirmed", "completed", "cancelled", "declined"] as const;

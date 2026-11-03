@@ -22,6 +22,7 @@ import { errorCodeFor } from "./lib/http.js";
 import { createHasher } from "./lib/identifiers.js";
 import { createMailer, type Mailer } from "./lib/mailer.js";
 import { createSecretBox } from "./lib/secret-box.js";
+import { publicRoutes } from "./public/routes.js";
 import { therapistRoutes } from "./therapists/routes.js";
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -43,6 +44,14 @@ const PUBLIC_ROUTES = new Set([
   "POST /auth/admin/login",
   "POST /auth/admin/logout",
 ]);
+
+/**
+ * Read-only public data for the website (src/public/routes.ts): GET only,
+ * and only under this prefix. Nothing under it may change or reveal records.
+ */
+const PUBLIC_READ_PREFIX = "/public/";
+const isPublic = (method: string, path: string) =>
+  PUBLIC_ROUTES.has(`${method} ${path.replace(/\/$/, "") || "/"}`) || (method === "GET" && path.startsWith(PUBLIC_READ_PREFIX));
 
 /** A request path that's safe to log: record ids collapsed, control characters removed. */
 const loggablePath = (path: string) =>
@@ -137,7 +146,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   });
   app.use("*", loadSession(env));
   app.use("*", async (c, next) => {
-    if (!c.get("user") && !PUBLIC_ROUTES.has(`${c.req.method} ${c.req.path.replace(/\/$/, "") || "/"}`)) {
+    if (!c.get("user") && !isPublic(c.req.method, c.req.path)) {
       throw new HTTPException(401, {
         message: "Please sign in to continue.",
         cause: "unauthenticated" satisfies ErrorCode,
@@ -157,6 +166,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/auth/admin", adminAuthRoutes(env, box, hasher));
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));
   app.route("/", therapistRoutes());
+  app.route("/public", publicRoutes(env));
   app.route("/appointments", appointmentRoutes(env, mailer, dataBox));
   app.route("/admin/users", adminUserRoutes(env, mailer, hasher, dataBox));
   app.route("/admin/audit", adminAuditRoutes());
