@@ -174,6 +174,28 @@ New production secret: `HMAC_KEY` (32 random bytes, base64, different from `MFA_
 
 ## §3 Database and data lifecycle, 4–5 days
 
+**Status (2026-11-03):** the code is done, on branch `section-3/database`. The go-live steps are written in [the database runbook](../runbooks/database.md) and wait for the client's accounts. Verified by 166 API tests.
+
+Done:
+- **3.2** Release step `npm run db:migrate`. It runs before each deploy and fails it if any index is missing. In production the API refuses to start without its indexes and never builds indexes or creates collections itself.
+- **3.3** Missing indexes added; replaced ones dropped by a migration.
+- **3.4** Migration runner: each migration runs once, recorded in `migrations`, with one run at a time.
+- **3.6** Connection pool capped at 10 per API instance.
+- **3.7** Appointment reasons sealed with `DATA_ENCRYPTION_KEY`; a migration seals old rows.
+- **3.8** Admin export and delete. Deletion takes two deliberate steps and runs as one transaction. It stays closed in production until the client's retention rule is set in `DELETED_ACCOUNT_APPOINTMENTS`.
+- **3.9** Unconfirmed sign-ups expire after 7 days. Admins get an audit-log viewer and CSV export.
+- **Also:**
+    - Development can use a shared database through `.env.local` (DEVZELO's free Atlas cluster), with `db:seed` for its synthetic accounts.
+    - `db:check` gives read-only counts and lists missing indexes.
+    - Dev and test databases run as a one-member replica set, like Atlas.
+
+Waiting for go-live (needs the client's accounts):
+- **3.1** Provision the M10 cluster, backups and network. Terraform will come with §8's deployment work; the runbook covers it until then.
+- **3.5** Create the least-privilege users. Roles are defined in the runbook, and the code already needs nothing more.
+- **3.10** Run the restore test and record it. The procedure and record are in the runbook.
+
+Known gap: the tests run MongoDB 7.0 while Atlas runs 8.0. D: is too full to download 8.0 safely.
+
 | Task | Fixes |
 |---|---|
 | 3.1 Provision **MongoDB Atlas M10** (Google Cloud, US region, client-owned org) with a script or Terraform: Cloud Backup on, TLS required, network peering or private endpoint to Cloud Run, Atlas major version pinned | D1, B15 |

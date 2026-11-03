@@ -21,7 +21,10 @@ export async function connectDb(uri: string, { production = false }: ConnectOpti
     // burst of new instances can't exhaust the cluster.
     maxPoolSize: 10,
     maxIdleTimeMS: 60_000,
+    // In production the API's database user may only read and write data:
+    // collections and indexes are made by the release step's user.
     autoIndex: !production,
+    autoCreate: !production,
   });
   return mongoose.connection;
 }
