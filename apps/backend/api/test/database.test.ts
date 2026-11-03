@@ -4,9 +4,13 @@ import { Appointment, AuditLog, UNVERIFIED_SIGNUP_DAYS, User, connectDb, disconn
 import { MIGRATIONS } from "../src/db/migrations.js";
 import { runMigrations, type Migration } from "../src/db/migrate.js";
 import { startMemoryDb } from "../src/dev/memory-db.js";
+import { DEV_DATA_ENCRYPTION_KEY } from "../src/env.js";
+import { createSecretBox } from "../src/lib/secret-box.js";
 
 let memory: Awaited<ReturnType<typeof startMemoryDb>>;
 const quiet = () => undefined;
+const dataBox = createSecretBox(DEV_DATA_ENCRYPTION_KEY);
+const ctx = { dataBox };
 const db = () => mongoose.connection.db!;
 const indexNames = async (collection: string) =>
   (await db().collection(collection).indexes()).map((i) => i.name);
@@ -40,9 +44,9 @@ describe("release step", () => {
   });
 
   it("builds every index, applies each migration once, and records it", async () => {
-    expect(await runMigrations(MIGRATIONS, quiet)).toEqual(MIGRATIONS.map((m) => m.id));
+    expect(await runMigrations(MIGRATIONS, ctx, quiet)).toEqual(MIGRATIONS.map((m) => m.id));
     expect(await missingIndexes()).toEqual([]);
-    expect(await runMigrations(MIGRATIONS, quiet)).toEqual([]);
+    expect(await runMigrations(MIGRATIONS, ctx, quiet)).toEqual([]);
     expect(await db().collection("migrations").countDocuments({ appliedAt: { $exists: true } })).toBe(MIGRATIONS.length);
   });
 
@@ -50,7 +54,7 @@ describe("release step", () => {
     await db().collection("appointments").createIndex({ patientId: 1 });
     await db().collection("users").createIndex({ status: 1 });
     await db().collection("audit_logs").createIndex({ action: 1 });
-    await runMigrations(MIGRATIONS, quiet);
+    await runMigrations(MIGRATIONS, ctx, quiet);
     expect(await indexNames("appointments")).not.toContain("patientId_1");
     expect(await indexNames("appointments")).toContain("patientId_1_startsAt_1__id_1");
     expect(await indexNames("users")).not.toContain("status_1");
@@ -59,28 +63,45 @@ describe("release step", () => {
 
   it("stops, and leaves the API's indexes unbuilt, when a migration fails", async () => {
     const broken: Migration = { id: "test-broken", description: "fails", up: async () => { throw new Error("boom"); } };
-    await expect(runMigrations([broken], quiet)).rejects.toThrow("boom");
+    await expect(runMigrations([broken], ctx, quiet)).rejects.toThrow("boom");
     expect(await db().collection("migrations").countDocuments({ _id: "test-broken" as never })).toBe(0);
     // The lock is released, so the fixed release can run.
-    expect(await runMigrations(MIGRATIONS, quiet)).toHaveLength(MIGRATIONS.length);
+    expect(await runMigrations(MIGRATIONS, ctx, quiet)).toHaveLength(MIGRATIONS.length);
   });
 
   it("refuses to run alongside another release", async () => {
     await db().collection("migrations").insertOne({ _id: "lock" as never, lockedUntil: new Date(Date.now() + 60_000) });
-    await expect(runMigrations(MIGRATIONS, quiet)).rejects.toThrow(/holds the lock/);
+    await expect(runMigrations(MIGRATIONS, ctx, quiet)).rejects.toThrow(/holds the lock/);
   });
 
   it("fails loudly when an index can't be built, instead of starting without it", async () => {
     // Two live appointments in the same cell: the double-booking index can't be built.
     const row = { patientId: new mongoose.Types.ObjectId(), therapistId: new mongoose.Types.ObjectId(), slotKeys: [1], active: true };
     await db().collection("appointments").insertMany([{ ...row }, { ...row, patientId: new mongoose.Types.ObjectId() }]);
-    await expect(runMigrations(MIGRATIONS, quiet)).rejects.toThrow();
+    await expect(runMigrations(MIGRATIONS, ctx, quiet)).rejects.toThrow();
+  });
+});
+
+describe("sealed free text", () => {
+  it("seals reasons stored as plain text, and leaves nothing readable behind", async () => {
+    const base = { patientId: new mongoose.Types.ObjectId(), therapistId: new mongoose.Types.ObjectId(), slotKeys: [], active: false };
+    await db().collection("appointments").insertMany([
+      { ...base, reason: "Synthetic shoulder pain after a fall" },
+      { ...base, reason: "" },
+    ]);
+    await runMigrations(MIGRATIONS, ctx, quiet);
+    const rows = await db().collection("appointments").find({}).toArray();
+    expect(rows.every((r) => !("reason" in r))).toBe(true);
+    expect(JSON.stringify(rows)).not.toContain("shoulder");
+    const sealed = rows.find((r) => r.reasonEnc);
+    expect(dataBox.open(sealed!.reasonEnc as string)).toBe("Synthetic shoulder pain after a fall");
+    expect(rows.filter((r) => r.reasonEnc)).toHaveLength(1); // an empty reason isn't sealed at all
   });
 });
 
 describe("data lifecycle", () => {
   it(`deletes sign-ups left unconfirmed for ${UNVERIFIED_SIGNUP_DAYS} days, and nothing else`, async () => {
-    await runMigrations(MIGRATIONS, quiet);
+    await runMigrations(MIGRATIONS, ctx, quiet);
     const ttl = (await db().collection("users").indexes()).find((i) => i.key.unverifiedSince === 1);
     expect(ttl?.expireAfterSeconds).toBe(UNVERIFIED_SIGNUP_DAYS * 86_400);
     // Only documents carrying the field can expire: confirmed accounts never do.
@@ -88,7 +109,7 @@ describe("data lifecycle", () => {
   });
 
   it("keeps the audit log 400 days, with indexes for the questions a review asks", async () => {
-    await runMigrations(MIGRATIONS, quiet);
+    await runMigrations(MIGRATIONS, ctx, quiet);
     const names = await indexNames("audit_logs");
     expect(names).toEqual(expect.arrayContaining(["actorId_1_at_-1", "targetType_1_targetId_1_at_-1", "action_1_at_-1"]));
     const ttl = (await AuditLog.collection.indexes()).find((i) => i.key.at === 1);
@@ -96,7 +117,7 @@ describe("data lifecycle", () => {
   });
 
   it("guards each patient's calendar as well as each therapist's", async () => {
-    await runMigrations(MIGRATIONS, quiet);
+    await runMigrations(MIGRATIONS, ctx, quiet);
     const unique = (await Appointment.collection.indexes()).filter((i) => i.unique && i.key.slotKeys === 1);
     expect(unique.map((i) => Object.keys(i.key)[0]).sort()).toEqual(["patientId", "therapistId"]);
   });

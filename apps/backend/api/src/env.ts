@@ -12,6 +12,9 @@ export const DEV_MFA_ENCRYPTION_KEY = "b3dhbHRlci1kZXYtb25seS1tZmEta2V5LTMyYnl0Z
 /** Public, dev-only key for the HMACs of codes and email handles. Refused in production. */
 export const DEV_HMAC_KEY = "b3dhbHRlci1kZXYtb25seS1obWFjLWtleS0zMmJ5dGU=";
 
+/** Public, dev-only key for sealing patients' free text. Refused in production. */
+export const DEV_DATA_ENCRYPTION_KEY = "b3dhbHRlci1kZXYtb25seS1kYXRhLWtleS0zMmJ5dGU=";
+
 const isBase64Key = (value: string) => Buffer.from(value, "base64").length === 32;
 
 /**
@@ -67,6 +70,12 @@ const envSchema = z
      * doesn't change every handle in the audit log.
      */
     HMAC_KEY: z.string().default(DEV_HMAC_KEY),
+    /**
+     * 32 random bytes, base64. Seals what patients write in free text (the
+     * reason for an appointment) with AES-256-GCM, so a database copy alone
+     * doesn't reveal it. Separate from the other keys.
+     */
+    DATA_ENCRYPTION_KEY: z.string().default(DEV_DATA_ENCRYPTION_KEY),
     /** `console` prints mail to the terminal (development only); `ses` sends via Amazon SES. */
     MAIL_TRANSPORT: z.enum(["console", "ses"]).default("console"),
     MAIL_FROM: z.string().min(3).optional(),
@@ -111,6 +120,21 @@ const envSchema = z
     message: "Set a real HMAC_KEY in production, different from MFA_ENCRYPTION_KEY (the default is public)",
     path: ["HMAC_KEY"],
   })
+  .refine((e) => isBase64Key(e.DATA_ENCRYPTION_KEY), {
+    message: "DATA_ENCRYPTION_KEY must be 32 bytes, base64-encoded",
+    path: ["DATA_ENCRYPTION_KEY"],
+  })
+  .refine(
+    (e) =>
+      e.NODE_ENV !== "production" ||
+      (e.DATA_ENCRYPTION_KEY !== DEV_DATA_ENCRYPTION_KEY &&
+        e.DATA_ENCRYPTION_KEY !== e.MFA_ENCRYPTION_KEY &&
+        e.DATA_ENCRYPTION_KEY !== e.HMAC_KEY),
+    {
+      message: "Set a real DATA_ENCRYPTION_KEY in production, different from the other keys (the default is public)",
+      path: ["DATA_ENCRYPTION_KEY"],
+    },
+  )
   .refine((e) => e.NODE_ENV !== "production" || (e.MAIL_TRANSPORT === "ses" && Boolean(e.MAIL_FROM)), {
     message: "Production mail must use MAIL_TRANSPORT=ses with MAIL_FROM set",
     path: ["MAIL_TRANSPORT"],

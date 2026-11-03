@@ -12,8 +12,8 @@ const { Schema, model, models } = mongoose;
  * second write fails, however close together they arrive. Cancelling flips
  * `active` off, which frees the cells at once.
  *
- * `reason` is free text from the patient and may hold health information:
- * never log it, email it or send it to a third party.
+ * The reason is free text from the patient and may hold health information:
+ * it's stored sealed, and never logged, emailed or sent to a third party.
  */
 const appointmentSchema = new Schema(
   {
@@ -35,7 +35,12 @@ const appointmentSchema = new Schema(
       required: true,
       default: "requested",
     },
-    reason: { type: String, default: "" },
+    /**
+     * The patient's reason, sealed with DATA_ENCRYPTION_KEY (AES-256-GCM).
+     * Absent when they gave none. Opened only by the API, for the patient and
+     * their therapist.
+     */
+    reasonEnc: String,
     /** `practice`: cancelled because an admin suspended or rejected one of the two accounts. */
     cancelledBy: { type: String, enum: ["patient", "therapist", "practice", null], default: null },
   },

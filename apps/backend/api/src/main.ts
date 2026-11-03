@@ -33,7 +33,7 @@ if (env.MONGODB_URI) {
   const memory = await startMemoryDb("dev");
   stopMemoryDb = () => memory.stop();
   await connectDb(memory.uri("owalter"));
-  await seedDevData();
+  await seedDevData(createSecretBox(env.DATA_ENCRYPTION_KEY));
   await seedDevAdmin(createSecretBox(env.MFA_ENCRYPTION_KEY));
   console.log("[api] in-memory MongoDB with synthetic data — sign in with:");
   for (const a of Object.values(SYNTHETIC_ACCOUNTS)) console.log(`        ${a.email} / ${a.password}`);

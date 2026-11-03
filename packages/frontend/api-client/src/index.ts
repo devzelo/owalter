@@ -4,6 +4,8 @@ import {
   apiErrorSchema,
   appointmentResponseSchema,
   appointmentsResponseSchema,
+  auditExportResponseSchema,
+  auditResponseSchema,
   authResponseSchema,
   mfaSetupResponseSchema,
   mfaStatusResponseSchema,
@@ -15,6 +17,8 @@ import {
   type AdminSetUserStatusInput,
   type AdminUsersQuery,
   type AppointmentsQuery,
+  type AuditExportQuery,
+  type AuditQuery,
   type AuthResponse,
   type ConfirmAppointmentInput,
   type CreateAppointmentInput,
@@ -160,6 +164,10 @@ export function createApiClient(baseUrl: string) {
     adminSendPasswordReset: (id: string) =>
       request(`/admin/users/${id}/password-reset`, okResponseSchema, { method: "POST" }),
     adminResetMfa: (id: string) => request(`/admin/users/${id}/mfa-reset`, adminUserResponseSchema, { method: "POST" }),
+
+    /** The audit log, newest first; pass `olderCursor` as `before` for the next page. */
+    adminAudit: (q: AuditQuery = {}) => request(`/admin/audit${query(q)}`, auditResponseSchema),
+    adminAuditExport: (q: AuditExportQuery) => request(`/admin/audit/export${query(q)}`, auditExportResponseSchema),
   };
 }
 

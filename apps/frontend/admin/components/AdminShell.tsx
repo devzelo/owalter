@@ -13,6 +13,7 @@ import { useAdminSession } from "@/components/AdminGate";
 const NAV = [
   { href: "/", label: "Overview" },
   { href: "/users", label: "Users" },
+  { href: "/audit", label: "Audit log" },
 ];
 
 /** Header and navigation around every signed-in admin page. */

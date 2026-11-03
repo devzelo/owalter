@@ -216,6 +216,10 @@ describe("booking", () => {
       reason: "Synthetic knee pain",
     });
     expect(appointment.therapist.name).toBe("Dr. Synthetic");
+    // Stored sealed: a copy of the database doesn't reveal it.
+    const stored = await Appointment.collection.findOne({});
+    expect(JSON.stringify(stored)).not.toContain("knee");
+    expect(stored?.reasonEnc).toMatch(/^v1:/);
     await new Promise((r) => setTimeout(r, 10));
     expect(outbox).toHaveLength(1);
     expect(outbox[0]!.to).toBe("doc@example.com");

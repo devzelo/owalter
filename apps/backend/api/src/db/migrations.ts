@@ -19,4 +19,20 @@ export const MIGRATIONS: Migration[] = [
       await dropIndexIfPresent(db, "audit_logs", "actorId_1");
     },
   },
+  {
+    id: "2026-11-03-seal-appointment-reasons",
+    description: "Seal appointment reasons stored as plain text (AES-256-GCM, DATA_ENCRYPTION_KEY)",
+    async up(db, { dataBox }) {
+      const appointments = db.collection("appointments");
+      for await (const doc of appointments.find({ reason: { $exists: true } }, { projection: { reason: 1 } })) {
+        const reason = typeof doc.reason === "string" ? doc.reason : "";
+        // Conditional on the plain text still being there, so a re-run or a
+        // concurrent write can't seal anything twice.
+        await appointments.updateOne(
+          { _id: doc._id, reason: doc.reason },
+          reason ? { $set: { reasonEnc: dataBox.seal(reason) }, $unset: { reason: 1 } } : { $unset: { reason: 1 } },
+        );
+      }
+    },
+  },
 ];

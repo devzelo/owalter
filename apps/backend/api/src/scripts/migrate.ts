@@ -15,6 +15,7 @@ import { connectDb, disconnectDb } from "@owalter/db";
 import { MIGRATIONS } from "../db/migrations.js";
 import { runMigrations } from "../db/migrate.js";
 import { loadEnv } from "../env.js";
+import { createSecretBox } from "../lib/secret-box.js";
 
 const env = loadEnv();
 const uri = env.MONGODB_MIGRATE_URI ?? env.MONGODB_URI;
@@ -25,7 +26,7 @@ if (!uri) {
 
 await connectDb(uri, { production: env.NODE_ENV === "production" });
 try {
-  await runMigrations(MIGRATIONS);
+  await runMigrations(MIGRATIONS, { dataBox: createSecretBox(env.DATA_ENCRYPTION_KEY) });
 } catch (err) {
   // A database error's message can quote the offending value (a duplicate
   // email, say), so only its type and code are printed. Permission errors

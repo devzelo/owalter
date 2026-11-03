@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
 import { Appointment, TherapistProfile, User, hashPassword } from "@owalter/db";
 import { cellsFor } from "../appointments/slots.js";
+import type { SecretBox } from "../lib/secret-box.js";
 
 /**
  * Synthetic data for local development and demos. These people don't exist:
@@ -48,7 +49,7 @@ async function ensureUser(
 }
 
 /** Fills an empty development database. Refuses to run in production. */
-export async function seedDevData() {
+export async function seedDevData(dataBox: SecretBox) {
   if (process.env.NODE_ENV === "production") {
     throw new Error("Refusing to seed synthetic data in production.");
   }
@@ -127,7 +128,7 @@ export async function seedDevData() {
     slotKeys: cellsFor(startsAt, 45),
     active: status !== "completed",
     status,
-    reason,
+    reasonEnc: dataBox.seal(reason),
   });
   await Appointment.create([
     book(weekdayAt(1, 10), "confirmed", "Knee rehab: progress review"),

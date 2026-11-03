@@ -25,7 +25,7 @@ if (!env.MONGODB_URI) {
 
 await connectDb(env.MONGODB_URI);
 try {
-  await seedDevData();
+  await seedDevData(createSecretBox(env.DATA_ENCRYPTION_KEY));
   await seedDevAdmin(createSecretBox(env.MFA_ENCRYPTION_KEY));
   console.log("[seed] synthetic accounts ready:");
   for (const a of Object.values(SYNTHETIC_ACCOUNTS)) console.log(`        ${a.email} / ${a.password}`);

@@ -11,23 +11,29 @@ import path from "node:path";
  *    restarts reuse the same space instead of adding to it;
  *  - journal pre-allocation is off and files are capped (≈10 MB, not 300 MB);
  *  - the WiredTiger cache is capped at 256 MB of RAM.
+ *
+ * It runs as a one-member replica set, like Atlas, so multi-document
+ * transactions (account deletion) work here too.
  */
 export async function startMemoryDb(name: string) {
-  const { MongoMemoryServer } = await import("mongodb-memory-server");
+  const { MongoMemoryReplSet } = await import("mongodb-memory-server");
   const dbPath = path.resolve(process.cwd(), ".data", name);
   await rm(dbPath, { recursive: true, force: true });
   await mkdir(dbPath, { recursive: true });
 
-  const server = await MongoMemoryServer.create({
-    instance: {
-      dbPath,
-      args: [
-        "--wiredTigerCacheSizeGB",
-        "0.25",
-        "--wiredTigerEngineConfigString",
-        "log=(file_max=10MB,prealloc=false)",
-      ],
-    },
+  const server = await MongoMemoryReplSet.create({
+    replSet: { count: 1, storageEngine: "wiredTiger" },
+    instanceOpts: [
+      {
+        dbPath,
+        args: [
+          "--wiredTigerCacheSizeGB",
+          "0.25",
+          "--wiredTigerEngineConfigString",
+          "log=(file_max=10MB,prealloc=false)",
+        ],
+      },
+    ],
   });
 
   return {

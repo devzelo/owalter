@@ -16,6 +16,7 @@ const PROD = {
   MONGODB_URI: "mongodb+srv://user:pass@cluster.example.net/owalter",
   MFA_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   HMAC_KEY: randomBytes(32).toString("base64"),
+  DATA_ENCRYPTION_KEY: randomBytes(32).toString("base64"),
   MAIL_TRANSPORT: "ses",
   MAIL_FROM: "no-reply@example.com",
   TRUST_PROXY_HOPS: "1",
@@ -57,6 +58,8 @@ describe("environment", () => {
     expect(() => loadEnv({ ...PROD, HMAC_KEY: undefined })).toThrow(/HMAC_KEY/);
     expect(() => loadEnv({ ...PROD, HMAC_KEY: PROD.MFA_ENCRYPTION_KEY })).toThrow(/HMAC_KEY/);
     expect(() => loadEnv({ ...PROD, MFA_ENCRYPTION_KEY: undefined })).toThrow(/MFA_ENCRYPTION_KEY/);
+    expect(() => loadEnv({ ...PROD, DATA_ENCRYPTION_KEY: undefined })).toThrow(/DATA_ENCRYPTION_KEY/);
+    expect(() => loadEnv({ ...PROD, DATA_ENCRYPTION_KEY: PROD.HMAC_KEY })).toThrow(/DATA_ENCRYPTION_KEY/);
   });
 
   it("rejects the variables that were removed", () => {

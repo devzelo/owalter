@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { missingIndexes } from "@owalter/db";
+import type { SecretBox } from "../lib/secret-box.js";
 
 type Db = mongoose.mongo.Db;
 
@@ -13,8 +14,11 @@ type Db = mongoose.mongo.Db;
 export type Migration = {
   id: string;
   description: string;
-  up: (db: Db) => Promise<void>;
+  up: (db: Db, ctx: MigrationContext) => Promise<void>;
 };
+
+/** What migrations may need besides the database: the keys data is sealed with. */
+export type MigrationContext = { dataBox: SecretBox };
 
 type MigrationRow = { _id: string; appliedAt?: Date; lockedUntil?: Date };
 
@@ -35,7 +39,11 @@ export async function dropIndexIfPresent(db: Db, collection: string, name: strin
  * models declare and checks none is missing. Throws on any failure, so the
  * deploy stops before the new API starts. Returns the migrations applied.
  */
-export async function runMigrations(migrations: Migration[], log: (line: string) => void = console.log) {
+export async function runMigrations(
+  migrations: Migration[],
+  ctx: MigrationContext,
+  log: (line: string) => void = console.log,
+) {
   const db = mongoose.connection.db;
   if (!db) throw new Error("Not connected to the database");
   const rows = db.collection<MigrationRow>("migrations");
@@ -62,7 +70,7 @@ export async function runMigrations(migrations: Migration[], log: (line: string)
     for (const migration of migrations) {
       if (applied.has(migration.id)) continue;
       log(`[migrate] ${migration.id}: ${migration.description}`);
-      await migration.up(db);
+      await migration.up(db, ctx);
       await rows.insertOne({ _id: migration.id, appliedAt: new Date() });
       ran.push(migration.id);
     }

@@ -425,6 +425,78 @@ export type AdminSetUserStatusInput = z.infer<typeof adminSetUserStatusInputSche
 export const adminUserResponseSchema = z.object({ user: adminUserSchema });
 export type AdminUserResponse = z.infer<typeof adminUserResponseSchema>;
 
+/* ---- Admin: audit log (Agreement §11.1, BAA §8.4) ---- */
+
+export const AUDIT_OUTCOMES = ["success", "failure", "denied"] as const;
+
+/** Entries per page in the viewer, newest first. */
+export const AUDIT_PAGE = 50;
+
+/** The most rows one export returns; a longer period needs splitting. */
+export const AUDIT_EXPORT_LIMIT = 10_000;
+
+const auditFilterSchema = z.object({
+  /** Who did it: a user or admin id. */
+  actorId: z.string().trim().max(40).optional(),
+  /** What it was done to: an appointment or account id. */
+  targetId: z.string().trim().max(40).optional(),
+  /** An event kind, like `auth.login`, or a prefix like `admin.`. */
+  action: z
+    .string()
+    .trim()
+    .max(60)
+    .regex(/^[a-z_.]*$/, "Use an event name like auth.login")
+    .optional(),
+  outcome: z.enum(AUDIT_OUTCOMES).optional(),
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+});
+
+export const auditQuerySchema = auditFilterSchema.extend({
+  /** `olderCursor` from the previous page. */
+  before: z
+    .string()
+    .regex(/^\d{1,15}_[a-f\d]{24}$/i, "Invalid cursor")
+    .optional(),
+});
+export type AuditQuery = z.infer<typeof auditQuerySchema>;
+
+/** An export always names its period. */
+export const auditExportQuerySchema = auditFilterSchema.extend({
+  from: z.iso.datetime({ error: "Choose a start date" }),
+  to: z.iso.datetime({ error: "Choose an end date" }),
+});
+export type AuditExportQuery = z.infer<typeof auditExportQuerySchema>;
+
+export const auditEntrySchema = z.object({
+  id: z.string(),
+  at: z.string(),
+  action: z.string(),
+  outcome: z.enum(AUDIT_OUTCOMES),
+  actorId: z.string().nullable(),
+  actorRole: z.string().nullable(),
+  targetType: z.string().nullable(),
+  targetId: z.string().nullable(),
+  ip: z.string().nullable(),
+  requestId: z.string().nullable(),
+  /** Identifiers and reason codes only; never patient data. */
+  meta: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).nullable(),
+});
+export type AuditEntry = z.infer<typeof auditEntrySchema>;
+
+export const auditResponseSchema = z.object({
+  entries: z.array(auditEntrySchema),
+  olderCursor: z.string().nullable(),
+});
+export type AuditResponse = z.infer<typeof auditResponseSchema>;
+
+export const auditExportResponseSchema = z.object({
+  entries: z.array(auditEntrySchema),
+  /** More matched than AUDIT_EXPORT_LIMIT: the newest are returned; split the period. */
+  truncated: z.boolean(),
+});
+export type AuditExportResponse = z.infer<typeof auditExportResponseSchema>;
+
 /**
  * Machine-readable codes for every error the API returns. `message` beside it
  * is always safe to show to the user — never an internal detail.
