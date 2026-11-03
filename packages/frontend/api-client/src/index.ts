@@ -1,9 +1,13 @@
 import {
+  adminDeleteUserResponseSchema,
+  adminUserExportSchema,
   adminUserResponseSchema,
   adminUsersResponseSchema,
   apiErrorSchema,
   appointmentResponseSchema,
   appointmentsResponseSchema,
+  auditExportResponseSchema,
+  auditResponseSchema,
   authResponseSchema,
   mfaSetupResponseSchema,
   mfaStatusResponseSchema,
@@ -11,10 +15,13 @@ import {
   slotsResponseSchema,
   therapistProfileResponseSchema,
   therapistsResponseSchema,
+  type AdminDeleteUserInput,
   type AdminLoginInput,
   type AdminSetUserStatusInput,
   type AdminUsersQuery,
   type AppointmentsQuery,
+  type AuditExportQuery,
+  type AuditQuery,
   type AuthResponse,
   type ConfirmAppointmentInput,
   type CreateAppointmentInput,
@@ -160,6 +167,14 @@ export function createApiClient(baseUrl: string) {
     adminSendPasswordReset: (id: string) =>
       request(`/admin/users/${id}/password-reset`, okResponseSchema, { method: "POST" }),
     adminResetMfa: (id: string) => request(`/admin/users/${id}/mfa-reset`, adminUserResponseSchema, { method: "POST" }),
+    /** Everything held about one person. Contains patient information. */
+    adminExportUser: (id: string) => request(`/admin/users/${id}/export`, adminUserExportSchema),
+    adminDeleteUser: (id: string, input: AdminDeleteUserInput) =>
+      request(`/admin/users/${id}/delete`, adminDeleteUserResponseSchema, { method: "POST", body: input }),
+
+    /** The audit log, newest first; pass `olderCursor` as `before` for the next page. */
+    adminAudit: (q: AuditQuery = {}) => request(`/admin/audit${query(q)}`, auditResponseSchema),
+    adminAuditExport: (q: AuditExportQuery) => request(`/admin/audit/export${query(q)}`, auditExportResponseSchema),
   };
 }
 

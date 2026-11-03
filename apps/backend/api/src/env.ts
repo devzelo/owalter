@@ -12,6 +12,9 @@ export const DEV_MFA_ENCRYPTION_KEY = "b3dhbHRlci1kZXYtb25seS1tZmEta2V5LTMyYnl0Z
 /** Public, dev-only key for the HMACs of codes and email handles. Refused in production. */
 export const DEV_HMAC_KEY = "b3dhbHRlci1kZXYtb25seS1obWFjLWtleS0zMmJ5dGU=";
 
+/** Public, dev-only key for sealing patients' free text. Refused in production. */
+export const DEV_DATA_ENCRYPTION_KEY = "b3dhbHRlci1kZXYtb25seS1kYXRhLWtleS0zMmJ5dGU=";
+
 const isBase64Key = (value: string) => Buffer.from(value, "base64").length === 32;
 
 /**
@@ -37,6 +40,8 @@ const envSchema = z
     PORT: z.coerce.number().int().positive().default(4000),
     /** Unset in development → an in-memory MongoDB seeded with synthetic data. */
     MONGODB_URI: z.string().min(1).optional(),
+    /** The migration user, for `npm run db:migrate` only: it may build indexes, the API's user may not. */
+    MONGODB_MIGRATE_URI: z.string().min(1).optional(),
     /** Origins allowed to call the patient and therapist routes with credentials. */
     WEB_ORIGINS: z.string().default("http://localhost:3000").transform(csv),
     /** Origins allowed to call the admin routes. Kept apart, so a flaw on the public site can't drive admin calls. */
@@ -65,6 +70,12 @@ const envSchema = z
      * doesn't change every handle in the audit log.
      */
     HMAC_KEY: z.string().default(DEV_HMAC_KEY),
+    /**
+     * 32 random bytes, base64. Seals what patients write in free text (the
+     * reason for an appointment) with AES-256-GCM, so a database copy alone
+     * doesn't reveal it. Separate from the other keys.
+     */
+    DATA_ENCRYPTION_KEY: z.string().default(DEV_DATA_ENCRYPTION_KEY),
     /** `console` prints mail to the terminal (development only); `ses` sends via Amazon SES. */
     MAIL_TRANSPORT: z.enum(["console", "ses"]).default("console"),
     MAIL_FROM: z.string().min(3).optional(),
@@ -75,6 +86,14 @@ const envSchema = z
      * client authorizes them in writing (BAA §9.4); on elsewhere, with synthetic data.
      */
     PATIENT_DATA_ENABLED: z.enum(["true", "false"]).optional(),
+    /**
+     * What happens to a deleted patient's appointment history: `anonymise`
+     * keeps the rows with nothing that identifies them, `delete` removes them.
+     * The client's retention rule decides; until it's set in production,
+     * accounts can't be deleted. (Other patients' records are never removed
+     * when a therapist's account is deleted: the therapist is anonymised.)
+     */
+    DELETED_ACCOUNT_APPOINTMENTS: z.enum(["anonymise", "delete"]).optional(),
   })
   .refine((e) => e.NODE_ENV !== "production" || Boolean(e.MONGODB_URI), {
     message: "MONGODB_URI is required in production",
@@ -84,6 +103,10 @@ const envSchema = z
     message:
       "Production MONGODB_URI must use TLS with certificate checks (mongodb+srv:// or tls=true, and no tls=false, tlsInsecure or tlsAllowInvalid* options)",
     path: ["MONGODB_URI"],
+  })
+  .refine((e) => e.NODE_ENV !== "production" || !e.MONGODB_MIGRATE_URI || usesVerifiedTls(e.MONGODB_MIGRATE_URI), {
+    message: "Production MONGODB_MIGRATE_URI must use TLS with certificate checks, like MONGODB_URI",
+    path: ["MONGODB_MIGRATE_URI"],
   })
   .refine((e) => isBase64Key(e.MFA_ENCRYPTION_KEY), {
     message: "MFA_ENCRYPTION_KEY must be 32 bytes, base64-encoded",
@@ -105,6 +128,21 @@ const envSchema = z
     message: "Set a real HMAC_KEY in production, different from MFA_ENCRYPTION_KEY (the default is public)",
     path: ["HMAC_KEY"],
   })
+  .refine((e) => isBase64Key(e.DATA_ENCRYPTION_KEY), {
+    message: "DATA_ENCRYPTION_KEY must be 32 bytes, base64-encoded",
+    path: ["DATA_ENCRYPTION_KEY"],
+  })
+  .refine(
+    (e) =>
+      e.NODE_ENV !== "production" ||
+      (e.DATA_ENCRYPTION_KEY !== DEV_DATA_ENCRYPTION_KEY &&
+        e.DATA_ENCRYPTION_KEY !== e.MFA_ENCRYPTION_KEY &&
+        e.DATA_ENCRYPTION_KEY !== e.HMAC_KEY),
+    {
+      message: "Set a real DATA_ENCRYPTION_KEY in production, different from the other keys (the default is public)",
+      path: ["DATA_ENCRYPTION_KEY"],
+    },
+  )
   .refine((e) => e.NODE_ENV !== "production" || (e.MAIL_TRANSPORT === "ses" && Boolean(e.MAIL_FROM)), {
     message: "Production mail must use MAIL_TRANSPORT=ses with MAIL_FROM set",
     path: ["MAIL_TRANSPORT"],
@@ -113,10 +151,13 @@ const envSchema = z
     message: "Set TRUST_PROXY_HOPS in production (1 for Cloud Run on its own URL)",
     path: ["TRUST_PROXY_HOPS"],
   })
-  .transform(({ PATIENT_DATA_ENABLED, TRUST_PROXY_HOPS, ...e }) => ({
+  .transform(({ PATIENT_DATA_ENABLED, TRUST_PROXY_HOPS, DELETED_ACCOUNT_APPOINTMENTS, ...e }) => ({
     ...e,
     TRUST_PROXY_HOPS: TRUST_PROXY_HOPS ?? 0,
     patientDataEnabled: PATIENT_DATA_ENABLED ? PATIENT_DATA_ENABLED === "true" : e.NODE_ENV !== "production",
+    /** Null in production until the client's retention rule is set: deletion stays closed. */
+    deletedAccountAppointments:
+      DELETED_ACCOUNT_APPOINTMENTS ?? (e.NODE_ENV === "production" ? null : ("anonymise" as const)),
   }));
 
 export type Env = z.infer<typeof envSchema>;

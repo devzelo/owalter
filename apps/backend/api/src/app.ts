@@ -8,6 +8,7 @@ import type { ErrorCode } from "@owalter/contracts";
 import { isDbReady } from "@owalter/db";
 import type { Env } from "./env.js";
 import type { AppEnv } from "./types.js";
+import { adminAuditRoutes } from "./admin/audit.js";
 import { adminUserRoutes } from "./admin/users.js";
 import { appointmentRoutes } from "./appointments/routes.js";
 import { adminAuthRoutes } from "./auth/admin.js";
@@ -63,6 +64,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   const mailer = deps.mailer ?? createMailer(env);
   const box = createSecretBox(env.MFA_ENCRYPTION_KEY, env.MFA_ENCRYPTION_KEY_PREVIOUS);
   const hasher = createHasher(env.HMAC_KEY);
+  const dataBox = createSecretBox(env.DATA_ENCRYPTION_KEY);
   const webOrigins = new Set(env.WEB_ORIGINS);
   const adminOrigins = new Set(env.ADMIN_ORIGINS);
   const originAllowed = (origin: string, path: string) => (isAdminPath(path) ? adminOrigins : webOrigins).has(origin);
@@ -155,8 +157,9 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/auth/admin", adminAuthRoutes(env, box, hasher));
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));
   app.route("/", therapistRoutes());
-  app.route("/appointments", appointmentRoutes(env, mailer));
-  app.route("/admin/users", adminUserRoutes(mailer, hasher));
+  app.route("/appointments", appointmentRoutes(env, mailer, dataBox));
+  app.route("/admin/users", adminUserRoutes(env, mailer, hasher, dataBox));
+  app.route("/admin/audit", adminAuditRoutes());
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found." } }, 404));
 

@@ -22,9 +22,9 @@ const auditLogSchema = new Schema(
       default: () => new Date(),
       index: { expires: AUDIT_RETENTION_DAYS * 24 * 60 * 60 },
     },
-    action: { type: String, required: true, index: true },
+    action: { type: String, required: true },
     outcome: { type: String, enum: ["success", "failure", "denied"], required: true },
-    actorId: { type: String, index: true },
+    actorId: String,
     actorRole: String,
     targetType: String,
     targetId: String,
@@ -35,6 +35,12 @@ const auditLogSchema = new Schema(
   },
   { collection: "audit_logs", versionKey: false },
 );
+
+// The questions an audit review asks, newest first: what did this person do,
+// who touched this record, and every event of one kind.
+auditLogSchema.index({ actorId: 1, at: -1 });
+auditLogSchema.index({ targetType: 1, targetId: 1, at: -1 });
+auditLogSchema.index({ action: 1, at: -1 });
 
 export type AuditLogDoc = InferSchemaType<typeof auditLogSchema>;
 

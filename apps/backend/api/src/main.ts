@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { connectDb, disconnectDb } from "@owalter/db";
+import { connectDb, disconnectDb, missingIndexes } from "@owalter/db";
 import { createApp } from "./app.js";
 import { loadEnv } from "./env.js";
 import { backgroundSettled } from "./lib/background.js";
@@ -9,7 +9,20 @@ const env = loadEnv();
 let stopMemoryDb: (() => Promise<unknown>) | undefined;
 
 if (env.MONGODB_URI) {
-  await connectDb(env.MONGODB_URI);
+  const production = env.NODE_ENV === "production";
+  await connectDb(env.MONGODB_URI, { production });
+  // The double-booking guards, unique emails and expiry rules are indexes.
+  // Without them the API would run unsafely, so in production it doesn't
+  // start: run `npm run db:migrate` (the release step) first. Elsewhere
+  // Mongoose builds them itself, in the background.
+  const missing = production ? await missingIndexes() : [];
+  if (missing.length > 0) {
+    console.error(`[api] refusing to start: ${missing.length} index(es) missing. Run npm run db:migrate.\n  ${missing.join("\n  ")}`);
+    await disconnectDb();
+    process.exit(1);
+  }
+  // Says which database, never where it is or who connects.
+  console.log(`[api] using the database in MONGODB_URI (${env.NODE_ENV})`);
 } else {
   // Development without a database: an in-memory MongoDB seeded with
   // synthetic accounts. loadEnv() already forbids this in production.
@@ -20,7 +33,7 @@ if (env.MONGODB_URI) {
   const memory = await startMemoryDb("dev");
   stopMemoryDb = () => memory.stop();
   await connectDb(memory.uri("owalter"));
-  await seedDevData();
+  await seedDevData(createSecretBox(env.DATA_ENCRYPTION_KEY));
   await seedDevAdmin(createSecretBox(env.MFA_ENCRYPTION_KEY));
   console.log("[api] in-memory MongoDB with synthetic data — sign in with:");
   for (const a of Object.values(SYNTHETIC_ACCOUNTS)) console.log(`        ${a.email} / ${a.password}`);

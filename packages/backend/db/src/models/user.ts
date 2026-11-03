@@ -18,8 +18,16 @@ const userSchema = new Schema(
     password: { type: String, select: false },
     userType: { type: String, enum: ["patient", "doctor"] },
     /** Patients are approved once their email is verified; therapists wait for an admin. */
-    status: { type: String, enum: ["pending", "approved", "rejected", "suspended"], index: true },
+    status: { type: String, enum: ["pending", "approved", "rejected", "suspended"] },
     isVerified: { type: Boolean, default: false },
+    /**
+     * Set by every web sign-up and removed once the email is confirmed. An
+     * account still unconfirmed 7 days after its last sign-up is deleted by
+     * the TTL index below: it has proven nothing and shouldn't be kept.
+     * Accounts without the field (confirmed ones, and any created elsewhere)
+     * are never touched.
+     */
+    unverifiedSince: Date,
     isOnboarded: Boolean,
     photo: String,
     termsAcceptedAt: Date,
@@ -36,6 +44,13 @@ const userSchema = new Schema(
   },
   { collection: "users", timestamps: true },
 );
+
+/** How long an unconfirmed sign-up is kept. */
+export const UNVERIFIED_SIGNUP_DAYS = 7;
+
+userSchema.index({ unverifiedSince: 1 }, { expireAfterSeconds: UNVERIFIED_SIGNUP_DAYS * 24 * 60 * 60 });
+// The admin list (by role and status, newest first) and the directory.
+userSchema.index({ userType: 1, status: 1, createdAt: -1 });
 
 export type UserDoc = InferSchemaType<typeof userSchema>;
 

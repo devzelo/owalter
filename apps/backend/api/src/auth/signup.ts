@@ -100,6 +100,8 @@ export function signupRoutes(env: Env, mailer: Mailer, hasher: Hasher) {
             userType: input.role === "therapist" ? "doctor" : "patient",
             status: "pending",
             isVerified: false,
+            // Restarts the 7-day clock: unconfirmed accounts are deleted after it.
+            unverifiedSince: new Date(),
             termsAcceptedAt: new Date(),
           },
         },
@@ -180,7 +182,10 @@ export function signupRoutes(env: Env, mailer: Mailer, hasher: Hasher) {
     const pendingApproval = role === "therapist";
     const confirmed = await User.updateOne(
       { _id: user._id, isVerified: false, status: { $nin: BLOCKED_STATUSES } },
-      { $set: { isVerified: true, status: pendingApproval ? "pending" : "approved", isOnboarded: !pendingApproval } },
+      {
+        $set: { isVerified: true, status: pendingApproval ? "pending" : "approved", isOnboarded: !pendingApproval },
+        $unset: { unverifiedSince: 1 },
+      },
     );
     // An admin blocked the account in the moment between the checks above and here.
     if (confirmed.modifiedCount !== 1) return reject("no_pending_account", userId);

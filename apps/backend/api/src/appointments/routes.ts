@@ -3,6 +3,8 @@ import { zValidator } from "@hono/zod-validator";
 import mongoose from "mongoose";
 import {
   APPOINTMENT_HISTORY_PAGE,
+  DELETED_ACCOUNT_ID,
+  DELETED_ACCOUNT_NAME,
   MAX_OPEN_REQUESTS,
   appointmentsQuerySchema,
   confirmAppointmentInputSchema,
@@ -23,6 +25,7 @@ import { fail } from "../lib/http.js";
 import type { Mailer } from "../lib/mailer.js";
 import { NOTICES, sendNotice } from "../lib/notices.js";
 import * as limiter from "../lib/rate-limit.js";
+import type { SecretBox } from "../lib/secret-box.js";
 import { availabilityOf, busyBetween, isListable, type PlainProfile } from "../therapists/routes.js";
 import { cellsFor, localDate, slotsForDate } from "./slots.js";
 
@@ -68,14 +71,15 @@ async function assertSlotOpen(
 const locationFor = (type: string, profile: PlainProfile) =>
   type === "video" ? "Secure video" : type === "home_visit" ? "Patient's home" : profile.location || "Practice location";
 
-/** Resolves names and titles for a batch of appointments in one go. */
-async function toDtos(docs: Lean[]): Promise<AppointmentDto[]> {
+/** Resolves names and titles for a batch of appointments in one go, and opens their sealed reasons. */
+export async function appointmentDtos(docs: Lean[], dataBox: SecretBox): Promise<AppointmentDto[]> {
   const ids = [...new Set(docs.flatMap((d) => [String(d.patientId), String(d.therapistId)]))];
   const [users, profiles] = await Promise.all([
     User.find({ _id: { $in: ids } }).select("name").lean(),
     TherapistProfile.find({ userId: { $in: ids } }).select("userId title").lean(),
   ]);
   const names = new Map(users.map((u) => [String(u._id), u.name ?? ""]));
+  names.set(DELETED_ACCOUNT_ID, DELETED_ACCOUNT_NAME);
   const titles = new Map(profiles.map((p) => [String(p.userId), p.title]));
 
   return docs.map((d) => {
@@ -93,7 +97,7 @@ async function toDtos(docs: Lean[]): Promise<AppointmentDto[]> {
       startsAt: d.startsAt.toISOString(),
       endsAt: d.endsAt.toISOString(),
       location: d.location,
-      reason: d.reason,
+      reason: d.reasonEnc ? dataBox.open(d.reasonEnc) : "",
       therapist: { id: therapistId, name: names.get(therapistId) ?? "", title: titles.get(therapistId) ?? "" },
       patient: { id: patientId, name: names.get(patientId) ?? "" },
       cancelledBy: d.cancelledBy ?? null,
@@ -127,8 +131,9 @@ export async function cancelFutureAppointments(
   return affected.length;
 }
 
-export function appointmentRoutes(env: Env, mailer: Mailer) {
+export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) {
   const r = new Hono<AppEnv>();
+  const toDtos = (docs: Lean[]) => appointmentDtos(docs, dataBox);
 
   /** Booking and moving appointments stay closed until the client authorizes patient data (BAA §9.4). */
   const requirePatientData = () => {
@@ -300,7 +305,7 @@ export function appointmentRoutes(env: Env, mailer: Mailer) {
         slotKeys: cellsFor(startsAt, service.durationMinutes),
         active: true,
         status: "requested",
-        reason: input.reason,
+        ...(input.reason ? { reasonEnc: dataBox.seal(input.reason) } : {}),
       });
     } catch (err) {
       // A unique index: this time was taken, on either calendar, between the checks and the insert.

@@ -1,9 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
 import {
+  AUDIT_PAGE,
   adminUserResponseSchema,
   adminUsersResponseSchema,
   apiErrorSchema,
+  auditExportResponseSchema,
+  auditResponseSchema,
   mfaSetupResponseSchema,
   mfaStatusResponseSchema,
 } from "@owalter/contracts";
@@ -211,6 +214,54 @@ describe("two-step sign-in for therapists", () => {
     } finally {
       await resealAuthenticatorSecrets(createSecretBox(env.MFA_ENCRYPTION_KEY, newKey));
     }
+  });
+});
+
+describe("audit log for the practice", () => {
+  const getAs = (path: string, cookie: string) => send(path, undefined, cookie, "GET");
+
+  it("lists events newest first, filters them, and pages back without gaps", async () => {
+    await AuditLog.insertMany(
+      Array.from({ length: AUDIT_PAGE + 5 }, (_, i) => ({
+        at: new Date(Date.now() - (i + 1) * 60_000),
+        action: i % 2 ? "auth.login" : "appointment.list",
+        outcome: "success",
+        actorId: docId,
+      })),
+    );
+    const admin = await adminCookie();
+    const first = auditResponseSchema.parse(await (await getAs(`/admin/audit?actorId=${docId}`, admin)).json());
+    expect(first.entries).toHaveLength(AUDIT_PAGE);
+    const times = first.entries.map((e) => e.at);
+    expect(times).toEqual([...times].sort().reverse());
+    const rest = auditResponseSchema.parse(await (await getAs(`/admin/audit?actorId=${docId}&before=${first.olderCursor}`, admin)).json());
+    expect(rest.entries).toHaveLength(5);
+    expect(rest.olderCursor).toBeNull();
+
+    const logins = auditResponseSchema.parse(await (await getAs(`/admin/audit?action=auth.login&actorId=${docId}`, admin)).json());
+    expect(logins.entries.every((e) => e.action === "auth.login")).toBe(true);
+    // A trailing dot means "everything under": the admin's own sign-in and this viewing are admin.* events.
+    const adminEvents = auditResponseSchema.parse(await (await getAs("/admin/audit?action=admin.", admin)).json());
+    expect(adminEvents.entries.map((e) => e.action)).toEqual(expect.arrayContaining(["admin.login", "admin.audit_view"]));
+  });
+
+  it("exports a period, and records who exported it", async () => {
+    const admin = await adminCookie();
+    const from = new Date(Date.now() - 86_400_000).toISOString();
+    const to = new Date(Date.now() + 60_000).toISOString();
+    const res = await getAs(`/admin/audit/export?from=${from}&to=${to}`, admin);
+    const body = auditExportResponseSchema.parse(await res.json());
+    expect(body.truncated).toBe(false);
+    expect(body.entries.some((e) => e.action === "admin.login")).toBe(true);
+    expect(await AuditLog.countDocuments({ action: "admin.audit_export" })).toBe(1);
+    // A period is required, and must run forwards.
+    expect((await getAs("/admin/audit/export", admin)).status).toBe(400);
+    expect((await getAs(`/admin/audit/export?from=${to}&to=${from}`, admin)).status).toBe(400);
+  });
+
+  it("is for admins only", async () => {
+    const doc = await session();
+    expect((await getAs("/admin/audit", doc)).status).toBe(401);
   });
 });
 

@@ -91,7 +91,7 @@ async function nextAvailableAt(userId: mongoose.Types.ObjectId, p: PlainProfile)
   return null;
 }
 
-function toDto(user: { _id: unknown; name?: string | null }, p: PlainProfile): TherapistProfileDto {
+export function toDto(user: { _id: unknown; name?: string | null }, p: PlainProfile): TherapistProfileDto {
   return {
     id: String(user._id),
     name: user.name ?? "",

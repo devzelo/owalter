@@ -8,6 +8,7 @@ import { Badge, StatusBadge } from "@owalter/ui/components/Badge";
 import { EmptyState, PageHeading, Pagination, SearchInput, Tabs } from "@owalter/ui/components/Bits";
 import { Button } from "@owalter/ui/components/Button";
 import { Card } from "@owalter/ui/components/Card";
+import { TextInput } from "@owalter/ui/components/Field";
 import { Modal } from "@owalter/ui/components/Modal";
 import { Table, Td, Tr } from "@owalter/ui/components/Table";
 import { useToast } from "@owalter/ui/components/Toast";
@@ -80,6 +81,8 @@ export default function AdminUsersPage() {
   const [error, setError] = useState<string | null>(null);
   const [change, setChange] = useState<Change | null>(null);
   const [help, setHelp] = useState<Help | null>(null);
+  const [deleting, setDeleting] = useState<AdminUser | null>(null);
+  const [confirmEmail, setConfirmEmail] = useState("");
   const [saving, setSaving] = useState(false);
 
   // Search as the person pauses typing, not on every keystroke.
@@ -151,6 +154,43 @@ export default function AdminUsersPage() {
     }
   };
 
+  /** Downloads everything held about the person, as a JSON file. */
+  const exportData = async (u: AdminUser) => {
+    if (!api) return;
+    try {
+      const data = await api.adminExportUser(u.id);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `owalter-account-${u.id}-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast({
+        title: "Export downloaded",
+        body: "It contains patient information: keep it somewhere secure, and delete it when you're done.",
+        tone: "success",
+      });
+    } catch (err) {
+      toast({ title: "Couldn't export", body: err instanceof ApiError ? err.message : "Please try again.", tone: "warning" });
+    }
+  };
+
+  const applyDelete = async () => {
+    if (!deleting || !api) return;
+    setSaving(true);
+    try {
+      await api.adminDeleteUser(deleting.id, { confirmEmail });
+      toast({ title: "Account deleted", body: deleting.name || deleting.email, tone: "success" });
+      setDeleting(null);
+      setConfirmEmail("");
+      await load();
+    } catch (err) {
+      toast({ title: "That didn't work", body: err instanceof ApiError ? err.message : "Please try again.", tone: "warning" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   /** Ways to help someone locked out of an account they can otherwise use. */
   const helpFor = (u: AdminUser) => (
     <>
@@ -189,10 +229,20 @@ export default function AdminUsersPage() {
         </>
       );
     }
+    // Suspended or rejected: the records request and deletion tools live here,
+    // so deleting always takes two deliberate steps.
     return (
-      <Button size="sm" variant="outline" onClick={() => setChange({ user: u, status: "approved" })}>
-        Reactivate
-      </Button>
+      <>
+        <Button size="sm" variant="ghost" onClick={() => void exportData(u)}>
+          Export data
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => { setConfirmEmail(""); setDeleting(u); }}>
+          Delete
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setChange({ user: u, status: "approved" })}>
+          Reactivate
+        </Button>
+      </>
     );
   };
 
@@ -376,6 +426,44 @@ export default function AdminUsersPage() {
         <p className="text-sm leading-relaxed text-ink-600">
           {help ? HELP_COPY[help.action].body(help.user.name || help.user.email) : ""}
         </p>
+      </Modal>
+
+      <Modal
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title="Delete this account for good?"
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" size="md" onClick={() => setDeleting(null)}>
+              Keep it
+            </Button>
+            <Button
+              variant="danger"
+              size="md"
+              disabled={saving || !deleting || confirmEmail.trim().toLowerCase() !== deleting.email}
+              onClick={() => void applyDelete()}
+            >
+              {saving ? "Deleting…" : "Delete account"}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-sm leading-relaxed text-ink-600">
+          <p>
+            This can&apos;t be undone. {deleting?.name || "Their"} sign-in, profile and sessions are removed, and any
+            upcoming appointments are cancelled with a notice to the other person. Their appointment history is
+            kept without their identity, or removed, as the practice&apos;s retention rule says.
+          </p>
+          <p>If their records may be needed, export their data first.</p>
+          <TextInput
+            name="confirmEmail"
+            label={`Type ${deleting?.email ?? "their email"} to confirm`}
+            autoComplete="off"
+            value={confirmEmail}
+            onChange={(e) => setConfirmEmail(e.target.value)}
+          />
+        </div>
       </Modal>
     </>
   );
