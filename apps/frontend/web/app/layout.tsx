@@ -19,7 +19,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 const TITLE = `Owalter — ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}`;
-const DESCRIPTION = `${PRACTICE.tagline}. One-to-one physical therapy with ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.title}, serving ${PRACTICE.serviceAreas.join(" and ")}. ${PRACTICE.mission}`;
+const DESCRIPTION = `${PRACTICE.tagline}. One-to-one physical therapy led by ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.title}, serving ${PRACTICE.serviceAreas.join(" and ")}. ${PRACTICE.mission}`;
 
 export const metadata: Metadata = {
   title: { default: TITLE, template: "%s · Owalter" },

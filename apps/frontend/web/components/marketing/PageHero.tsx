@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { LogoMark } from "@owalter/ui/brand/Logo";
-import type { ImageSlot } from "@/lib/data/images";
+import { IMAGE_BRIEFS, type ImageBrief, type ImageSlot } from "@/lib/data/images";
 import { BlendedPortrait } from "./BlendedPortrait";
 import { MediaFrame } from "./MediaFrame";
 import { Parallax } from "./Parallax";
@@ -84,7 +84,9 @@ export function PageHero({
         {image && !portrait && (
           <Reveal delay={120} className="relative mx-auto w-full max-w-[30rem] lg:mx-0 lg:justify-self-end">
             <MediaFrame slot={image} ratio={imageRatio} parallax={imageParallax} priority rounded="rounded-[2rem]" className="shadow-[0_40px_80px_-32px_rgba(0,0,0,0.6)]" />
-            <Parallax speed={-0.06} className="absolute -bottom-5 -left-5 sm:-left-8">
+            {/* His credential, only beside a real photo of the practice: never on a stock image. */}
+            {(IMAGE_BRIEFS[image] as ImageBrief).realOnly && (
+              <Parallax speed={-0.06} className="absolute -bottom-5 -left-5 sm:-left-8">
               <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 text-ink-900 shadow-[var(--shadow-lift)]">
                 <span className="flex h-9 w-9 items-center justify-center rounded-full bg-flame-550 font-display text-sm font-bold text-white">DPT</span>
                 <span className="text-[0.8125rem] leading-tight font-semibold">
@@ -93,7 +95,8 @@ export function PageHero({
                   Physical Therapy
                 </span>
               </div>
-            </Parallax>
+              </Parallax>
+            )}
           </Reveal>
         )}
       </div>

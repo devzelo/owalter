@@ -2,22 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, CalendarDays, Clock, Search, FileText } from "lucide-react";
-import { Badge } from "@owalter/ui/components/Badge";
+import { ArrowRight, CalendarDays, Clock, FileText, Search } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
-import { SearchInput, EmptyState } from "@owalter/ui/components/Bits";
-import { POSTS, BLOG_CATEGORIES } from "@/lib/data/blog";
+import { EmptyState } from "@owalter/ui/components/Bits";
 import { cn } from "@owalter/ui/lib/utils";
-
-/** Deterministic cover treatment per category — no stock photography. */
-const COVER: Record<string, string> = {
-  "Concierge Care": "from-flame-500 to-flame-600",
-  "Back & Sciatica": "from-blue-500 to-blue-700",
-  Knee: "from-violet-500 to-violet-600",
-  Neck: "from-mint-500 to-mint-600",
-  "Core & Exercise": "from-magenta-500 to-magenta-600",
-  Wellness: "from-amber-500 to-amber-600",
-};
+import { POSTS, BLOG_CATEGORIES } from "@/lib/data/blog";
+import { CARD, CARD_FOCUS, coverFor, FilterChip, PostCard, Rings, SearchField } from "./ResourceParts";
 
 export function BlogList() {
   const [category, setCategory] = useState("All");
@@ -41,54 +31,44 @@ export function BlogList() {
   }, [category, query]);
 
   const [featured, ...rest] = filtered;
+  const reset = () => {
+    setCategory("All");
+    setQuery("");
+  };
 
   return (
     <>
       {/* Filters */}
       <div className="mb-10 flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Filter by topic" className="flex flex-wrap gap-2">
           {BLOG_CATEGORIES.map((c) => (
-            <button
+            <FilterChip
               key={c}
+              active={category === c}
               onClick={() => setCategory(c)}
-              className={cn(
-                "rounded-xl border px-3.5 py-2 pointer-coarse:min-h-11 text-[0.8125rem] font-semibold transition-all duration-200",
-                category === c
-                  ? "border-flame-550 bg-flame-550 text-white shadow-[var(--shadow-glow-flame)]"
-                  : "border-ink-200 bg-white text-ink-600 hover:-translate-y-0.5 hover:border-flame-300 hover:text-flame-600",
-              )}
+              count={c === "All" ? undefined : POSTS.filter((p) => p.category === c).length}
             >
               {c}
-              {c !== "All" && (
-                <span className="ml-1.5 text-[0.6875rem] font-medium">
-                  {POSTS.filter((p) => p.category === c).length}
-                </span>
-              )}
-            </button>
+            </FilterChip>
           ))}
         </div>
-        <SearchInput
-          placeholder="Search articles…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          wrapClassName="ml-auto w-full sm:w-72"
-        />
+        <div className="w-full sm:ml-auto sm:w-auto">
+          <SearchField label="Search articles" placeholder="Search articles…" value={query} onChange={setQuery} />
+        </div>
       </div>
 
+      <p role="status" className="sr-only">
+        {filtered.length === 0 ? "No articles match." : `${filtered.length} articles shown.`}
+      </p>
+
       {filtered.length === 0 ? (
-        <div className="rounded-3xl border border-ink-100 bg-white">
+        <div className="rounded-[1.75rem] border border-ink-100 bg-white">
           <EmptyState
             icon={<Search size={26} />}
             title="No articles match"
-            body="Try a different category or clear the search."
+            body="Try a different topic or clear the search."
             action={
-              <Button
-                size="md"
-                onClick={() => {
-                  setCategory("All");
-                  setQuery("");
-                }}
-              >
+              <Button size="md" pill onClick={reset}>
                 Show all articles
               </Button>
             }
@@ -96,108 +76,57 @@ export function BlogList() {
         </div>
       ) : (
         <>
-          {/* Featured */}
-          <Link
-            href={`/blog/${featured.slug}`}
-            className="group mb-8 grid overflow-hidden rounded-3xl border border-ink-100 bg-white shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] lg:grid-cols-2"
-          >
-            <div
-              className={cn(
-                "relative flex min-h-[13rem] items-center justify-center bg-gradient-to-br p-8",
-                COVER[featured.category] ?? "from-flame-500 to-flame-600",
-              )}
-            >
-              <div className="absolute inset-0 bg-grid-faint opacity-15" />
-              <FileText
-                size={72}
-                strokeWidth={1}
-                className="relative text-white/45"
-              />
-              <span className="absolute top-5 left-5 rounded-full bg-white/20 px-3 py-1 text-[0.6875rem] font-bold text-white backdrop-blur">
-                Latest
+          {/* Latest article, large */}
+          <Link href={`/blog/${featured.slug}`} className={cn(CARD, CARD_FOCUS, "mb-6 grid lg:grid-cols-[0.9fr_1.1fr]")}>
+            <div className={cn("relative flex min-h-[14rem] flex-col justify-between overflow-hidden p-7 sm:p-9", coverFor(featured.category))}>
+              <Rings className="-right-20 -bottom-24 h-[26rem] w-[26rem]" />
+              <span className="relative w-fit rounded-full border border-current/25 px-3 py-1 text-xs font-semibold tracking-[0.12em] uppercase">
+                Latest · {featured.category}
               </span>
+              <FileText
+                size={64}
+                strokeWidth={1.25}
+                aria-hidden
+                className="relative mt-10 transition-transform duration-300 group-hover:scale-110 motion-reduce:group-hover:scale-100"
+              />
             </div>
-            <div className="flex min-w-0 flex-col justify-center p-7 sm:p-9">
-              <Badge tone="flame">{featured.category}</Badge>
-              <h2 className="mt-4 font-display text-[1.5rem] leading-tight font-extrabold text-balance group-hover:text-flame-600 sm:text-[1.85rem]">
+            <div className="flex min-w-0 flex-col justify-center p-7 sm:p-10">
+              <h2 className="font-display text-[1.625rem] leading-[1.15] font-bold tracking-[-0.02em] text-balance text-ink-900 transition-colors group-hover:text-blue-600 sm:text-[2rem]">
                 {featured.title}
               </h2>
-              {featured.subtitle && (
-                <p className="mt-2 text-sm font-semibold text-ink-500">
-                  {featured.subtitle}
-                </p>
-              )}
-              <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-500">
-                {featured.excerpt}
-              </p>
-              <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-400">
+              {featured.subtitle && <p className="mt-3 text-[0.9375rem] font-semibold text-ink-700">{featured.subtitle}</p>}
+              <p className="mt-3 text-[1rem] leading-relaxed text-ink-600">{featured.excerpt}</p>
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.8125rem] text-ink-500">
                 <span className="flex items-center gap-1.5">
-                  <CalendarDays size={13} />
+                  <CalendarDays size={14} aria-hidden />
                   {featured.date}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Clock size={13} />
+                  <Clock size={14} aria-hidden />
                   {featured.readingMinutes} min read
                 </span>
                 <span>{featured.author}</span>
               </div>
-              <span className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-flame-600">
-                Read more
-                <ArrowRight
-                  size={16}
-                  className="transition-transform group-hover:translate-x-1"
-                />
+              <span className="mt-7 inline-flex items-center gap-2 text-sm font-bold text-blue-600">
+                Read the article
+                <ArrowRight size={16} aria-hidden className="transition-transform duration-200 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0" />
               </span>
             </div>
           </Link>
 
-          {/* Grid */}
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {rest.map((p) => (
-              <Link
-                key={p.slug}
-                href={`/blog/${p.slug}`}
-                className="group flex flex-col overflow-hidden rounded-3xl border border-ink-100 bg-white transition-all duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1.5 hover:shadow-[var(--shadow-lift)]"
-              >
-                <div
-                  className={cn(
-                    "relative flex h-36 items-center justify-center bg-gradient-to-br",
-                    COVER[p.category] ?? "from-flame-500 to-flame-600",
-                  )}
-                >
-                  <div className="absolute inset-0 bg-grid-faint opacity-15" />
-                  <FileText size={40} strokeWidth={1.2} className="relative text-white/45" />
-                  <span className="absolute top-4 left-4 rounded-full bg-white/20 px-2.5 py-1 text-[0.6875rem] font-bold text-white backdrop-blur">
-                    {p.category}
-                  </span>
-                </div>
+          {/* Everything else */}
+          {rest.length > 0 && (
+            <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {rest.map((p) => (
+                <li key={p.slug}>
+                  <PostCard post={p} as="h2" />
+                </li>
+              ))}
+            </ul>
+          )}
 
-                <div className="flex flex-1 flex-col p-6">
-                  <h3 className="text-[1.0625rem] leading-snug font-bold text-balance group-hover:text-flame-600">
-                    {p.title}
-                  </h3>
-                  <p className="mt-2.5 line-clamp-3 flex-1 text-[0.8125rem] leading-relaxed text-ink-500">
-                    {p.excerpt}
-                  </p>
-                  <div className="mt-5 flex items-center justify-between border-t border-ink-100 pt-4 text-[0.6875rem] text-ink-400">
-                    <span className="flex items-center gap-1.5">
-                      <CalendarDays size={12} />
-                      {p.date}
-                    </span>
-                    <span className="flex items-center gap-1.5">
-                      <Clock size={12} />
-                      {p.readingMinutes} min
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-
-          <p className="mt-8 text-center text-sm text-ink-400">
-            Showing{" "}
-            <span className="font-bold text-ink-700">{filtered.length}</span> of{" "}
-            {POSTS.length} articles
+          <p className="mt-10 text-center text-sm text-ink-600">
+            Showing <span className="font-bold text-ink-900">{filtered.length}</span> of {POSTS.length} articles
           </p>
         </>
       )}

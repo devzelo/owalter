@@ -47,7 +47,7 @@ export function HeroBookingForm({ className }: { className?: string }) {
           <h2 id="quick-book-title" className="font-display text-2xl font-bold">
             Book an evaluation
           </h2>
-          <p className="mt-1 text-sm text-ink-600">Tell us when suits you. Dr. Walters replies personally.</p>
+          <p className="mt-1 text-sm text-ink-600">Tell us when suits you. The practice replies personally.</p>
         </div>
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-flame-50 text-flame-600">
           <CalendarCheck size={20} aria-hidden />

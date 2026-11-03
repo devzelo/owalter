@@ -114,12 +114,15 @@ function LiveHeroBooking({ className }: { className?: string }) {
   // Keeps the visitor's choice when fresher data arrives, unless it's gone.
   const selection = useRef({ therapistId, serviceId });
   selection.current = { therapistId, serviceId };
+  const preferred = useRef<string | null>(null);
 
   useEffect(() => {
     let stale = false;
+    // "Book with …" on a team card links here with ?with=<therapist id>.
+    preferred.current ??= new URLSearchParams(window.location.search).get("with");
     const apply = (res: PublicBookingResponse) => {
       if (stale) return;
-      const t = res.therapists.find((x) => x.id === selection.current.therapistId) ?? res.therapists[0];
+      const t = res.therapists.find((x) => x.id === (selection.current.therapistId || preferred.current)) ?? res.therapists[0];
       setInfo(res);
       setLoadFailed(false);
       setTherapistId(t?.id ?? "");

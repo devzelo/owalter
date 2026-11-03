@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { PageHero } from "@/components/marketing/PageHero";
+import { Section } from "@/components/marketing/Section";
 import { BlogList } from "@/components/resources/BlogList";
 import { Button } from "@owalter/ui/components/Button";
 import { CalendarCheck, ArrowRight } from "lucide-react";
@@ -26,23 +28,23 @@ export default function BlogPage() {
         body={`${POSTS.length} articles written by ${PRACTICE.practitioner.name} — on what actually causes pain, what to do about it, and how to keep the progress you make.`}
         actions={
           <>
-            <Button href="/#book" size="lg">
-              <CalendarCheck size={18} />
+            <Button href="/#book" size="lg" pill>
+              <CalendarCheck size={18} aria-hidden />
               Book an evaluation
             </Button>
-            <Button href="/resources" variant="outline" size="lg">
+            <Button href="/resources" variant="outline" size="lg" pill>
               All resources
-              <ArrowRight size={17} />
+              <ArrowRight size={17} aria-hidden />
             </Button>
           </>
         }
       />
 
-      <section className="py-16 sm:py-20">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <BlogList />
-        </div>
-      </section>
+      <Section tone="cream">
+        <BlogList />
+      </Section>
+
+      <ClosingCta light="Pain that isn't" strong="settling on its own?" />
     </>
   );
 }

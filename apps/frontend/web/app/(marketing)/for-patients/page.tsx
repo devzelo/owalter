@@ -2,33 +2,35 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
-  CalendarCheck,
-  Phone,
-  LayoutDashboard,
-  CalendarDays,
-  MessageSquare,
-  Video,
-  Dumbbell,
   Bell,
-  CheckCircle2,
-  Quote,
+  CalendarCheck,
+  CalendarDays,
+  ClipboardCheck,
+  Dumbbell,
+  Hand,
+  LayoutDashboard,
+  MessageSquare,
+  Route,
   Smartphone,
+  Video,
 } from "lucide-react";
-import { PageHero } from "@/components/marketing/PageHero";
 import { Button } from "@owalter/ui/components/Button";
-import { Badge } from "@owalter/ui/components/Badge";
-import { Avatar } from "@owalter/ui/components/Avatar";
-import { Reveal, SectionLabel } from "@/components/marketing/Reveal";
+import { ClosingCta } from "@/components/marketing/ClosingCta";
+import { GoogleReviewsBadge } from "@/components/marketing/GoogleReviews";
+import { PageHero } from "@/components/marketing/PageHero";
+import { Reveal } from "@/components/marketing/Reveal";
+import { ReviewSpotlight } from "@/components/marketing/ReviewSpotlight";
+import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
+import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { api } from "@/lib/api";
-import { PRACTICE, TESTIMONIALS, APPROACH } from "@/lib/data/site";
+import { PRACTICE, TESTIMONIALS } from "@/lib/data/site";
 
 export const metadata: Metadata = {
   title: "For Patients",
   description: `What to expect as a patient of ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — how appointments work, and what the Owalter patient portal gives you between visits.`,
   openGraph: {
     title: "For Patients · Owalter",
-    description:
-      "How appointments work, and what the patient portal gives you between visits.",
+    description: "How appointments work, and what the patient portal gives you between visits.",
     type: "website",
   },
 };
@@ -40,6 +42,32 @@ const PORTAL = [
   { icon: MessageSquare, name: "Messages", body: "Ask a question between visits without waiting for the next appointment." },
   { icon: Video, name: "Video consultation", body: "A waiting room and device check, so a remote review starts on time." },
   { icon: Bell, name: "Notifications", body: "Reminders before each session and a nudge when something is due." },
+];
+
+/** Working today on real data; the rest are marked "On the way" in live mode. */
+const LIVE_PORTAL = new Set(["Appointments"]);
+
+const JOURNEY = [
+  {
+    icon: <CalendarCheck size={26} aria-hidden />,
+    title: "Book a time",
+    body: "Request a time on the website, or call the practice. In the clinic, at home, or by video where it's offered.",
+  },
+  {
+    icon: <ClipboardCheck size={26} aria-hidden />,
+    title: "Evaluation",
+    body: "A thorough assessment to establish what is actually causing your pain, before any treatment starts.",
+  },
+  {
+    icon: <Hand size={26} aria-hidden />,
+    title: "Treatment that fits",
+    body: "Gentle manual therapy to restore mobility and release tension, then targeted exercise to rebuild strength, towards measurable, personalized targets.",
+  },
+  {
+    icon: <Route size={26} aria-hidden />,
+    title: "A path you can keep",
+    body: "A clear, easy-to-follow plan for self-maintenance, so you know how to look after the progress once treatment ends.",
+  },
 ];
 
 export default function ForPatientsPage() {
@@ -54,171 +82,121 @@ export default function ForPatientsPage() {
         body={`${PRACTICE.subTagline} Here is what to expect from your first call to the day you no longer need us.`}
         actions={
           <>
-            <Button href="/#book" size="lg">
-              <CalendarCheck size={18} />
+            <Button href="/#book" size="lg" pill>
+              <CalendarCheck size={18} aria-hidden />
               Book an evaluation
             </Button>
-            <Button href="/patient" variant="blue" size="lg">
-              <Smartphone size={18} />
-              Tour the patient portal
+            <Button href={api ? "/signup" : "/patient"} variant="outline" size="lg" pill>
+              <Smartphone size={18} aria-hidden />
+              {api ? "Create a patient account" : "Tour the patient portal"}
             </Button>
           </>
         }
       />
 
-      {/* What to expect */}
-      <section className="py-20 sm:py-24">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <SectionLabel>What to expect</SectionLabel>
-            <h2 className="mt-5 font-display text-[2rem] leading-[1.12] font-extrabold text-balance sm:text-[2.5rem]">
-              Care that treats you as one person
-            </h2>
+      {/* =============================== THE JOURNEY =============================== */}
+      <Section>
+        <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+          <Reveal className="lg:sticky lg:top-36 lg:self-start">
+            <Eyebrow>What to expect</Eyebrow>
+            <Headline light="Care that treats you" strong="as one person" className="mt-5" />
+            <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-ink-600">
+              No guesswork and no printed handout: you always know what is happening and why, from the first call to
+              the day you no longer need us.
+            </p>
+            <Button href="/#book" size="lg" pill className="mt-8">
+              <CalendarCheck size={18} aria-hidden />
+              Book an evaluation
+            </Button>
           </Reveal>
-
-          <div className="mt-14 grid gap-5 sm:grid-cols-2">
-            {APPROACH.map((a, i) => (
-              <Reveal key={a.title} delay={(i % 2) * 80}>
-                <div className="flex h-full gap-4 rounded-3xl border border-ink-100 bg-white p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-flame-200 hover:shadow-[var(--shadow-lift)]">
-                  <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-flame-500" />
-                  <div className="min-w-0">
-                    <h3 className="text-[1.0625rem] font-bold">{a.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-500">
-                      {a.body}
-                    </p>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
+          <StepTimeline steps={JOURNEY} />
         </div>
-      </section>
+      </Section>
 
-      {/* Portal */}
-      <section className="bg-cream-100 py-20 sm:py-24">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <SectionLabel>The patient portal</SectionLabel>
-            <h2 className="mt-5 font-display text-[2rem] leading-[1.12] font-extrabold text-balance sm:text-[2.5rem]">
-              Your program, between visits
-            </h2>
-            <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-500">
-              The web version of the Owalter app. Everything your care needs, in
-              one place.
+      {/* ================================= PORTAL ================================= */}
+      <Section tone="cream">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <Reveal className="max-w-2xl">
+            <Headline light="Your program," strong="between visits" />
+            <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
+              The web version of the Owalter app. Everything your care needs, in one place.
+              {api && " Appointments work today; the other tools are on the way, and marked as such."}
             </p>
           </Reveal>
-
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {PORTAL.map((p, i) => (
-              <Reveal key={p.name} delay={(i % 3) * 60}>
-                <div className="group h-full rounded-3xl border border-ink-100 bg-white p-7 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[var(--shadow-lift)]">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-flame-50 text-flame-600 transition-colors group-hover:bg-flame-500 group-hover:text-white">
-                    <p.icon size={21} />
-                  </span>
-                  <h3 className="mt-5 text-[1.0625rem] font-bold">{p.name}</h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-ink-500">
-                    {p.body}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-
-          <Reveal delay={200} className="mt-12 text-center">
+          <Reveal delay={80} className="flex flex-col items-start gap-2">
             {api ? (
               <>
-                <Button href="/signup" size="lg">
+                <Button href="/signup" size="lg" pill>
                   Create your account
-                  <ArrowRight size={18} />
+                  <ArrowRight size={18} aria-hidden />
                 </Button>
-                <p className="mt-3 text-xs text-ink-400">
+                <p className="text-sm text-ink-600">
                   Already registered?{" "}
-                  <Link href="/login?portal=patient" className="font-semibold text-flame-600 hover:underline">
+                  <Link href="/login?portal=patient" className="font-semibold text-blue-600 underline underline-offset-2">
                     Log in
                   </Link>
                 </p>
               </>
             ) : (
               <>
-                <Button href="/patient" size="lg">
+                <Button href="/patient" size="lg" pill>
                   Open the portal demo
-                  <ArrowRight size={18} />
+                  <ArrowRight size={18} aria-hidden />
                 </Button>
-                <p className="mt-3 text-xs text-ink-400">
-                  A working frontend demonstration with sample data — no sign-in
-                  required.
-                </p>
+                <p className="text-sm text-ink-600">A working demonstration with sample data, no sign-in required.</p>
               </>
             )}
           </Reveal>
         </div>
-      </section>
 
-      {/* Testimonial */}
-      <section className="bg-ink-900 py-20 text-white sm:py-24">
-        <div className="mx-auto max-w-3xl px-5 text-center sm:px-8">
-          <Reveal>
-            <Quote size={36} className="mx-auto text-flame-400" />
-            <blockquote
-              lang={TESTIMONIALS[0].language}
-              className="mt-7 font-display text-xl leading-[1.5] font-bold text-balance text-white sm:text-[1.6rem]"
-            >
-              {TESTIMONIALS[0].quote}
-            </blockquote>
-            {TESTIMONIALS[0].translation && (
-              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ink-300 italic">
-                {TESTIMONIALS[0].translation}
-              </p>
-            )}
-            <div className="mt-8 flex items-center justify-center gap-3">
-              <Avatar name={TESTIMONIALS[0].name} size="md" />
-              <div className="text-left">
-                <p className="text-sm font-bold text-white">
-                  {TESTIMONIALS[0].name}
-                </p>
-                <p className="text-xs text-ink-300">Patient</p>
+        <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {PORTAL.map((p, i) => (
+            <Reveal as="li" key={p.name} delay={(i % 3) * 70}>
+              <div className="group h-full rounded-[1.75rem] border border-ink-100 bg-white p-7 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-flame-200 hover:shadow-[var(--shadow-lift)] motion-reduce:hover:translate-y-0">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-flame-50 text-flame-600 transition-colors duration-300 group-hover:bg-flame-550 group-hover:text-white">
+                    <p.icon size={21} aria-hidden />
+                  </span>
+                  {api && (
+                    <span
+                      className={
+                        LIVE_PORTAL.has(p.name)
+                          ? "rounded-full bg-mint-50 px-2.5 py-1 text-xs font-semibold text-mint-700"
+                          : "rounded-full bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-600"
+                      }
+                    >
+                      {LIVE_PORTAL.has(p.name) ? "Available now" : "On the way"}
+                    </span>
+                  )}
+                </div>
+                <h3 className="mt-5 font-display text-lg font-bold text-ink-900">{p.name}</h3>
+                <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-ink-600">{p.body}</p>
               </div>
-            </div>
-            <Button href="/reviews" variant="primary" size="lg" className="mt-9">
-              All reviews
-              <ArrowRight size={17} />
-            </Button>
-          </Reveal>
-        </div>
-      </section>
+            </Reveal>
+          ))}
+        </ul>
+      </Section>
 
-      {/* CTA */}
-      <section className="py-20 sm:py-24">
-        <div className="mx-auto max-w-3xl px-5 text-center sm:px-8">
+      {/* ================================= REVIEWS ================================= */}
+      <Section tone="dark">
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <Reveal>
-            <h2 className="font-display text-[2rem] leading-[1.12] font-extrabold text-balance sm:text-[2.5rem]">
-              Ready to get started?
-            </h2>
-            <p className="mx-auto mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-ink-500">
-              {PRACTICE.contactPromise}
-            </p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Button href="/#book" size="lg">
-                <CalendarCheck size={18} />
-                Book an evaluation
-              </Button>
-              <Button href={PRACTICE.phoneHref} variant="outline" size="lg">
-                <Phone size={17} />
-                {PRACTICE.phone}
-              </Button>
-            </div>
-            <p className="mt-6 text-sm text-ink-500">
-              New here?{" "}
-              <Link
-                href="/signup"
-                className="font-bold text-flame-600 underline underline-offset-2 pointer-coarse:py-3"
-              >
-                Create a patient account
-              </Link>
-            </p>
+            <Headline light="In their" strong="own words" tone="white" />
+          </Reveal>
+          <Reveal delay={80} className="flex flex-wrap items-center gap-4">
+            <GoogleReviewsBadge tone="dark" />
+            <Link href="/reviews" className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-bold text-white underline-offset-4 hover:underline">
+              All reviews
+              <ArrowRight size={17} aria-hidden />
+            </Link>
           </Reveal>
         </div>
-      </section>
+        <div className="mt-12">
+          <ReviewSpotlight reviews={TESTIMONIALS} />
+        </div>
+      </Section>
+
+      <ClosingCta light="Ready to" strong="get started?" />
     </>
   );
 }

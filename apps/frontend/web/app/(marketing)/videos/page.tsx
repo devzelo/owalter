@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  PlayCircle,
-  ExternalLink,
-  ArrowRight,
-  Youtube,
-  Play,
-} from "lucide-react";
-import { PageHero } from "@/components/marketing/PageHero";
+import { ArrowRight, ExternalLink, Youtube } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
+import { ClosingCta } from "@/components/marketing/ClosingCta";
+import { PageHero } from "@/components/marketing/PageHero";
 import { Reveal } from "@/components/marketing/Reveal";
-import { PractitionerImage } from "@/components/brand/PractitionerPhoto";
+import { Headline, Section } from "@/components/marketing/Section";
+import { HUB_CARD, Rings, hubTone } from "@/components/resources/HubCover";
+import { VideoCover } from "@/components/resources/VideoCover";
+import { VideoPresenter } from "@/components/resources/VideoPresenter";
 import { VIDEO_CATEGORIES, YOUTUBE_CHANNEL } from "@/lib/data/media";
 import { PRACTICE } from "@/lib/data/site";
-import { cn } from "@owalter/ui/lib/utils";
 
 export const metadata: Metadata = {
   title: "Videos",
@@ -24,15 +21,6 @@ export const metadata: Metadata = {
       "Guided stretches, clinic clips, Pilates and interviews on movement and recovery.",
     type: "website",
   },
-};
-
-const GRADIENT: Record<string, string> = {
-  flame: "from-flame-500 to-flame-600",
-  blue: "from-blue-500 to-blue-700",
-  magenta: "from-magenta-500 to-magenta-600",
-  mint: "from-mint-500 to-mint-600",
-  violet: "from-violet-500 to-violet-600",
-  amber: "from-amber-500 to-amber-600",
 };
 
 export default function VideosPage() {
@@ -46,101 +34,70 @@ export default function VideosPage() {
         actions={
           <>
             <Button href={YOUTUBE_CHANNEL} size="lg">
-              <Youtube size={18} />
+              <Youtube size={18} aria-hidden />
               Visit the YouTube channel
-              <ExternalLink size={14} />
+              <ExternalLink size={14} aria-hidden />
             </Button>
             <Button href="/resources" variant="outline" size="lg">
               All resources
-              <ArrowRight size={17} />
+              <ArrowRight size={17} aria-hidden />
             </Button>
           </>
         }
       />
 
-      <section className="py-16 sm:py-20">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {VIDEO_CATEGORIES.map((c, i) => (
-              <Reveal key={c.slug} delay={(i % 3) * 70}>
-                <Link
-                  href={`/videos/${c.slug}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-3xl border border-ink-100 bg-white transition-all duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1.5 hover:shadow-[var(--shadow-lift)]"
-                >
-                  <div className="relative aspect-video overflow-hidden">
-                    {/* Presenter poster — Dr. Walters fronts every series */}
-                    <PractitionerImage
-                      rounded="rounded-none"
-                      overlay={false}
-                      className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-105"
+      <Section>
+        <Reveal className="max-w-2xl">
+          <Headline light="Pick a" strong="series" />
+        </Reveal>
+
+        <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {VIDEO_CATEGORIES.map((c, i) => (
+            <Reveal as="li" key={c.slug} delay={(i % 3) * 70}>
+              <Link href={`/videos/${c.slug}`} className={`${HUB_CARD} focus-visible:ring-3 focus-visible:ring-blue-400 focus-visible:outline-none`}>
+                <VideoCover tone={hubTone(i)} number={i + 1} className="aspect-video" />
+                <div className="flex flex-1 flex-col p-7 pt-6">
+                  <h2 className="font-display text-xl font-bold text-ink-900 group-hover/card:text-blue-600">{c.name}</h2>
+                  <p className="mt-2.5 flex-1 text-[0.9375rem] leading-relaxed text-ink-600">{c.blurb}</p>
+                  <div className="mt-6 flex items-center justify-between gap-4 border-t border-ink-100 pt-5">
+                    <VideoPresenter />
+                    <ArrowRight
+                      size={18}
+                      aria-hidden
+                      className="shrink-0 text-blue-600 transition-transform duration-200 group-hover/card:translate-x-1 motion-reduce:group-hover/card:translate-x-0"
                     />
-                    <span
-                      className={cn(
-                        "pointer-events-none absolute inset-0 bg-gradient-to-tr opacity-70 mix-blend-multiply",
-                        GRADIENT[c.accent],
-                      )}
-                    />
-                    <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-900/80 via-ink-900/10 to-transparent" />
-
-                    <span className="absolute inset-0 flex items-center justify-center">
-                      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/95 text-ink-900 shadow-xl transition-transform duration-300 group-hover:scale-110">
-                        <Play size={20} className="ml-1 fill-current" />
-                      </span>
-                    </span>
-
-                    <span className="absolute top-4 left-4 rounded-full bg-white/25 px-2.5 py-1 text-[0.6875rem] font-bold text-white backdrop-blur">
-                      Series
-                    </span>
-                    <span className="absolute right-4 bottom-3 left-4 truncate text-[0.6875rem] font-semibold text-white/90">
-                      Presented by {PRACTICE.practitioner.name}
-                    </span>
                   </div>
-
-                  <div className="flex flex-1 flex-col p-6">
-                    <h2 className="text-[1.0625rem] font-bold group-hover:text-flame-600">
-                      {c.name}
-                    </h2>
-                    <p className="mt-2.5 flex-1 text-[0.8125rem] leading-relaxed text-ink-500">
-                      {c.blurb}
-                    </p>
-                    <span className="mt-5 inline-flex items-center gap-1.5 border-t border-ink-100 pt-4 text-[0.8125rem] font-bold text-flame-600">
-                      Watch the series
-                      <ArrowRight
-                        size={14}
-                        className="transition-transform group-hover:translate-x-1"
-                      />
-                    </span>
-                  </div>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
-
-          {/* Channel callout */}
-          <Reveal delay={140}>
-            <div className="mt-10 flex flex-wrap items-center justify-between gap-6 rounded-3xl border border-ink-100 bg-ink-900 p-8 text-white sm:p-10">
-              <div className="flex min-w-0 items-start gap-4">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/8 text-flame-400">
-                  <Youtube size={22} />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="font-display text-xl font-bold text-white">
-                    Every video lives on YouTube
-                  </h2>
-                  <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-ink-300">
-                    Dr. Walters publishes the full library on his channel — new
-                    stretches, clips and interviews are posted there first.
-                  </p>
                 </div>
+              </Link>
+            </Reveal>
+          ))}
+        </ul>
+
+        {/* Channel callout */}
+        <Reveal delay={140}>
+          <div className="relative isolate mt-10 flex flex-wrap items-center justify-between gap-6 overflow-hidden rounded-[1.75rem] bg-cream-100 p-7 sm:p-10">
+            <Rings className="-top-20 -right-12 h-80 w-80 text-flame-500 opacity-15" />
+            <div className="relative flex min-w-0 items-start gap-5">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-flame-550 text-white">
+                <Youtube size={22} aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <h2 className="font-display text-2xl font-bold text-ink-900">Every video lives on YouTube</h2>
+                <p className="mt-2 max-w-xl text-[0.9375rem] leading-relaxed text-ink-600">
+                  Dr. Walters publishes the full library on his channel — new stretches, clips and interviews are posted
+                  there first.
+                </p>
               </div>
-              <Button href={YOUTUBE_CHANNEL} size="lg">
-                Open the channel
-                <ExternalLink size={16} />
-              </Button>
             </div>
-          </Reveal>
-        </div>
-      </section>
+            <Button href={YOUTUBE_CHANNEL} size="lg" pill className="relative">
+              Open the channel
+              <ExternalLink size={16} aria-hidden />
+            </Button>
+          </div>
+        </Reveal>
+      </Section>
+
+      <ClosingCta tone="cream" />
     </>
   );
 }

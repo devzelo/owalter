@@ -1,58 +1,23 @@
 import type { Metadata } from "next";
-import {
-  ArrowRight,
-  CalendarCheck,
-  Phone,
-  ClipboardList,
-  Hand,
-  Activity,
-  AlignHorizontalJustifyCenter,
-  Home as HomeIcon,
-  HeartPulse,
-  CheckCircle2,
-  Thermometer,
-  StretchHorizontal,
-  Info,
-} from "lucide-react";
-import { PageHero } from "@/components/marketing/PageHero";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, CalendarCheck, CheckCircle2, Phone, StretchHorizontal, Thermometer } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
-import { Badge } from "@owalter/ui/components/Badge";
-import { Reveal, SectionLabel } from "@/components/marketing/Reveal";
-import { PractitionerImage } from "@/components/brand/PractitionerPhoto";
-import {
-  PRACTICE,
-  SERVICES,
-  CONDITIONS,
-  BACK_PAIN_DETAIL,
-} from "@/lib/data/site";
+import { ClosingCta } from "@/components/marketing/ClosingCta";
+import { MediaFrame } from "@/components/marketing/MediaFrame";
+import { PageHero } from "@/components/marketing/PageHero";
+import { Reveal } from "@/components/marketing/Reveal";
+import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
+import { CONDITION_IMAGE, SERVICE_IMAGE } from "@/lib/data/images";
+import { BACK_PAIN_DETAIL, CONDITIONS, PRACTICE, SERVICES } from "@/lib/data/site";
 
 export const metadata: Metadata = {
   title: "Physical Therapy",
-  description: `Physical therapy evaluation, treatment, movement analysis, biomechanical realignment, home health and chronic pain care with ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} in Pembroke Pines and Fort Lauderdale, FL.`,
+  description: `Physical therapy evaluation, treatment, movement analysis, biomechanical realignment, home health and chronic pain care with ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}, in ${PRACTICE.serviceAreas.join(" and ")}.`,
   openGraph: {
     title: "Physical Therapy · Owalter",
-    description:
-      "Six services delivered one-to-one, built around a thorough assessment of what is actually causing your pain.",
+    description: "Six services delivered one-to-one, built around a thorough assessment of what is actually causing your pain.",
     type: "website",
   },
-};
-
-const SERVICE_ICON: Record<string, typeof Hand> = {
-  clipboard: ClipboardList,
-  hand: Hand,
-  activity: Activity,
-  align: AlignHorizontalJustifyCenter,
-  home: HomeIcon,
-  heart: HeartPulse,
-};
-
-const ACCENT_SOLID: Record<string, string> = {
-  flame: "bg-flame-500",
-  blue: "bg-blue-500",
-  magenta: "bg-magenta-500",
-  mint: "bg-mint-500",
-  violet: "bg-violet-500",
-  amber: "bg-amber-500",
 };
 
 export default function PhysicalTherapyPage() {
@@ -67,239 +32,166 @@ export default function PhysicalTherapyPage() {
         body="Every plan starts with a thorough assessment. Once the cause of the pain is clear, a specialized combination of physical therapy methods is used to manage and relieve it."
         actions={
           <>
-            <Button href="/#book" size="lg">
-              <CalendarCheck size={18} />
+            <Button href="/#book" size="lg" pill>
+              <CalendarCheck size={18} aria-hidden />
               Book an evaluation
             </Button>
-            <Button href={PRACTICE.phoneHref} variant="outline" size="lg">
-              <Phone size={17} />
+            <Button href={PRACTICE.phoneHref} variant="outline" size="lg" pill>
+              <Phone size={17} aria-hidden />
               {PRACTICE.phone}
             </Button>
           </>
         }
       />
 
-      {/* Services */}
-      <section className="py-20 sm:py-24">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <SectionLabel>Services</SectionLabel>
-            <h2 className="mt-5 font-display text-[2rem] leading-[1.12] font-extrabold text-balance sm:text-[2.5rem]">
-              Six ways I can help
-            </h2>
+      {/* ================================ SERVICES ================================ */}
+      <Section>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <Reveal className="max-w-2xl">
+            <Headline light="Six ways" strong="I can help" />
+            <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
+              All delivered one-to-one, and all built around what your assessment actually shows.
+            </p>
           </Reveal>
-
-          <div className="mt-14 space-y-5">
-            {SERVICES.map((s, i) => {
-              const Icon = SERVICE_ICON[s.icon] ?? Hand;
-              return (
-                <Reveal key={s.id} delay={(i % 3) * 60}>
-                  <div className="group flex flex-wrap items-start gap-6 rounded-3xl border border-ink-100 bg-white p-7 transition-all duration-300 hover:-translate-y-1 hover:border-flame-200 hover:shadow-[var(--shadow-lift)] sm:p-8">
-                    <span
-                      className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-white ${ACCENT_SOLID[s.accent]}`}
-                    >
-                      <Icon size={24} />
-                    </span>
-                    <div className="min-w-[14rem] flex-1">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h3 className="font-display text-xl font-bold">{s.name}</h3>
-                        <Badge tone="neutral">
-                          0{i + 1}
-                        </Badge>
-                      </div>
-                      <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-ink-500">
-                        {s.summary}
-                      </p>
-                    </div>
-                    <Button
-                      href="/contact"
-                      variant="outline"
-                      size="md"
-                      className="shrink-0"
-                    >
-                      Enquire
-                      <ArrowRight size={15} />
-                    </Button>
-                  </div>
-                </Reveal>
-              );
-            })}
-          </div>
         </div>
-      </section>
 
-      {/* What do I treat */}
-      <section className="bg-cream-100 py-20 sm:py-24">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <SectionLabel>What do I treat?</SectionLabel>
-            <h2 className="mt-5 font-display text-[2rem] leading-[1.12] font-extrabold text-balance sm:text-[2.5rem]">
-              Five areas of the body
-            </h2>
+        <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {SERVICES.map((s, i) => (
+            <Reveal as="li" key={s.id} delay={(i % 3) * 70}>
+              <div className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-ink-100 bg-white transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] motion-reduce:hover:translate-y-0">
+                <MediaFrame slot={SERVICE_IMAGE[s.id] ?? "session-treatment"} ratio="16/10" zoomOnHover rounded="rounded-none">
+                  <span aria-hidden className="absolute top-4 left-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 font-display text-sm font-bold text-ink-900 tabular-nums">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </MediaFrame>
+                <div className="flex flex-1 flex-col p-7">
+                  <h3 className="font-display text-xl font-bold text-ink-900">{s.name}</h3>
+                  <p className="mt-2.5 flex-1 text-[0.9375rem] leading-relaxed text-ink-600">{s.summary}</p>
+                  <Link
+                    href="/contact"
+                    className="mt-6 inline-flex items-center gap-2 self-start text-sm font-bold text-blue-600 underline-offset-4 hover:underline"
+                  >
+                    Ask about this
+                    <ArrowRight size={15} aria-hidden className="transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </Link>
+                </div>
+              </div>
+            </Reveal>
+          ))}
+        </ul>
+      </Section>
+
+      {/* ============================= WHAT DO I TREAT ============================= */}
+      <Section tone="cream">
+        <Reveal className="max-w-2xl">
+          <Headline light="Five areas" strong="of the body" />
+          <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
+            Whichever it is, the approach is the same: assessment first, then a plan built for you.
+          </p>
+        </Reveal>
+
+        {/* Phones: swipe sideways. Desktop: five across. */}
+        <ul className="-mx-5 mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
+          {CONDITIONS.map((c, i) => {
+            const isBack = c.id === "back-sciatica";
+            const card = (
+              <MediaFrame slot={CONDITION_IMAGE[c.id] ?? "condition-foot-ankle"} ratio="3/4" zoomOnHover rounded="rounded-[1.5rem]" className="ring-blue-400 ring-offset-2 group-focus-visible:ring-3">
+                <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-blue-950/85 via-blue-950/10 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-5">
+                  <h3 className="font-display text-xl leading-tight font-bold text-white">{c.name}</h3>
+                  <p className="mt-1.5 line-clamp-3 text-[0.8125rem] leading-snug text-blue-100">{c.blurb}</p>
+                </div>
+                {isBack && (
+                  <span className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-ink-900 transition-transform group-hover:rotate-45">
+                    <ArrowUpRight size={17} aria-hidden />
+                  </span>
+                )}
+              </MediaFrame>
+            );
+            return (
+              <Reveal as="li" key={c.id} delay={i * 60} className="w-[72%] shrink-0 snap-start sm:w-auto">
+                {/* Back pain is written up in full below. */}
+                {isBack ? (
+                  <a href="#back-pain" className="group block focus-visible:outline-none" aria-label={`${c.name}: read more below`}>
+                    {card}
+                  </a>
+                ) : (
+                  card
+                )}
+              </Reveal>
+            );
+          })}
+        </ul>
+      </Section>
+
+      {/* ================================ BACK PAIN ================================ */}
+      <Section id="back-pain" tone="dark" className="scroll-mt-24">
+        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+          <Reveal>
+            <Eyebrow tone="light">In detail</Eyebrow>
+            <Headline light="Back pain" strong="physical therapy" tone="white" className="mt-5" />
+            <p className="mt-5 text-[1.0625rem] leading-relaxed text-blue-100">{BACK_PAIN_DETAIL.process}</p>
+            <h3 className="mt-9 font-display text-lg font-bold text-white">Conditions this covers</h3>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {BACK_PAIN_DETAIL.treats.map((t) => (
+                <li key={t} className="flex items-start gap-3 text-[0.9375rem] text-blue-50">
+                  <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-flame-400" aria-hidden />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </Reveal>
 
-          <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {CONDITIONS.map((c, i) => (
-              <Reveal key={c.id} delay={(i % 3) * 70}>
-                <div className="flex h-full items-start gap-4 rounded-3xl border border-ink-100 bg-white p-6">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-flame-50 text-flame-600">
-                    <HeartPulse size={19} />
+          <div className="grid content-start gap-5 sm:grid-cols-2">
+            {BACK_PAIN_DETAIL.approaches.map((a, i) => (
+              <Reveal key={a.name} delay={100 + i * 80}>
+                <div className="h-full rounded-[1.75rem] border border-white/12 bg-white/[0.06] p-7 transition-colors duration-300 hover:bg-white/[0.09]">
+                  <span className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white ${i === 0 ? "bg-blue-500" : "bg-flame-550"}`}>
+                    {i === 0 ? <Thermometer size={21} aria-hidden /> : <StretchHorizontal size={21} aria-hidden />}
                   </span>
-                  <div className="min-w-0">
-                    <h3 className="text-[0.9375rem] font-bold">{c.name}</h3>
-                    <p className="mt-1 text-[0.8125rem] leading-relaxed text-ink-500">
-                      {c.blurb}
-                    </p>
-                  </div>
+                  <h3 className="mt-5 font-display text-lg font-bold text-white">{a.name}</h3>
+                  <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-blue-100">{a.body}</p>
                 </div>
               </Reveal>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Back pain — the one condition written up in full on the original site */}
-      <section className="py-20 sm:py-24">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <SectionLabel>In detail</SectionLabel>
-            <h2 className="mt-5 font-display text-[2rem] leading-[1.12] font-extrabold text-balance sm:text-[2.5rem]">
-              {BACK_PAIN_DETAIL.title}
-            </h2>
-            <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-500">
-              {BACK_PAIN_DETAIL.process}
-            </p>
-          </Reveal>
-
-          <div className="mt-14 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
-            {/* Conditions treated */}
-            <Reveal className="min-w-0">
-              <div className="h-full rounded-3xl border border-ink-100 bg-white p-7 sm:p-8">
-                <h3 className="font-display text-lg font-bold">
-                  Conditions this covers
-                </h3>
-                <ul className="mt-5 space-y-3">
-                  {BACK_PAIN_DETAIL.treats.map((t) => (
-                    <li key={t} className="flex items-start gap-3">
-                      <CheckCircle2
-                        size={18}
-                        className="mt-0.5 shrink-0 text-flame-500"
-                      />
-                      <span className="text-[0.9375rem] text-ink-600">{t}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Reveal>
-
-            {/* Approaches */}
-            <Reveal delay={100} className="min-w-0">
-              <div className="grid h-full gap-5 sm:grid-cols-2">
-                {BACK_PAIN_DETAIL.approaches.map((a, i) => (
-                  <div
-                    key={a.name}
-                    className="rounded-3xl border border-ink-100 bg-white p-7"
-                  >
-                    <span
-                      className={`flex h-12 w-12 items-center justify-center rounded-2xl text-white ${
-                        i === 0 ? "bg-blue-500" : "bg-flame-500"
-                      }`}
-                    >
-                      {i === 0 ? (
-                        <Thermometer size={21} />
-                      ) : (
-                        <StretchHorizontal size={21} />
-                      )}
-                    </span>
-                    <h3 className="mt-5 text-[1.0625rem] font-bold">{a.name}</h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-ink-500">
-                      {a.body}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </Reveal>
-          </div>
-
-          <Reveal delay={160}>
-            <div className="mt-8 flex gap-4 rounded-3xl border border-blue-100 bg-blue-50 p-6">
-              <Info size={20} className="mt-0.5 shrink-0 text-blue-600" />
-              <p className="text-sm leading-relaxed text-blue-900">
-                Back pain is written up here in full because it is the most
-                common reason people get in touch. The other four areas are
-                treated with the same approach — assessment first, then a plan
-                built for you. Call the practice to talk through your situation.
+            <Reveal delay={260} className="sm:col-span-2">
+              <p className="rounded-[1.25rem] border border-white/12 p-5 text-sm leading-relaxed text-blue-100">
+                Back pain is written up here in full because it is the most common reason people get in touch. The other
+                four areas are treated with the same approach: assessment first, then a plan built for you. Call the
+                practice to talk through your situation.
               </p>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Who you'll be working with */}
-      <section className="bg-cream-100 py-20 sm:py-24">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-            <Reveal className="min-w-0">
-              <PractitionerImage
-                overlay={false}
-                priority
-                className="mx-auto aspect-[4/5] w-full max-w-sm shadow-[var(--shadow-lift)]"
-              />
-            </Reveal>
-
-            <Reveal delay={100} className="min-w-0">
-              <SectionLabel>Who you&apos;ll see</SectionLabel>
-              <h2 className="mt-5 font-display text-[2rem] leading-[1.12] font-extrabold text-balance sm:text-[2.4rem]">
-                {PRACTICE.greeting}
-              </h2>
-              <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-500">
-                {PRACTICE.practitioner.title} and{" "}
-                {PRACTICE.practitioner.experience.toLowerCase()}. Every session
-                is one-to-one — the same person assesses you, treats you and
-                builds your plan.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Button href="/about" variant="outline" size="lg">
-                  More about Dr. Walters
-                  <ArrowRight size={17} />
-                </Button>
-                <Button href="/reviews" variant="ghost" size="lg">
-                  Patient reviews
-                </Button>
-              </div>
             </Reveal>
           </div>
         </div>
-      </section>
+      </Section>
 
-      {/* CTA */}
-      <section className="bg-ink-900 py-20 text-white sm:py-24">
-        <div className="mx-auto max-w-3xl px-5 text-center sm:px-8">
-          <Reveal>
-            <h2 className="font-display text-[2rem] leading-[1.12] font-extrabold text-balance text-white sm:text-[2.5rem]">
-              {PRACTICE.subTagline}
-            </h2>
-            <p className="mx-auto mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-ink-300">
-              {PRACTICE.mission}
+      {/* ============================= WHO YOU'LL SEE ============================= */}
+      <Section>
+        <div className="grid items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+          <Reveal className="min-w-0">
+            {/* Uncropped: the portrait carries his name and title. */}
+            <MediaFrame slot="portrait" ratio="640/718" rounded="rounded-[2rem]" className="mx-auto max-w-sm shadow-[0_40px_80px_-40px_rgba(8,19,42,0.5)] lg:mx-0" />
+          </Reveal>
+          <Reveal delay={100} className="min-w-0">
+            <Headline light="Hello! I'm" strong={PRACTICE.practitioner.name} />
+            <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
+              {PRACTICE.practitioner.title} and {PRACTICE.practitioner.experience.toLowerCase()}. Every session is
+              one-to-one: the same therapist assesses you, treats you and builds your plan.
             </p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Button href="/#book" size="lg">
-                <CalendarCheck size={18} />
-                Book an evaluation
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button href="/about" variant="dark" size="lg" pill>
+                More about Dr. Walters
+                <ArrowRight size={17} aria-hidden />
               </Button>
-              <Button
-                href={PRACTICE.phoneHref}
-                variant="outline"
-                size="lg"
-                className="border-white/25 bg-white/10 text-white hover:border-white/50 hover:bg-white/20 hover:text-white"
-              >
-                <Phone size={17} />
-                {PRACTICE.phone}
+              <Button href="/reviews" variant="outline" size="lg" pill>
+                Patient reviews
               </Button>
             </div>
           </Reveal>
         </div>
-      </section>
+      </Section>
+
+      <ClosingCta tone="cream" />
     </>
   );
 }

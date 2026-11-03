@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { ExternalLink, ArrowRight } from "lucide-react";
+import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { PageHero } from "@/components/marketing/PageHero";
+import { Section } from "@/components/marketing/Section";
 import { PodcastList } from "@/components/resources/PodcastList";
 import { Button } from "@owalter/ui/components/Button";
 import { PODCAST, EPISODES } from "@/lib/data/media";
@@ -25,23 +27,25 @@ export default function PodcastsPage() {
         body={PODCAST.description}
         actions={
           <>
-            <Button href={PODCAST.homeUrl} size="lg">
+            <Button href={PODCAST.homeUrl} size="lg" pill>
               Listen on rss.com
-              <ExternalLink size={16} />
+              <ExternalLink size={16} aria-hidden />
             </Button>
-            <Button href="/resources" variant="outline" size="lg">
+            <Button href="/resources" variant="outline" size="lg" pill>
               All resources
-              <ArrowRight size={17} />
+              <ArrowRight size={17} aria-hidden />
             </Button>
           </>
         }
       />
 
-      <section className="py-16 sm:py-20">
-        <div className="mx-auto max-w-5xl px-5 sm:px-8">
+      <Section tone="cream">
+        <div className="mx-auto max-w-5xl">
           <PodcastList />
         </div>
-      </section>
+      </Section>
+
+      <ClosingCta light="Working through" strong="an injury?" />
     </>
   );
 }

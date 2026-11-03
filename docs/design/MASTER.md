@@ -131,6 +131,15 @@ up.
 On phones, public pages get a **sticky bottom bar** with Call and Book, and
 the header always shows a call button.
 
+**Inner pages** use the same recipes: `PageHero` (photo, portrait or text-led),
+then sections from the list above, and always `ClosingCta` last. Therapist
+pages pass their own `actions` (log in, create an account) in place of Book
+and Call. `PageHero` shows the DPT credential chip only beside a real photo
+of the practice, never a stock image. `TeamSection` ("The practice's
+therapists", on the homepage and About) renders only once a second therapist
+is approved, so until then the site reads as Dr. Walters' practice; its "Book
+with …" links preselect that therapist in the hero widget (`/?with=<id>#book`).
+
 ## 5. Images
 
 - **Real first.** Dr. Walters, his clinic, and his sessions are shown only in
