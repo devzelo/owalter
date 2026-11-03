@@ -81,7 +81,9 @@ export function MediaFrame({
             className={cn(
               "absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 ease-[var(--ease-out-soft)]",
               brief.position,
-              state === "loaded" ? "opacity-100" : "opacity-0",
+              // Priority photos are often the largest element on the page: show them from the first paint,
+              // not after scripts run (that cost up to 4.6 s of LCP on a phone).
+              priority || state === "loaded" ? "opacity-100" : "opacity-0",
               zoomOnHover && "group-hover:scale-[1.06]",
             )}
           />

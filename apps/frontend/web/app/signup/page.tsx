@@ -274,7 +274,7 @@ export default function SignUpPage() {
             href="/login"
             className="font-bold text-flame-600 transition-colors hover:text-flame-700"
           >
-            Log In here
+            Log in here
           </Link>
         </p>
       </AuthShell>
@@ -346,7 +346,7 @@ export default function SignUpPage() {
         </span>
         <div>
           <h1 className="font-display text-[1.75rem] leading-tight font-bold">
-            Sign Up
+            Sign up
           </h1>
           <p className="text-sm text-ink-600">
             Please enter your details.{" "}
@@ -544,7 +544,7 @@ export default function SignUpPage() {
         disabled={busy}
         className="mt-6"
       >
-        {busy ? "Creating your account…" : "Sign Up"}
+        {busy ? "Creating your account…" : "Sign up"}
         <ArrowRight size={18} />
       </Button>
       </form>
@@ -555,7 +555,7 @@ export default function SignUpPage() {
           href="/login"
           className="font-bold text-flame-600 transition-colors hover:text-flame-700"
         >
-          Log In here
+          Log in here
         </Link>
       </p>
     </AuthShell>

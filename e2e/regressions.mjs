@@ -1,7 +1,8 @@
 // Checks each fix made after the first journey, in both a US and a far-east browser.
 import puppeteer from "puppeteer-core";
 const SHOTS = process.argv[2];
-const WEB = "http://localhost:3000";
+const WEB = process.env.E2E_WEB ?? "http://localhost:3000";
+const API = process.env.E2E_API ?? "http://localhost:4000";
 
 const results = [];
 const check = (name, ok, detail = "") => { results.push({ name, ok }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  — " + detail : ""}`); };
@@ -51,11 +52,11 @@ for (const [label, tz] of [["Florida", "America/New_York"], ["Karachi", "Asia/Ka
     seen.push(clicked);
   }
   // Ask the API for the same slots and work out, independently, which date each belongs to in this zone.
-  const report = await p.evaluate(async () => {
-    const dir = await (await fetch("http://localhost:4000/therapists", { credentials: "include" })).json();
+  const report = await p.evaluate(async (api) => {
+    const dir = await (await fetch(`${api}/therapists`, { credentials: "include" })).json();
     const t = dir.therapists.find((x) => /Morgan/.test(x.name));
     const from = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    const res = await (await fetch(`http://localhost:4000/therapists/${t.id}/slots?serviceId=${t.services[0].id}&from=${from}&days=9`, { credentials: "include" })).json();
+    const res = await (await fetch(`${api}/therapists/${t.id}/slots?serviceId=${t.services[0].id}&from=${from}&days=9`, { credentials: "include" })).json();
     const fmt = (d) => d.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" });
     const expected = {};
     for (const iso of res.days.flatMap((d) => d.slots)) (expected[fmt(new Date(iso))] ??= []).push(new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }));
@@ -69,7 +70,7 @@ for (const [label, tz] of [["Florida", "America/New_York"], ["Karachi", "Asia/Ka
       offered[`${wd}, ${mon} ${day}`] = [...document.querySelectorAll('input[name="booking-slot"]')].map((r) => r.parentElement.textContent.trim());
     }
     return { expected, offered };
-  });
+  }, API);
   let bad = 0, compared = 0;
   for (const [day, times] of Object.entries(report.offered)) {
     const want = report.expected[day];

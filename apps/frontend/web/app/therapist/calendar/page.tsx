@@ -278,7 +278,7 @@ export default function CalendarPage() {
         {view === "day" && (
           <Card className="min-w-0">
             <CardHeader
-              title="Saturday, 7 February 2026"
+              title="Saturday, February 7, 2026"
               subtitle="6 sessions · 4h 30m of clinical time"
               icon={<CalendarRange size={17} />}
             />
@@ -396,7 +396,7 @@ export default function CalendarPage() {
                 {[
                   { v: "38", l: "Sessions" },
                   { v: "31", l: "Patients" },
-                  { v: "82%", l: "Utilisation" },
+                  { v: "82%", l: "Utilization" },
                   { v: "4", l: "Cancellations" },
                 ].map((s) => (
                   <div key={s.l} className="rounded-xl bg-ink-50 p-3.5 text-center">

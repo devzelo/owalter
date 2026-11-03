@@ -175,7 +175,7 @@ export default function VerifyEmailPage() {
       <p className="mt-8 text-center text-sm text-ink-600">
         Already confirmed?{" "}
         <Link href="/login" className="font-bold text-flame-600 transition-colors hover:text-flame-700">
-          Log In here
+          Log in here
         </Link>
       </p>
     </AuthShell>

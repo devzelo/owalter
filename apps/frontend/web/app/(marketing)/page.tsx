@@ -47,7 +47,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Where do sessions take place?",
-    a: `Dr. Walters practises in ${PRACTICE.serviceAreas.join(" and ")}, and offers home health visits. Care is delivered one-to-one at a time and place that works for you.`,
+    a: `Dr. Walters practices in ${PRACTICE.serviceAreas.join(" and ")}, and offers home health visits. Care is delivered one-to-one at a time and place that works for you.`,
   },
   {
     q: "How does payment work?",
@@ -108,13 +108,13 @@ export default function HomePage() {
 
         <div className="relative mx-auto grid max-w-[84rem] items-center gap-10 px-5 pt-10 pb-14 sm:px-8 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_29rem] lg:gap-16 lg:pt-16 lg:pb-24 xl:gap-24">
           <div className="relative z-10 min-w-0 lg:pt-6">
-            <Reveal>
+            <Reveal instant>
               <Eyebrow tone="light">Physical therapy · Pembroke Pines & Fort Lauderdale</Eyebrow>
             </Reveal>
-            <Reveal delay={80}>
+            <Reveal instant delay={80}>
               <Headline as="h1" size="xl" tone="white" light="Healing starts" strong="from" accent="within." className="mt-6" />
             </Reveal>
-            <Reveal delay={140}>
+            <Reveal instant delay={140}>
               <p className="mt-7 max-w-xl text-lg leading-relaxed text-blue-100">
                 One-to-one physical therapy led by {PRACTICE.practitioner.name}, {PRACTICE.practitioner.credential}. We
                 find what is causing your pain, treat it with gentle hands-on care and targeted exercise, and leave you
@@ -122,7 +122,7 @@ export default function HomePage() {
               </p>
             </Reveal>
 
-            <Reveal delay={180} className="mt-8">
+            <Reveal instant delay={180} className="mt-8">
               <div className="inline-flex items-center gap-3.5 rounded-full border border-white/12 bg-white/[0.06] py-2 pr-5 pl-2">
                 <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full bg-ink-900 ring-2 ring-flame-550/70">
                   {/* eslint-disable-next-line @next/next/no-img-element -- static export: plain <img> */}
@@ -135,7 +135,7 @@ export default function HomePage() {
               </div>
             </Reveal>
 
-            <Reveal delay={220}>
+            <Reveal instant delay={220}>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <GoogleReviewsBadge tone="dark" />
                 <a href={PRACTICE.phoneHref} className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-bold text-white underline-offset-4 hover:underline">
@@ -144,7 +144,7 @@ export default function HomePage() {
                 </a>
               </div>
             </Reveal>
-            <Reveal delay={260}>
+            <Reveal instant delay={260}>
               <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/10 pt-6 text-sm text-blue-100">
                 <li className="flex items-center gap-2.5">
                   <MapPin size={16} className="shrink-0 text-flame-400" aria-hidden />
@@ -159,7 +159,7 @@ export default function HomePage() {
           </div>
 
           <div id="book" className="relative z-20 min-w-0 scroll-mt-28">
-            <Reveal delay={160}>
+            <Reveal instant delay={160}>
               <HeroBooking />
             </Reveal>
           </div>

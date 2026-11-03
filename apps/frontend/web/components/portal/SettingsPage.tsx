@@ -515,7 +515,7 @@ export function SettingsPage({
               </div>
 
               <div className="mt-5 divide-y divide-ink-100">
-                <Toggle label="Reduce motion" description="Minimise animations and transitions throughout." />
+                <Toggle label="Reduce motion" description="Minimize animations and transitions throughout." />
                 <Toggle label="Larger text" description="Increase base font size across the interface." />
                 <Toggle label="High contrast" description="Stronger borders and text contrast." />
               </div>

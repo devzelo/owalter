@@ -49,7 +49,7 @@ export default async function VideoCategoryPage({
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_75%_at_90%_0%,rgb(43_91_169/0.5),transparent_60%),radial-gradient(40%_55%_at_0%_100%,rgb(232_81_31/0.16),transparent_70%)]" />
         <div className="relative mx-auto grid max-w-[84rem] items-center gap-12 px-5 pt-10 pb-16 sm:px-8 sm:pb-20 lg:grid-cols-[1fr_1fr] lg:gap-16 lg:pt-14 lg:pb-24">
           <div className="min-w-0">
-            <Reveal>
+            <Reveal instant>
               <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-1.5 text-[0.8125rem] text-blue-100">
                 <Link href="/" className="underline-offset-4 hover:text-white hover:underline">
                   Home
@@ -65,10 +65,10 @@ export default async function VideoCategoryPage({
               </nav>
               <Eyebrow tone="light">Video series</Eyebrow>
             </Reveal>
-            <Reveal delay={80}>
+            <Reveal instant delay={80}>
               <Headline as="h1" size="l" tone="white" strong={cat.name} className="mt-6" />
             </Reveal>
-            <Reveal delay={140}>
+            <Reveal instant delay={140}>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-blue-100">{cat.blurb}</p>
               <VideoPresenter tone="white" className="mt-6" />
               <p className="mt-4 max-w-xl text-sm leading-relaxed text-blue-100">
@@ -76,7 +76,7 @@ export default async function VideoCategoryPage({
                 full playlist.
               </p>
             </Reveal>
-            <Reveal delay={200}>
+            <Reveal instant delay={200}>
               <div className="mt-9 flex flex-wrap gap-3">
                 <Button href={YOUTUBE_CHANNEL} size="lg" pill>
                   <Youtube size={18} aria-hidden />
@@ -91,7 +91,7 @@ export default async function VideoCategoryPage({
             </Reveal>
           </div>
 
-          <Reveal delay={120}>
+          <Reveal instant delay={120}>
             <a
               href={YOUTUBE_CHANNEL}
               target="_blank"

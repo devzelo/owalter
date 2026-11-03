@@ -56,7 +56,7 @@ export default async function ArticlePage({
         <DarkBand>
           <div className="relative mx-auto max-w-[46rem] px-5 pt-10 pb-14 sm:px-8 lg:pt-14 lg:pb-20">
             <DarkBreadcrumbs items={[{ label: "Home", href: "/" }, { label: "Blog", href: "/blog" }, { label: post.category }]} />
-            <Reveal>
+            <Reveal instant>
               <span className="mt-8 inline-flex rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1 text-xs font-semibold tracking-[0.12em] text-white uppercase">
                 {post.category}
               </span>
@@ -66,7 +66,7 @@ export default async function ArticlePage({
               {post.subtitle && <p className="mt-5 text-lg leading-relaxed text-blue-100">{post.subtitle}</p>}
             </Reveal>
 
-            <Reveal delay={100}>
+            <Reveal instant delay={100}>
               <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-white/10 pt-6">
                 <div className="flex items-center gap-3.5">
                   <PortraitAvatar />

@@ -56,7 +56,7 @@ export default async function EpisodePage({
           />
 
           <div className="mt-9 flex flex-wrap items-start gap-8">
-            <Reveal>
+            <Reveal instant>
               {/* Artwork: the same navy cover and rings as the episode list */}
               <div className="relative flex h-36 w-36 shrink-0 items-center justify-center overflow-hidden rounded-[1.75rem] border border-white/10 bg-white/[0.06] text-white sm:h-44 sm:w-44">
                 <Rings className="-top-12 -right-12 h-48 w-48" />
@@ -64,7 +64,7 @@ export default async function EpisodePage({
               </div>
             </Reveal>
 
-            <Reveal delay={80} className="min-w-[15rem] flex-1">
+            <Reveal instant delay={80} className="min-w-[15rem] flex-1">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <span className="rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1 text-xs font-semibold tracking-[0.12em] text-white uppercase">
                   Season {ep.season} · Episode {ep.episode}

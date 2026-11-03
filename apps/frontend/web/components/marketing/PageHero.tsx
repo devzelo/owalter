@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
-import { LogoMark } from "@owalter/ui/brand/Logo";
 import { IMAGE_BRIEFS, type ImageBrief, type ImageSlot } from "@/lib/data/images";
 import { BlendedPortrait } from "./BlendedPortrait";
 import { MediaFrame } from "./MediaFrame";
@@ -42,14 +41,20 @@ export function PageHero({
     <section className="relative isolate overflow-hidden bg-blue-950 text-white">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_75%_at_90%_0%,rgb(43_91_169/0.5),transparent_60%),radial-gradient(40%_55%_at_0%_100%,rgb(232_81_31/0.16),transparent_70%)]" />
       {!image && !portrait && (
-        <Parallax speed={0.15} className="pointer-events-none absolute -top-10 -right-24 hidden opacity-[0.07] md:block">
-          <LogoMark tone="white" className="h-[26rem] w-auto" idSuffix={`-hero-${label}`} />
+        // Text-led heroes: the same rings as the homepage hero, not a cropped logo watermark.
+        <Parallax speed={0.06} className="pointer-events-none absolute top-1/2 -right-40 hidden -translate-y-1/2 md:block lg:-right-24">
+          <svg aria-hidden viewBox="0 0 800 800" className="h-[40rem] w-[40rem]">
+            {[390, 320, 250, 180, 110].map((r, i) => (
+              <circle key={r} cx="400" cy="400" r={r} fill="none" stroke="white" strokeOpacity={0.04 + i * 0.015} strokeWidth="1.5" />
+            ))}
+            <circle cx="400" cy="400" r="40" fill="rgb(232 81 31 / 0.35)" />
+          </svg>
         </Parallax>
       )}
 
       <div className={`relative mx-auto grid max-w-[84rem] items-center gap-12 px-5 pt-10 pb-16 sm:px-8 sm:pb-20 lg:pt-14 lg:pb-24 ${image || portrait ? "lg:grid-cols-[1.1fr_0.9fr] lg:gap-16" : ""}`}>
         <div className="min-w-0">
-          <Reveal>
+          <Reveal instant>
             <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-1.5 text-[0.8125rem] text-blue-100">
               <Link href="/" className="underline-offset-4 hover:text-white hover:underline">
                 Home
@@ -61,14 +66,14 @@ export function PageHero({
             </nav>
             <Eyebrow tone="light">{label}</Eyebrow>
           </Reveal>
-          <Reveal delay={80}>
+          <Reveal instant delay={80}>
             <Headline as="h1" size="l" tone="white" light={title} strong={highlight ?? ""} className="mt-6 max-w-4xl" />
           </Reveal>
-          <Reveal delay={140}>
+          <Reveal instant delay={140}>
             <p className="mt-6 max-w-2xl text-lg leading-relaxed text-blue-100">{body}</p>
           </Reveal>
           {actions && (
-            <Reveal delay={200}>
+            <Reveal instant delay={200}>
               {/* Pills, whichever buttons a page passes in (MASTER §6). */}
               <div className="mt-9 flex flex-wrap gap-3 *:rounded-full!">{actions}</div>
             </Reveal>
@@ -82,7 +87,7 @@ export function PageHero({
           </div>
         )}
         {image && !portrait && (
-          <Reveal delay={120} className="relative mx-auto w-full max-w-[30rem] lg:mx-0 lg:justify-self-end">
+          <Reveal instant delay={120} className="relative mx-auto w-full max-w-[30rem] lg:mx-0 lg:justify-self-end">
             <MediaFrame slot={image} ratio={imageRatio} parallax={imageParallax} priority rounded="rounded-[2rem]" className="shadow-[0_40px_80px_-32px_rgba(0,0,0,0.6)]" />
             {/* His credential, only beside a real photo of the practice: never on a stock image. */}
             {(IMAGE_BRIEFS[image] as ImageBrief).realOnly && (

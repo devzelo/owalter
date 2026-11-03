@@ -2,9 +2,9 @@
 import puppeteer from "puppeteer-core";
 import { createHmac } from "node:crypto";
 const SHOTS = process.argv[2];
-const WEB = "http://localhost:3000";
-const ADMIN = "http://localhost:3001";
-const API = "http://localhost:4000";
+const WEB = process.env.E2E_WEB ?? "http://localhost:3000";
+const ADMIN = process.env.E2E_ADMIN ?? "http://localhost:3001";
+const API = process.env.E2E_API ?? "http://localhost:4000";
 const ADMIN_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 
 function totp(secret) {

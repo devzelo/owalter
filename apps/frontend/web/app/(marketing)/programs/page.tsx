@@ -15,11 +15,11 @@ import { EPISODES } from "@/lib/data/media";
 
 export const metadata: Metadata = {
   title: "Programs",
-  description: `Care programs organised around the five areas ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} treats — head and neck, upper limb, back and sciatica, knee and hip, and foot and ankle.`,
+  description: `Care programs organized around the five areas ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} treats — head and neck, upper limb, back and sciatica, knee and hip, and foot and ankle.`,
   openGraph: {
     title: "Programs · Owalter",
     description:
-      "Care programs organised by condition, each starting with a thorough assessment.",
+      "Care programs organized by condition, each starting with a thorough assessment.",
     type: "website",
   },
 };
@@ -79,7 +79,7 @@ export default function ProgramsPage() {
         label="Programs"
         title="Care built around"
         highlight="what's actually wrong"
-        body="There is no one-size program here. Each plan starts from your assessment and is organised around the area being treated."
+        body="There is no one-size program here. Each plan starts from your assessment and is organized around the area being treated."
         actions={
           <>
             <Button href="/#book" size="lg">

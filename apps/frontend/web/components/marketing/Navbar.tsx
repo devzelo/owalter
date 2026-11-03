@@ -196,7 +196,7 @@ export function Navbar() {
 
         <div className="ml-auto hidden items-center gap-2.5 xl:flex">
           <Button href="/login" variant="ghost" size="sm" pill>
-            Log In
+            Log in
           </Button>
           <Button href="/#book" variant="primary" size="sm" pill>
             <CalendarCheck size={15} />
@@ -276,7 +276,7 @@ export function Navbar() {
 
           <div className="mt-5 grid gap-2.5">
             <Button href="/login" variant="outline" size="md" fullWidth pill>
-              Log In
+              Log in
             </Button>
             <Button href="/#book" variant="primary" size="md" fullWidth pill>
               <CalendarCheck size={16} />

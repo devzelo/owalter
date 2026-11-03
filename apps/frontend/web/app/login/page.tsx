@@ -143,7 +143,7 @@ export default function LoginPage() {
         <LogoMark className="h-16 w-auto" idSuffix="-login" />
       </div>
 
-      <h1 className="font-display text-[2rem] leading-tight font-bold">Log In</h1>
+      <h1 className="font-display text-[2rem] leading-tight font-bold">Log in</h1>
       <p className="mt-1.5 text-sm text-ink-600">
         Welcome back. Please enter your details.
       </p>
@@ -272,7 +272,7 @@ export default function LoginPage() {
             href="/forgot-password"
             className="text-[0.8125rem] font-bold text-flame-600 transition-colors hover:text-flame-700 pointer-coarse:-my-3 pointer-coarse:py-3"
           >
-            Forgot Password?
+            Forgot password?
           </Link>
         </div>
 
@@ -295,7 +295,7 @@ export default function LoginPage() {
         )}
 
         <Button type="submit" size="lg" pill fullWidth disabled={busy} className="mt-6">
-          {busy ? "Signing in…" : "Log In"}
+          {busy ? "Signing in…" : "Log in"}
           <ArrowRight size={18} />
         </Button>
       </form>
@@ -342,7 +342,7 @@ export default function LoginPage() {
           href="/signup"
           className="font-bold text-flame-600 transition-colors hover:text-flame-700"
         >
-          Sign Up here
+          Sign up here
         </Link>
       </p>
     </AuthShell>

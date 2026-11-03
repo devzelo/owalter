@@ -6,8 +6,8 @@ import { createRequire } from "node:module";
 const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const LOG = process.argv[2];
 const SHOTS = process.argv[3];
-const WEB = "http://localhost:3000";
-const ADMIN = "http://localhost:3001";
+const WEB = process.env.E2E_WEB ?? "http://localhost:3000";
+const ADMIN = process.env.E2E_ADMIN ?? "http://localhost:3001";
 const ADMIN_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 
 const step = () => Math.floor(Date.now() / 30000);

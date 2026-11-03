@@ -82,7 +82,7 @@ const HUBS: {
     tone: "navy",
     verb: "Plan",
     count: "By condition",
-    blurb: "Structured plans organised around the five areas treated in the practice.",
+    blurb: "Structured plans organized around the five areas treated in the practice.",
     span: "lg:col-span-2",
   },
 ];

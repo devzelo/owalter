@@ -230,31 +230,31 @@ export function AppShell({
             </ul>
           </div>
         ))}
+          {/* Demo only: these offers aren't real for a signed-in account */}
+          {!collapsed && mode === "demo" && (
+            <div
+              className="mt-6 rounded-2xl bg-accent p-4"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20 text-white">
+                <Sparkles size={15} />
+              </span>
+              <p className="mt-2.5 text-[0.8125rem] font-bold text-white">
+                {role === "patient" ? "Invite your therapist" : "Refer a colleague"}
+              </p>
+              <p className="mt-1 text-[0.6875rem] leading-relaxed text-white">
+                {role === "patient"
+                  ? "Get your whole care team on one thread."
+                  : "Both of you get a month free."}
+              </p>
+              <button className="mt-3 w-full rounded-lg bg-white py-2 text-[0.6875rem] font-bold text-ink-900 transition-transform hover:scale-[1.02]">
+                Send invite
+              </button>
+            </div>
+          )}
       </nav>
 
       {/* Upsell + logout */}
       <div className="shrink-0 border-t border-ink-100 p-3">
-        {/* Demo only: these offers aren't real for a signed-in account */}
-        {!collapsed && mode === "demo" && (
-          <div
-            className="mb-3 rounded-2xl bg-accent p-4"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20 text-white">
-              <Sparkles size={15} />
-            </span>
-            <p className="mt-2.5 text-[0.8125rem] font-bold text-white">
-              {role === "patient" ? "Invite your therapist" : "Refer a colleague"}
-            </p>
-            <p className="mt-1 text-[0.6875rem] leading-relaxed text-white">
-              {role === "patient"
-                ? "Get your whole care team on one thread."
-                : "Both of you get a month free."}
-            </p>
-            <button className="mt-3 w-full rounded-lg bg-white py-2 text-[0.6875rem] font-bold text-ink-900 transition-transform hover:scale-[1.02]">
-              Send invite
-            </button>
-          </div>
-        )}
         {onSignOut ? (
           <button
             type="button"

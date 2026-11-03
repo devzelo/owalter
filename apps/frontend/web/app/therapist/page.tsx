@@ -98,7 +98,7 @@ export default function TherapistDashboard() {
           <p className="text-sm font-medium text-ink-500">
             {api
               ? new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })
-              : "Saturday, 7 February 2026"}
+              : "Saturday, February 7, 2026"}
           </p>
           <h1 className="mt-1 font-display text-2xl font-bold sm:text-[1.875rem]">
             {api ? timeGreeting() : "Good morning"}, {greetingName}

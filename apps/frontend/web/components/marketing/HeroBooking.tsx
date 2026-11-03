@@ -450,7 +450,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
             </div>
 
             <div className="mt-auto pt-6">
-              <Button type="button" size="lg" pill fullWidth disabled={!service} onClick={() => go(1)}>
+              <Button type="button" size="lg" pill glow fullWidth disabled={!service} onClick={() => go(1)}>
                 See open times
                 <ArrowRight size={18} aria-hidden />
               </Button>

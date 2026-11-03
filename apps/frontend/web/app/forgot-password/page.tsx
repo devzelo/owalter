@@ -190,7 +190,7 @@ export default function ForgotPasswordPage() {
             className="mb-6 inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-ink-600 transition-colors hover:text-flame-600 pointer-coarse:-my-3 pointer-coarse:py-3"
           >
             <ArrowLeft size={15} />
-            Back to Log In
+            Back to log in
           </Link>
 
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-flame-50 text-flame-600">
@@ -198,7 +198,7 @@ export default function ForgotPasswordPage() {
           </span>
 
           <h1 className="mt-5 font-display text-[2rem] leading-tight font-bold">
-            Forgot Password
+            Forgot password
           </h1>
           <p className="mt-1.5 text-sm leading-relaxed text-ink-600">
             Enter the email address on your account and we&apos;ll send you a code to
@@ -241,7 +241,7 @@ export default function ForgotPasswordPage() {
               href="/login"
               className="font-bold text-flame-600 transition-colors hover:text-flame-700"
             >
-              Log In here
+              Log in here
             </Link>
           </p>
         </>

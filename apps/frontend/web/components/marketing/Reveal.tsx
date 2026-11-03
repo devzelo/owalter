@@ -9,18 +9,21 @@ export function Reveal({
   delay = 0,
   className,
   as: Tag = "div",
+  instant = false,
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
   as?: "div" | "section" | "li" | "span";
+  /** Above the fold: animate on first paint with CSS, without waiting for scripts. */
+  instant?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || instant) return;
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -32,13 +35,13 @@ export function Reveal({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [instant]);
 
   return (
     <Tag
       ref={ref as never}
-      className={cn("reveal min-w-0", seen && "reveal-in", className)}
-      style={{ transitionDelay: `${delay}ms` }}
+      className={cn("reveal min-w-0", instant ? "reveal-instant" : seen && "reveal-in", className)}
+      style={instant ? { animationDelay: `${delay}ms` } : { transitionDelay: `${delay}ms` }}
     >
       {children}
     </Tag>

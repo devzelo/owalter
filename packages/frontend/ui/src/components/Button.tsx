@@ -22,14 +22,14 @@ type Size = "sm" | "md" | "lg" | "xl" | "icon";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-flame-550 text-white shadow-[var(--shadow-glow-flame)] hover:bg-flame-600 hover:shadow-[0_16px_38px_-10px_rgba(232,81,31,0.55)] active:bg-flame-700",
+    "bg-flame-550 text-white hover:bg-flame-600 hover:shadow-[0_12px_28px_-12px_rgba(232,81,31,0.55)] active:bg-flame-700",
   coral:
-    "bg-coral-400 text-ink-900 shadow-[0_10px_28px_-10px_rgba(239,144,120,0.9)] hover:bg-coral-300 active:bg-coral-500",
-  blue: "bg-blue-500 text-white shadow-[var(--shadow-glow-blue)] hover:bg-blue-600 active:bg-blue-700",
+    "bg-coral-400 text-ink-900 hover:bg-coral-300 active:bg-coral-500",
+  blue: "bg-blue-500 text-white hover:bg-blue-600 hover:shadow-[0_12px_28px_-12px_rgba(43,91,169,0.55)] active:bg-blue-700",
   magenta:
-    "bg-magenta-500 text-white shadow-[0_12px_32px_-10px_rgba(206,30,134,0.5)] hover:bg-magenta-600 active:bg-magenta-700",
+    "bg-magenta-500 text-white hover:bg-magenta-600 hover:shadow-[0_12px_28px_-12px_rgba(206,30,134,0.5)] active:bg-magenta-700",
   violet:
-    "bg-violet-500 text-white shadow-[0_12px_32px_-10px_rgba(115,85,214,0.5)] hover:bg-violet-600 active:bg-violet-600",
+    "bg-violet-500 text-white hover:bg-violet-600 active:bg-violet-600",
   outline:
     "border border-ink-200 bg-white text-ink-800 hover:border-flame-300 hover:bg-flame-50 hover:text-flame-700",
   ghost: "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
@@ -73,6 +73,8 @@ export type ButtonProps = {
   pill?: boolean;
   /** Opens the link in a new tab; implies rel="noopener noreferrer". */
   external?: boolean;
+  /** The page's one glowing button (docs/plan §4.3); every other filled button rests flat. */
+  glow?: boolean;
 } & Omit<ComponentProps<"button">, "ref">;
 
 export function Button({
@@ -84,6 +86,7 @@ export function Button({
   fullWidth,
   pill,
   external,
+  glow,
   ...props
 }: ButtonProps) {
   const classes = cn(
@@ -92,6 +95,7 @@ export function Button({
     SIZES[size],
     pill ? "rounded-full" : ROUNDING[size],
     fullWidth && "w-full",
+    glow && (variant === "magenta" ? "shadow-[0_12px_32px_-10px_rgba(206,30,134,0.5)]" : "shadow-[var(--shadow-glow-flame)]"),
     className,
   );
 

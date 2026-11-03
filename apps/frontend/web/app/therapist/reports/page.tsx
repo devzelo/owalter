@@ -115,7 +115,7 @@ export default function ReportsPage() {
         <div className="min-w-0 space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard label="Sessions delivered" value="131" delta="+5.6% vs. January" trend="up" icon={CalendarCheck} tone="magenta" />
-            <StatCard label="Utilisation" value="82%" delta="Target is 78%" trend="up" icon={Clock} tone="blue" />
+            <StatCard label="Utilization" value="82%" delta="Target is 78%" trend="up" icon={Clock} tone="blue" />
             <StatCard label="Active patients" value="148" delta="+4 this month" trend="up" icon={Users} tone="violet" />
             <StatCard label="Patient rating" value="4.9" delta="218 reviews" trend="flat" icon={Star} tone="amber" />
           </div>

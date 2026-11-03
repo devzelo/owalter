@@ -27,6 +27,11 @@ node journey.mjs dev.log shots        # sign-up → booking → therapist → ad
 node followup.mjs shots               # reactivation, schedule changes, every width from 320 to 1440
 ```
 
+**Other ports:** if 3000, 3001 or 4000 are taken, run the stack elsewhere
+and point the suites at it with `E2E_WEB`, `E2E_ADMIN` and `E2E_API`, for
+example `E2E_WEB=http://localhost:3100 E2E_API=http://localhost:4100`. The
+API must allow those origins (`WEB_ORIGINS`, `ADMIN_ORIGINS`).
+
 ## Demo mode
 
 Stop the dev stack, then from the repo root:
