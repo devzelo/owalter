@@ -1,0 +1,21 @@
+{
+  "name": "@owalter/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed browser client for the Owalter API, shared by the web and admin apps",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@owalter/contracts": "*"
+  },
+  "devDependencies": {
+    "@owalter/typescript-config": "*",
+    "typescript": "^5.7.0"
+  }
+}

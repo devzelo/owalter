@@ -1,0 +1,386 @@
+import { z } from "zod";
+
+/* ------------------------------------------------------------------
+   Shared API contracts. The API validates every request against these
+   schemas; the web and admin apps use the same ones for forms and to
+   type responses, so a field can't drift between client and server.
+   ------------------------------------------------------------------ */
+
+/**
+ * Roles on the web platform. The mobile app's backend stores therapists as
+ * `userType: "doctor"`; the API maps that to `therapist` at the boundary.
+ */
+export const ROLES = ["patient", "therapist", "admin"] as const;
+export const roleSchema = z.enum(ROLES);
+export type Role = z.infer<typeof roleSchema>;
+
+/** The two sign-in tabs on the public login page. */
+export const PORTALS = ["patient", "therapist"] as const;
+export const portalSchema = z.enum(PORTALS);
+export type Portal = z.infer<typeof portalSchema>;
+
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .pipe(z.email("Enter a valid email address"));
+
+/** Rules for any password set through the web platform. */
+export const newPasswordSchema = z
+  .string()
+  .min(10, "Use at least 10 characters")
+  .max(200, "Use 200 characters or fewer");
+
+/** Six-digit codes: password-reset codes and authenticator (TOTP) codes. */
+export const sixDigitCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, "Enter the 6-digit code");
+
+export const loginInputSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, "Enter your password").max(200),
+  /** Which tab the user signed in from; a mismatch gets a helpful error, not a session. */
+  portal: portalSchema.optional(),
+});
+export type LoginInput = z.infer<typeof loginInputSchema>;
+
+export const sessionUserSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  role: roleSchema,
+  /** Therapists awaiting admin approval can sign in, but aren't bookable yet. */
+  pendingApproval: z.boolean().optional(),
+});
+export type SessionUser = z.infer<typeof sessionUserSchema>;
+
+export const authResponseSchema = z.object({ user: sessionUserSchema });
+export type AuthResponse = z.infer<typeof authResponseSchema>;
+
+/* ---- Password reset (patients and therapists) ---- */
+
+export const forgotPasswordInputSchema = z.object({ email: emailSchema });
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordInputSchema>;
+
+export const resetPasswordInputSchema = z.object({
+  email: emailSchema,
+  code: sixDigitCodeSchema,
+  password: newPasswordSchema,
+});
+export type ResetPasswordInput = z.infer<typeof resetPasswordInputSchema>;
+
+/* ---- Admin sign-in: password plus authenticator code, always ---- */
+
+export const adminLoginInputSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, "Enter your password").max(200),
+  code: sixDigitCodeSchema,
+});
+export type AdminLoginInput = z.infer<typeof adminLoginInputSchema>;
+
+export const okResponseSchema = z.object({ ok: z.literal(true) });
+export type OkResponse = z.infer<typeof okResponseSchema>;
+
+/* ---- Sign-up ---- */
+
+export const GENDERS = ["female", "male", "non-binary", "self-describe", "undisclosed"] as const;
+export const DISCIPLINES = [
+  "Physical Therapy",
+  "Occupational Therapy",
+  "Clinical Psychology",
+  "Speech & Language Therapy",
+  "Dietetics",
+] as const;
+
+export const signupInputSchema = z
+  .object({
+    role: portalSchema,
+    name: z.string().trim().min(2, "Enter your full name").max(120),
+    email: emailSchema,
+    phone: z.string().trim().min(7, "Enter a contact number").max(30),
+    gender: z.enum(GENDERS, { error: "Select an option" }),
+    password: newPasswordSchema,
+    acceptTerms: z.literal(true, { error: "Please accept the terms to continue" }),
+    discipline: z.enum(DISCIPLINES, { error: "Select your discipline" }).optional(),
+    registrationNumber: z.string().trim().max(60).optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.role !== "therapist") return;
+    if (!v.discipline) {
+      ctx.addIssue({ code: "custom", path: ["discipline"], message: "Select your discipline" });
+    }
+    if (!v.registrationNumber) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["registrationNumber"],
+        message: "Enter your registration number",
+      });
+    }
+  });
+export type SignupInput = z.infer<typeof signupInputSchema>;
+
+export const verifyEmailInputSchema = z.object({ email: emailSchema, code: sixDigitCodeSchema });
+export type VerifyEmailInput = z.infer<typeof verifyEmailInputSchema>;
+
+export const resendVerificationInputSchema = z.object({ email: emailSchema });
+export type ResendVerificationInput = z.infer<typeof resendVerificationInputSchema>;
+
+/* ---- Therapists: schedule, services and the directory ---- */
+
+export const SERVICE_TYPES = ["in_person", "video", "home_visit", "assessment"] as const;
+export const serviceTypeSchema = z.enum(SERVICE_TYPES);
+export type ServiceType = z.infer<typeof serviceTypeSchema>;
+
+export const SERVICE_LABELS: Record<ServiceType, string> = {
+  in_person: "In-person session",
+  video: "Video consultation",
+  home_visit: "Home visit",
+  assessment: "Assessment",
+};
+
+export const SESSION_LENGTHS = [15, 30, 45, 60, 75, 90, 120] as const;
+
+/** Availability sits on quarter hours, the grid double-booking protection relies on. */
+const quarterHourSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):(00|15|30|45)$/, "Use a quarter-hour time, like 09:30");
+
+const timeZoneSchema = z.string().refine(
+  (zone) => {
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: zone });
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  { message: "Choose a valid time zone" },
+);
+
+export const availabilityWindowSchema = z
+  .object({
+    /** 0 = Sunday … 6 = Saturday. */
+    day: z.number().int().min(0).max(6),
+    from: quarterHourSchema,
+    to: quarterHourSchema,
+  })
+  .refine((w) => w.from < w.to, { message: "End time must be after the start time", path: ["to"] });
+export type AvailabilityWindow = z.infer<typeof availabilityWindowSchema>;
+
+export const therapistServiceSchema = z.object({
+  id: z.string().min(1).max(40),
+  type: serviceTypeSchema,
+  durationMinutes: z
+    .number()
+    .int()
+    .refine((m) => (SESSION_LENGTHS as readonly number[]).includes(m), "Choose a session length"),
+  /** Whole cents, never a float. */
+  priceCents: z.number().int().min(0, "Price can't be negative").max(1_000_000),
+  active: z.boolean(),
+});
+export type TherapistService = z.infer<typeof therapistServiceSchema>;
+
+export const therapistProfileInputSchema = z
+  .object({
+    title: z.string().trim().max(120),
+    bio: z.string().trim().max(2000),
+    location: z.string().trim().max(160),
+    languages: z.array(z.string().trim().min(1).max(40)).max(12),
+    focusAreas: z.array(z.string().trim().min(1).max(60)).max(20),
+    experienceYears: z.number().int().min(0).max(70),
+    education: z.string().trim().max(200),
+    timeZone: timeZoneSchema,
+    acceptingPatients: z.boolean(),
+    availability: z.array(availabilityWindowSchema).max(28),
+    services: z.array(therapistServiceSchema).max(8),
+  })
+  .superRefine((v, ctx) => {
+    const byDay = new Map<number, AvailabilityWindow[]>();
+    for (const w of v.availability) byDay.set(w.day, [...(byDay.get(w.day) ?? []), w]);
+    for (const windows of byDay.values()) {
+      const sorted = [...windows].sort((a, b) => a.from.localeCompare(b.from));
+      for (let i = 1; i < sorted.length; i++) {
+        if (sorted[i]!.from < sorted[i - 1]!.to) {
+          ctx.addIssue({ code: "custom", path: ["availability"], message: "Availability windows overlap" });
+          return;
+        }
+      }
+    }
+    if (new Set(v.services.map((s) => s.id)).size !== v.services.length) {
+      ctx.addIssue({ code: "custom", path: ["services"], message: "Each service needs its own id" });
+    }
+  });
+export type TherapistProfileInput = z.infer<typeof therapistProfileInputSchema>;
+
+export const therapistProfileSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  discipline: z.string(),
+  registrationNumber: z.string(),
+  title: z.string(),
+  bio: z.string(),
+  location: z.string(),
+  languages: z.array(z.string()),
+  focusAreas: z.array(z.string()),
+  experienceYears: z.number(),
+  education: z.string(),
+  timeZone: z.string(),
+  acceptingPatients: z.boolean(),
+  availability: z.array(availabilityWindowSchema),
+  services: z.array(therapistServiceSchema),
+});
+export type TherapistProfile = z.infer<typeof therapistProfileSchema>;
+
+export const therapistProfileResponseSchema = z.object({ profile: therapistProfileSchema });
+export type TherapistProfileResponse = z.infer<typeof therapistProfileResponseSchema>;
+
+/** What patients see. Omits the registration number and the raw weekly schedule. */
+export const therapistListingSchema = therapistProfileSchema
+  .omit({ registrationNumber: true, availability: true })
+  .extend({ nextAvailableAt: z.string().nullable() });
+export type TherapistListing = z.infer<typeof therapistListingSchema>;
+
+export const therapistsResponseSchema = z.object({ therapists: z.array(therapistListingSchema) });
+export type TherapistsResponse = z.infer<typeof therapistsResponseSchema>;
+
+export const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a YYYY-MM-DD date");
+
+/** How far into the future booking is open. */
+export const MAX_ADVANCE_DAYS = 90;
+
+export const slotsQuerySchema = z.object({
+  serviceId: z.string().min(1).max(40),
+  from: isoDateSchema.optional(),
+  days: z.coerce.number().int().min(1).max(14).optional(),
+  /** When rescheduling: treat this appointment's own time as free. */
+  excludeAppointment: z.string().optional(),
+});
+export type SlotsQuery = z.infer<typeof slotsQuerySchema>;
+
+export const slotsResponseSchema = z.object({
+  timeZone: z.string(),
+  days: z.array(z.object({ date: isoDateSchema, slots: z.array(z.string()) })),
+});
+export type SlotsResponse = z.infer<typeof slotsResponseSchema>;
+
+/* ---- Appointments ---- */
+
+export const APPOINTMENT_STATUSES = ["requested", "confirmed", "completed", "cancelled", "declined"] as const;
+export const appointmentStatusSchema = z.enum(APPOINTMENT_STATUSES);
+export type AppointmentStatus = z.infer<typeof appointmentStatusSchema>;
+
+export const createAppointmentInputSchema = z.object({
+  therapistId: z.string().regex(/^[a-f\d]{24}$/i, "Choose a therapist"),
+  serviceId: z.string().min(1, "Choose a service").max(40),
+  startsAt: z.iso.datetime({ error: "Choose a time" }),
+  reason: z.string().trim().max(500, "Keep this to 500 characters").default(""),
+});
+export type CreateAppointmentInput = z.input<typeof createAppointmentInputSchema>;
+
+export const rescheduleAppointmentInputSchema = z.object({
+  startsAt: z.iso.datetime({ error: "Choose a time" }),
+});
+export type RescheduleAppointmentInput = z.infer<typeof rescheduleAppointmentInputSchema>;
+
+export const appointmentSchema = z.object({
+  id: z.string(),
+  /** Short reference for support conversations. */
+  reference: z.string(),
+  status: appointmentStatusSchema,
+  serviceId: z.string(),
+  serviceType: serviceTypeSchema,
+  durationMinutes: z.number(),
+  priceCents: z.number(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  location: z.string(),
+  reason: z.string(),
+  therapist: z.object({ id: z.string(), name: z.string(), title: z.string() }),
+  patient: z.object({ id: z.string(), name: z.string() }),
+  cancelledBy: z.enum(["patient", "therapist"]).nullable(),
+});
+export type Appointment = z.infer<typeof appointmentSchema>;
+
+export const appointmentResponseSchema = z.object({ appointment: appointmentSchema });
+export type AppointmentResponse = z.infer<typeof appointmentResponseSchema>;
+
+export const appointmentsResponseSchema = z.object({ appointments: z.array(appointmentSchema) });
+export type AppointmentsResponse = z.infer<typeof appointmentsResponseSchema>;
+
+/* ---- Admin: user accounts ---- */
+
+export const ACCOUNT_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;
+export const accountStatusSchema = z.enum(ACCOUNT_STATUSES);
+export type AccountStatus = z.infer<typeof accountStatusSchema>;
+
+export const adminUsersQuerySchema = z.object({
+  role: portalSchema.optional(),
+  status: accountStatusSchema.optional(),
+  q: z.string().trim().max(120).optional(),
+  page: z.coerce.number().int().min(1).optional(),
+});
+export type AdminUsersQuery = z.infer<typeof adminUsersQuerySchema>;
+
+export const adminUserSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  role: portalSchema,
+  status: accountStatusSchema,
+  emailVerified: z.boolean(),
+  createdAt: z.string(),
+  discipline: z.string().nullable(),
+  registrationNumber: z.string().nullable(),
+});
+export type AdminUser = z.infer<typeof adminUserSchema>;
+
+export const adminUsersResponseSchema = z.object({
+  users: z.array(adminUserSchema),
+  total: z.number(),
+  page: z.number(),
+  pages: z.number(),
+  /** Across all accounts, so the screen can flag approvals waiting. */
+  pendingTherapists: z.number(),
+});
+export type AdminUsersResponse = z.infer<typeof adminUsersResponseSchema>;
+
+export const adminSetUserStatusInputSchema = z.object({
+  status: z.enum(["approved", "rejected", "suspended"]),
+});
+export type AdminSetUserStatusInput = z.infer<typeof adminSetUserStatusInputSchema>;
+
+export const adminUserResponseSchema = z.object({ user: adminUserSchema });
+export type AdminUserResponse = z.infer<typeof adminUserResponseSchema>;
+
+/**
+ * Machine-readable codes for every error the API returns. `message` beside it
+ * is always safe to show to the user — never an internal detail.
+ */
+export const ERROR_CODES = [
+  "invalid_input",
+  "invalid_credentials",
+  "invalid_code",
+  "account_disabled",
+  "email_unverified",
+  "wrong_portal",
+  "slot_unavailable",
+  "invalid_state",
+  "unauthenticated",
+  "forbidden",
+  "rate_limited",
+  "origin_not_allowed",
+  "not_found",
+  "unavailable",
+  "internal",
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export const apiErrorSchema = z.object({
+  error: z.object({
+    code: z.enum(ERROR_CODES),
+    message: z.string(),
+  }),
+});
+export type ApiError = z.infer<typeof apiErrorSchema>;

@@ -1,0 +1,236 @@
+# Implementation plan, from the 2026-11-03 review
+
+Each task links to a finding ID in [`../review/2026-11-03-review-and-qa.md`](../review/2026-11-03-review-and-qa.md):
+- **G:** contract and governance
+- **W:** frontend
+- **P:** public site and content
+- **B:** backend
+- **D:** database
+
+Effort is in **developer-days** for one experienced developer. These are my estimates, not quotes. "Client" marks inputs only Therapeutic Presence can provide.
+
+## Order and why
+
+```
+§0 Foundations ──► §1 Live-mode honesty ──► §2 Backend hardening ──► §3 Database
+                         │                                              │
+                         ├──► §4 Design system ──► §5 Public site ──────┤
+                         │                                              ▼
+                         └──────────────► §6 Portal features ──► §7 Admin/CMS ──► §8 Deploy ──► §9 QA & handover
+                                                                                              §10 Mobile (deferred)
+```
+
+- §0 and §1 come first because they're live risks today: no repository history, and false statements on live screens.
+- §2 and §3 must land before anything is deployed.
+- §4 (the design system) comes before §5 and §6, so pages are rebuilt once, not twice.
+- The design, frontend and backend tracks can run in parallel after §1.
+
+| § | Section | Effort (dev-days) | Track |
+|---|---|---|---|
+| 0 | Foundations and contract | 2 + client actions | You and the client |
+| 1 | Live-mode honesty and safety | 2–3 | Frontend |
+| 2 | Backend hardening | 4–5 | Backend |
+| 3 | Database and data lifecycle | 4–5 | Backend |
+| 4 | Design system and UI modernization | 7–9 | Design + frontend |
+| 5 | Public site, content, SEO, migration | 7–9 | Frontend + content |
+| 6 | Portal features on real data | 25–30 | Full stack |
+| 7 | Admin portal and CMS | 12–15 | Full stack |
+| 8 | Deployment and operations | 4–5 | Backend/DevOps |
+| 9 | QA, acceptance, training, handover | 5–6 | QA + you |
+| | **Total** | **≈ 72–89** | |
+| 10 | Mobile integration | Not sized | Needs a client decision |
+
+**Reality check.** The Agreement estimates 5–8 weeks in total from kickoff. About 75–90 developer-days remain, so finishing near that window needs 3–4 people working in parallel, which matches the design, frontend, backend and QA team named in Agr §2.3. Otherwise, agree a revised timeline with the client in writing (Agr §6.1 allows for dependencies and approvals). Raise this in the §0 letter, not at acceptance.
+
+---
+
+## §0 Foundations and contract
+
+**Goal:** stop the running contract risks and get the decisions that everything else depends on.
+
+| Task | Fixes | Done when |
+|---|---|---|
+| 0.1 Create a private GitHub repository **in the client's GitHub organisation** (Agr §8.1), push this code, protect `main`, and require pull-request review. Until the org exists, `git init` locally and commit, so history starts now | G1 | History exists; client owns the org |
+| 0.2 CI on every pull request: `check-types`, `test`, `build`, `npm audit --omit=dev` (fail on high), and the e2e suites against a temporary stack | G1, BAA 8.5 | Pull requests are blocked on red |
+| 0.3 Send the **§4.4 technical assessment**. It confirms the stack in writing (Agr §2.3): standalone phase (ADR 0002), MongoDB Atlas, a Cloud Run service, server-side sessions, audit logs in the database, and the revised timeline | G2, G3, G5 | Client acknowledges in writing |
+| 0.4 Ask the client to **amend Schedule A** (BAA §10.5, §18.2, and the Agreement's Schedule A): add Atlas (M10, US region, client-owned), Cloud Run service, Secret Manager, SES. Confirm RPO 24 h / RTO 48 h, approve the cost ceiling, fill in personnel names and approval dates, sign | G5, G9 | Signed Schedule A |
+| 0.5 Confirm **countersigned contracts** and the deposit date, and record them in `docs/contract/OWALTER_PROJECT_SCOPE.md` | G4 | Copies on file |
+| 0.6 Send the written **security notice** about the old mobile backend (open endpoints, committed secrets) and recommend rotating its credentials | G7 | Sent |
+| 0.7 Governance pack: risk analysis, privacy and security policies, incident response and contingency plan, access list (quarterly review), confidentiality agreements for every team member, training records | G6 | Documents exist and are signed |
+| 0.8 Weekly progress note to the client, every week, specific enough to value phases (Agr §16.2) | G8 | Weekly cadence |
+| 0.9 Upgrade dependencies: Next 15.5 → 16 (clears the high PostCSS advisory), React 19.3, `@hono/node-server`; set `engines` to Node 22 LTS | audit | `npm audit` clean |
+
+**Client inputs:** GitHub org, signatures, Schedule A approval, and decisions on the Spanish pages, the marketplace framing and design sign-off (list at the end).
+
+## §1 Live-mode honesty and safety (frontend), 2–3 days
+
+**Goal:** a real user never sees an invented record or a fake confirmation.
+
+| Task | Fixes |
+|---|---|
+| 1.1 In live mode, replace the 17 unbuilt portal screens with one designed "Coming soon" screen, and hide their nav items, profile-menu entries and bell. They come back one by one as §6 builds them | W1 |
+| 1.2 Gate `AuthShell`'s "no data stored" line and every invented statistic, quote, star rating and offer on login and sign-up behind demo mode. Replace them with true practice facts: phone, hours, a real review | W2 |
+| 1.3 Remove demo copy from Contact, For Patients and For Therapists; the 404 page gets the site header plus Home and Call | W4, W5 |
+| 1.4 Sign-out shows an error if the API call fails; idle timer clears portal state at the session limit even while the tab is visible | W6 |
+| 1.5 Loading and error states instead of zeros; controlled `Toggle` and `Checkbox`; session expiry keeps the portal role | W7, W8, W9, W10 |
+| 1.6 `noindex` on portal, auth and admin layouts; `error.tsx` and `global-error.tsx` | P3, W12 |
+| 1.7 Remove the hard-coded "Verified" badge (or back it with a real field); remove South African leftovers; drop the duplicate "portrait" file | W15, W17, P6 |
+| 1.8 Extend `e2e/regressions.mjs` to ban demo strings on **every** live route, including auth pages | W1, W2 |
+
+**Done when:** a crawl of every live route finds no sample record, no fake confirmation and no "demonstration" copy, and the regression suite enforces it.
+
+## §2 Backend hardening, 4–5 days
+
+**Goal:** safe to deploy.
+
+| Task | Fixes |
+|---|---|
+| 2.1 `NODE_ENV` required. Refuse to start in non-production when `K_SERVICE` (Cloud Run) is set, or when `MONGODB_URI` is set with `NODE_ENV` unset | B1 |
+| 2.2 `TRUST_PROXY_HOPS` (number) required in production; select that hop from the right | B2 |
+| 2.3 Unverified logins get the generic 401 plus "resend code" in the UI. Require the password at `/auth/signup/verify`. Filter the sign-up upsert on `isVerified: false`. Never revive rejected or suspended accounts | B3, B10, B18 |
+| 2.4 Atomic rate limiting before bcrypt; add an account-wide counter beside account+IP; keep live codes rather than replacing them; aggregate denial audit rows | B4, B16, B21 |
+| 2.5 Appointments: split upcoming and past with cursor pagination (no 500 cap); cap open requests per patient; rate-limit booking and reschedule; send the time the therapist saw on confirm | B5, B11, D-F7 |
+| 2.6 Suspension or rejection of a therapist cancels future appointments and notifies patients; reschedule checks therapist status; overdue confirmed sessions close as "unconfirmed", not "completed" | B9 |
+| 2.7 Router-level default deny, with an explicit public allowlist | B19 |
+| 2.8 Separate `ADMIN_ORIGINS` for `/admin/*` and `/auth/admin/*`; cookies host-only on the API host (fix the README advice) | B13, B14 |
+| 2.9 **Patient-data activation gate:** a `PATIENT_DATA_ENABLED` flag, off by default, that closes sign-up and booking with a clear message until the client authorises in writing (BAA §9.4) | B7 |
+| 2.10 Therapist MFA (optional TOTP, reusing the admin code); admin tools to reset a user's password or authenticator and to rotate the encryption key | B20 |
+| 2.11 Low items: log the route pattern not the path; `z.iso.date()`; hide retired services; atomic code consumption; HMAC for codes and email handles; log error name and code only; cap passwords at 72 bytes; graceful shutdown | B21 |
+| 2.12 Tests for every item above, plus the gaps listed in the review (§7) | — |
+
+**Done when:** all items have tests and the security reviewer's findings re-check as closed.
+
+## §3 Database and data lifecycle, 4–5 days
+
+| Task | Fixes |
+|---|---|
+| 3.1 Provision **MongoDB Atlas M10** (Google Cloud, US region, client-owned org) with a script or Terraform: Cloud Backup on, TLS required, network peering or private endpoint to Cloud Run, Atlas major version pinned | D1, B15 |
+| 3.2 Release step: `autoIndex: false` in production; `createIndexes()` for every model must succeed or the deploy fails; assert the double-booking index at startup | B6, D2 |
+| 3.3 Add the missing indexes and drop redundant ones (list in review D3) | D3, D8 |
+| 3.4 Small migration runner (`migrations` collection) used for schema changes and TTL changes (`collMod`) | D4 |
+| 3.5 Least-privilege database users: the API user is insert-only on `audit_logs`; a separate migration user | D6 |
+| 3.6 Pool settings (`maxPoolSize: 10`, `maxIdleTimeMS`); Cloud Run max instances | D5 |
+| 3.7 Seal `appointments.reason` (and later clinical notes) with AES-256-GCM | D7 |
+| 3.8 **Export and delete** (Agr §11.1, BAA §2.5, §15): admin-only, audited, transactional deletion order (suspend → cancel → anonymise or remove per the client's retention rule → delete) with a `MongoMemoryReplSet` test | B8 |
+| 3.9 Purge unverified sign-ups after 7 days (partial TTL); audit read and export route for the client | D9, D6 |
+| 3.10 **Restore test** recorded before the client authorises patient data (BAA §13.2) | D1 |
+
+**Client inputs:** retention rule for deleted patients' appointment history, and backup retention.
+
+## §4 Design system and UI modernization, 7–9 days
+
+**Goal:** modern and premium **inside the approved identity**. The approved demo stays the design source (Agr §2.2); these are within "minor UI adjustments" (Agr §5.5).
+
+**Keep:**
+- Logo blue `#2b5ba9` and vermilion `#e8511f`.
+- Outfit + Plus Jakarta Sans.
+- Warm surfaces.
+- Magenta for the clinician side.
+
+| Task | Effort |
+|---|---|
+| 4.1 **Type scale:** display 64/56/44/36/28/22/18, body 18 (lead) / 16 (base), 14 for metadata only, line-height 1.6. Tight letter-spacing only at 22 px and up | S |
+| 4.2 **Accent tokens** (`--accent`, `--accent-soft`, `--accent-ink`): flame for public and patient, magenta for therapist and admin. Replace raw flame in tabs, links, icons and toggles | S |
+| 4.3 **Radius and elevation:** 8 chips · 12 inputs/buttons · 16 cards · 24 media; cards get a border only, with a shadow on hover; at most 2 levels of nesting; one glowing button per page | S |
+| 4.4 **Spacing and surfaces:** 4/8/12/16/24/32/48/64/96/128 scale; alternate section rhythm (96/128 desktop, 56/72 mobile); warm `cream-50` portal background | S |
+| 4.5 **Headlines and eyebrows:** drop gradient half-headlines (or one word in solid `flame-550`); eyebrows become plain caps text, at most 2 per page | S |
+| 4.6 **Components:** media frame (fixed ratio, fills its frame, branded duotone fallback); round avatars; toggle fix; stat strip instead of KPI cards with fake sparklines; one filled button per view (ghost buttons per card); designed empty, skeleton and error states; US date/time formatter (12-hour, "Sep 3, 2024", Sunday-first) | M |
+| 4.7 **Mobile:** sticky Call/Book bar on public pages; 4–5-item bottom tab bar in portals; call button always visible in the header | M |
+| 4.8 **Templates:** two public hero variants (photo-led split; compact utility); one closing-CTA component on cream (never dark against the dark footer); article template (680 px column, 18 px body, figures, table of contents); auth panel with real photo, real review and phone number; button colour `flame-550` on white text | M |
+| 4.9 **Visible bugs:** Earnings table overflow; calendar date alignment; video preview overlap on phones; breadcrumb contrast on coloured heroes; image framing on video and podcast pages | S |
+| 4.10 Persist the design system as `docs/design/MASTER.md` (ui-ux-pro-max format), so new screens follow it | S |
+
+**Needs client sign-off (changes the approved look):**
+- Retiring violet, green and amber as surface colours.
+- Dropping gradient headline text entirely.
+- English-first reviews with the Spanish original on a toggle.
+
+**Content blockers (client):**
+- A professional portrait of Dr. Walters.
+- 6–10 treatment and home-visit photos.
+- Exercise media.
+- Video and podcast artwork, or permission to pull it.
+- Written consent for the patient in the current photo.
+
+**Done when:** the visual re-review scores at least 8/10 for public and portal; axe stays at 0; Lighthouse performance is at least 85 on every key page.
+
+## §5 Public site, content, SEO and migration, 7–9 days
+
+| Task | Fixes |
+|---|---|
+| 5.1 Legal pages: Privacy Policy, Terms, Notice of Privacy Practices (client's text), linked in the footer and at sign-up | W3 |
+| 5.2 Working contact form: an API endpoint, notice-only SES email to the practice, stored request, spam protection, no clinical free text required | W4 |
+| 5.3 **Migrate all 43 articles** into the CMS (§7), with full text and featured images; five `/services/<area>` condition pages; `/book-now` → contact or booking | P1, P5 |
+| 5.4 **Redirects** per `docs/migration/URL_MAP_DRAFT.md` (`/blogs/*` → `/blog/*`, root articles → `/blog/*`, `/es/*` per decision); share the map with the client before launch | P2, Agr 5.3 |
+| 5.5 `sitemap.ts`, `robots.ts`, `metadataBase`, canonical, OG images, per-page titles for client pages, Article, FAQ and Breadcrumb JSON-LD | P2, P3, P8 |
+| 5.6 Embedded rss.com player per episode; YouTube playlist and video embeds with real related videos; show notes | P4 |
+| 5.7 Performance: `next/image` everywhere; no `Reveal` above the fold; delete unused images; split `/physical-therapy` | P7 |
+| 5.8 GA4 and Search Console on **public pages only** (client accounts); TikTok link | P9 |
+| 5.9 Backup of the current site, delivered to the client **before** replacement (Agr §5.1) | Agr 5.1 |
+
+**Client inputs:** legal text, the Spanish-pages decision, GA and Search Console access, hosting access for the backup.
+
+## §6 Portal features on real data, 25–30 days
+
+Build in this order, re-enabling each screen hidden in §1 as it lands:
+
+| # | Feature | Backend | Frontend | Effort |
+|---|---|---|---|---|
+| 6.1 | **Patient profile and settings** (contact details, password change, sessions list, sign out everywhere, optional MFA, notification preferences) | `PUT /me`, sessions, MFA | profile, settings | 3 |
+| 6.2 | **Notifications** (in-app, notice-only email) | model + feed + read state | bell, pages | 2–3 |
+| 6.3 | **Therapist calendar and patients** (only their own patients; history; notes sealed at rest) | queries, notes model | calendar, patients | 4 |
+| 6.4 | **Messaging** between a patient and their therapist (in the web database, per ADR 0002), with notice-only email | model, polling or SSE | chat | 4–5 |
+| 6.5 | **Programs and exercises** (admin library → therapist assigns → patient logs progress) | models, assignment, progress | 4 screens | 5–6 |
+| 6.6 | **Payments** with the client's Stripe: pay at booking or after the session, history, receipts, refunds on cancellation rules, therapist earnings; no clinical data in metadata | Stripe Checkout/PaymentIntents, webhooks | payment step, history, earnings | 5–6 |
+| 6.7 | **Video consultation**, once the vendor is settled (ZEGOCLOUD with a BAA, or Amazon Chime SDK); session links tied to appointments; true copy (no "end-to-end encrypted" unless it is) | token service | room | 4–5 (+ vendor) |
+
+**Client inputs:** Stripe account access, the payment policy (when to charge, refunds), and the video vendor decision (the client requests the ZEGOCLOUD BAA).
+
+## §7 Admin portal and CMS, 12–15 days
+
+| Task | Agr |
+|---|---|
+| 7.1 Content model and API: pages, blog (draft, schedule, publish, unpublish), videos and categories, podcasts and episodes, testimonials, FAQs, Resource Hub, providers | §3.5.1 |
+| 7.2 Media library: uploads to **S3 in us-east-1** (client account), with image resizing | §3.5.1 |
+| 7.3 **Runtime publishing:** public pages read content from the API, with on-demand revalidation instead of `lib/data/*.ts`, so changes go live without a redeploy | §3.5.2 |
+| 7.4 Admin screens for each module, plus the appointment overview, user export and delete (§3.8), and an audit log viewer | §3.5.1, §11.1 |
+| 7.5 Admin user management (invite, reset authenticator, remove) so no developer is needed | BAA 8.2, 14.2 |
+| 7.6 Programs and exercises library shared with the portal (and later the mobile app) | §3.5.1 |
+
+## §8 Deployment and operations, 4–5 days
+
+| Task |
+|---|
+| 8.1 API Dockerfile (`turbo prune @owalter/api --docker`), Cloud Run service in a US region, client project, `--no-cpu-throttling` or a queue for email |
+| 8.2 Two Vercel projects (web, admin) in the client's account; security headers (CSP, frame-ancestors, HSTS) |
+| 8.3 Secrets in Google Secret Manager; nothing in the repo (BAA §8.6) |
+| 8.4 Staging environment with synthetic data only; production with the activation gate off until written authorisation |
+| 8.5 Monitoring and alerting: uptime, error rate, failed-login spikes (BAA §7.4), backup status |
+| 8.6 `.env.example` for every app; deployment runbook in `docs/` |
+
+## §9 QA, acceptance, training, handover, 5–6 days
+
+| Task | Agr |
+|---|---|
+| 9.1 Cross-browser (Chrome, Safari iOS, Firefox, Edge), responsive, regression in CI, payment and booking end-to-end on staging | §12.1 |
+| 9.2 Re-run all four reviews and the visual review; all blockers and highs closed | §12.1 |
+| 9.3 Test checklist plus written completion notice; start the 15-business-day review | §12.2 |
+| 9.4 Two recorded training sessions (≤ 3 h total) and a written Admin User Guide covering every §3.5.1 function | §3.5.3 |
+| 9.5 Handover: repository with history, accounts confirmed in client ownership, credentials and secrets rotated, access reduced, documentation | §7.4, §8; BAA §15 |
+
+## §10 Mobile integration (deferred, needs a client decision)
+
+ADR 0002 defers it, but the Agreement still requires it (§4, §7.4). After launch it means merging accounts by email, mapping `appointments` ↔ `bookings`, and shared programs, messaging and notifications. It isn't sized. Before starting, send a §4.5 notice with a size and cost, or get a written amendment that changes §4 and §7.4.
+
+---
+
+## Decisions needed from you or the client
+
+| # | Decision | My recommendation |
+|---|---|---|
+| 1 | Approve this order; start §0 and §1 now | Yes. §1 removes the false statements users can see today |
+| 2 | Database | MongoDB Atlas M10, client-owned (`docs/architecture/OVERVIEW.md`) |
+| 3 | Spanish pages (7 on the current site) | 301 to English at launch; quote a Spanish version separately |
+| 4 | Marketplace framing (therapist sign-up, directory, "860 therapists", commission) vs a solo concierge practice | Client decision; it changes sign-up, the directory and copy |
+| 5 | Design items needing sign-off (§4) | Ask the client with before/after screenshots |
+| 6 | Timeline vs remaining effort | Parallel team, or a written revised timeline in the §0.3 letter |

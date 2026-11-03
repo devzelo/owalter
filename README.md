@@ -1,0 +1,245 @@
+# Owalter web platform
+
+Turborepo monorepo for the Owalter web platform: the public website, the
+patient and therapist portals, the admin portal, the API and database behind
+them, and the design system they share. **Web only, and standalone for now**:
+the native OW mobile app and its old backend live elsewhere, and nothing here
+reads or writes their data. Connecting the two is later, separate work
+([ADR 0002](docs/adr/0002-standalone-web-platform.md)).
+
+Scope, deadlines and HIPAA rules for this project are summarized in
+[`docs/contract/OWALTER_PROJECT_SCOPE.md`](docs/contract/OWALTER_PROJECT_SCOPE.md) (local only, git-ignored) (from the
+signed Development Agreement and BAA, which remain the binding documents).
+
+## Layout
+
+```
+apps/
+  frontend/
+    web/                  @owalter/web   — public site + patient & therapist portals   :3000
+    admin/                @owalter/admin — admin portal: sign-in and Users (CMS modules to come) :3001
+  backend/
+    api/                  @owalter/api   — REST API (Hono on Node, for Cloud Run)      :4000
+packages/
+  frontend/
+    ui/                   @owalter/ui    — design tokens, base CSS, UI components, charts, logo
+    api-client/           @owalter/api-client — typed browser client for the API (web + admin)
+  backend/
+    db/                   @owalter/db    — Mongoose models for the platform's own MongoDB, server-only
+  shared/
+    contracts/            @owalter/contracts — Zod request/response schemas (API ⇄ web ⇄ admin)
+    typescript-config/    @owalter/typescript-config — shared tsconfig presets
+e2e/                      browser checks against a running stack (own install; see e2e/README.md)
+docs/                     architecture, ADRs, review, plan, migration (see docs/README.md)
+turbo.json                task pipeline (build, dev, start, check-types, test)
+```
+
+| Package | What belongs there |
+|---|---|
+| `apps/frontend/web` | Pages, app-specific components (marketing, portal shells, auth layout), demo content in `lib/data` |
+| `apps/frontend/admin` | Admin screens. Separate app so admin code never ships in the public bundle and can be deployed and locked down on its own (MFA, `noindex`) |
+| `apps/backend/api` | Every server-side read/write of platform data. Runs on Google Cloud Run (US), never on Vercel: Vercel must not process patient data (BAA Schedule A) |
+| `packages/frontend/ui` | Anything both apps render: tokens, `Button`/`Card`/`Field`/…, charts, the OW logo, `cn()` and friends |
+| `packages/shared/contracts` | Zod schemas and types for every API request/response. Import them in forms too, so validation matches the server |
+| `packages/frontend/api-client` | The only way the browser apps call the API: cookies included, responses parsed against the contracts, errors as `ApiError` |
+| `packages/backend/db` | Mongoose models. **Server-only**: never import it from `apps/web` or `apps/admin` |
+| `packages/shared/typescript-config` | `base.json`, `nextjs.json`, `react-library.json` |
+
+Why the backend looks like this, and what the client must approve before real
+patient data flows (adding MongoDB Atlas to BAA Schedule A), is in
+[`docs/adr/0001-backend-and-data.md`](docs/adr/0001-backend-and-data.md) and
+[`docs/adr/0002-standalone-web-platform.md`](docs/adr/0002-standalone-web-platform.md).
+
+## Getting started
+
+Requires **Node 18.18+** and npm (workspaces). No global tools needed; `turbo`
+is a dev dependency.
+
+```bash
+npm install            # installs and links every workspace
+npm run dev            # everything: web :3000, admin :3001 (Turbopack), api :4000
+npm run dev:web        # just the web app
+npm run dev:admin      # just the admin app
+npm run dev:api        # just the API
+```
+
+```bash
+npm run build          # production build of every app (Turborepo-cached)
+npm start              # serve the production builds
+npm run check-types    # tsc across all workspaces
+npm test               # API tests (in-memory MongoDB)
+```
+
+The first `npm install` downloads a MongoDB binary for `mongodb-memory-server`
+(several hundred MB on Windows, once).
+
+### Live mode and demo mode
+
+The web and admin apps read `NEXT_PUBLIC_API_URL`:
+
+- **Set → live mode.** Portals require sign-in through the API; nothing renders
+  until the session is confirmed, and patient data is fetched in the browser
+  straight from the API (never rendered by the Next.js server, BAA Schedule A).
+  `apps/frontend/*/.env.development` sets it to `http://localhost:4000`, so `npm run dev`
+  is live.
+- **Unset → demo mode.** The client-approved clickable prototype: sample data,
+  no sign-in, the "Continue with demo account" shortcut. A plain `npm run build`
+  (and `npm run dist` in `apps/frontend/web`) produces this.
+
+**What's live.** Sign-up, sign-in and password reset; the patient dashboard,
+appointments and find-a-therapist; the therapist dashboard, appointments and
+profile (hours, services, prices); admin sign-in and Users. These screens show
+only real records.
+
+**What isn't yet.** Every other portal screen (messages, video, programs,
+exercises, calendar, patients, earnings, reports, notifications, patient
+profile, settings) still runs on sample data, with a banner saying so. When
+one is wired up, add its path to `LIVE_SCREENS` in
+`apps/frontend/web/components/portal/AppShell.tsx`, which removes the banner.
+
+**Rule for live mode: never show an invented record as real.** Sample clinical
+figures, offers, reviews and actions that can't really happen yet (such as
+"Message therapist" while chat isn't connected) are demo-only: gate them with
+`!api`. A banner isn't enough on a screen that also shows real data.
+
+### API and data in development
+
+With no `MONGODB_URI`, `npm run dev:api` starts an **in-memory MongoDB seeded
+with synthetic accounts** and prints their credentials:
+
+| Where | Email | Password | Second factor |
+|---|---|---|---|
+| Web: patient, with appointments | `patient.demo@example.com` | `Demo-Patient-2026` | |
+| Web: therapist (Dr. Alex Morgan) | `therapist.demo@example.com` | `Demo-Therapist-2026` | |
+| Web: second therapist (Dr. Sam Rivera) | `therapist2.demo@example.com` | `Demo-Therapist-2026` | |
+| Web: therapist awaiting approval | `pending.demo@example.com` | `Demo-Therapist-2026` | |
+| Admin (`:3001`) | `admin.demo@example.com` | `Demo-Admin-2026` | Authenticator secret `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP`, or `npm run dev:totp -w @owalter/api` for the current code |
+
+These are fake and public. Never point a development machine at the
+production cluster; real patient data stays out of non-production
+environments (BAA §9.1). All email (sign-up codes, password reset, appointment
+notices) prints to the API's console in development.
+
+The dev database (a real `mongod`, despite the "in-memory" package name) lives in `apps/backend/api/.data/<name>` (git-ignored), is
+wiped on every start, and has journal pre-allocation off, so `tsx watch`
+restarts can't fill the disk.
+
+| API env var | Default | Notes |
+|---|---|---|
+| `MONGODB_URI` | in-memory (dev only) | Required in production |
+| `PORT` | `4000` | |
+| `WEB_ORIGINS` | `http://localhost:3000,http://localhost:3001` | Comma-separated browser origins allowed to send credentials |
+| `SESSION_IDLE_MINUTES` / `SESSION_MAX_HOURS` | `30` / `12` | Portal sessions (BAA §8.2) |
+| `ADMIN_SESSION_IDLE_MINUTES` / `ADMIN_SESSION_MAX_HOURS` | `15` / `8` | Admin sessions |
+| `MFA_ENCRYPTION_KEY` | public dev key | 32 random bytes, base64; encrypts admin TOTP secrets. **Production refuses the default** |
+| `MAIL_TRANSPORT` / `MAIL_FROM` / `AWS_REGION` | `console` / unset / `us-east-1` | Production requires `ses` + `MAIL_FROM` (Amazon SES, BAA Schedule A) |
+| `COOKIE_DOMAIN` | unset | Parent domain in production |
+| `TRUST_PROXY` | `false` | `true` on Cloud Run (client IP from the last X-Forwarded-For hop) |
+
+**Endpoints:**
+
+| Area | Routes |
+|---|---|
+| Health | `GET /health` |
+| Sign-in | `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` |
+| Sign-up | `POST /auth/signup` · `POST /auth/signup/verify` · `POST /auth/signup/resend` |
+| Password | `POST /auth/password/forgot` · `POST /auth/password/reset` |
+| Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |
+| Directory | `GET /therapists` · `GET /therapists/:id/slots?serviceId&from&days&excludeAppointment` |
+| Therapist profile | `GET /therapist/profile` · `PUT /therapist/profile` |
+| Appointments | `GET /appointments` · `POST /appointments` · `POST /appointments/:id/confirm` · `/decline` · `/cancel` · `/complete` · `/reschedule` |
+| Admin users | `GET /admin/users` · `POST /admin/users/:id/status` |
+
+Portal and admin sessions use separate cookies (`ow_session`,
+`ow_admin_session`) and can't stand in for each other.
+
+**Booking.** A unique partial index on `(therapistId, slotKeys)` makes double
+booking impossible at the database, however many requests arrive at once.
+`/therapists/:id/slots` groups open times by the therapist's calendar; the
+booking dialog regroups them by the viewer's, so a time always sits under the
+date it falls on for that person.
+
+**Therapist sign-up.** A new therapist confirms their email, then waits for an
+admin to approve them in Users. They can sign in and fill in their profile
+meanwhile, but patients can't see or book them until they're approved and have
+hours and a service set.
+
+**Creating a real admin** (password + authenticator, no public sign-up):
+
+```bash
+MONGODB_URI=... MFA_ENCRYPTION_KEY=... \
+  npm run admin:create -w @owalter/api -- --name "Full Name" --email you@example.com
+```
+
+It prints the authenticator secret and `otpauth://` URI once. Add them to the
+admin's authenticator app straight away.
+
+A second `npm run build` with no changes is a full cache hit (`>>> FULL TURBO`).
+
+### Antivirus or a proxy intercepting HTTPS?
+
+`next/font` downloads Outfit and Plus Jakarta Sans at build and dev time. If
+your machine inspects HTTPS (AVG, Avast, Kaspersky, a corporate proxy), set
+these in your **user environment**. Turborepo passes them through to every
+task:
+
+- `NODE_EXTRA_CA_CERTS`: path to the interception root certificate (used by
+  `next build`). Antivirus suites usually set this for you.
+- `NEXT_TURBOPACK_EXPERIMENTAL_USE_SYSTEM_TLS_CERTS=1` makes Turbopack (`next
+  dev`) trust the Windows certificate store. Without it, dev falls back to
+  system fonts and logs `Failed to download ... from Google Fonts`.
+
+## How the pieces connect
+
+- **Internal packages ship TypeScript source.** Each app lists
+  `transpilePackages: ["@owalter/ui"]` in `next.config.mjs`; there's no build
+  step for packages.
+- **Imports** use the package's `exports` map:
+  ```ts
+  import { Button } from "@owalter/ui/components/Button";
+  import { AreaChart } from "@owalter/ui/charts";
+  import { Logo } from "@owalter/ui/brand/Logo";
+  import { cn } from "@owalter/ui/lib/utils";
+  ```
+  Inside an app, `@/…` still points at that app's own root.
+- **Styles.** Each app's `app/globals.css` is:
+  ```css
+  @import "tailwindcss";
+  @import "@owalter/ui/styles.css";
+  ```
+  The shared stylesheet declares `@source ".."`, so Tailwind scans
+  `packages/frontend/ui/src` (workspace packages are outside the app folder and behind
+  a `node_modules` symlink, so automatic detection would miss them).
+- **Fonts** are set up per app with `next/font` in `app/layout.tsx`. The
+  CSS variables `--font-outfit` / `--font-jakarta` feed the shared
+  `--font-display` / `--font-sans` tokens.
+
+## Adding things
+
+- **A shared component:** add it to `packages/frontend/ui/src/components/Name.tsx`; it's
+  importable at once as `@owalter/ui/components/Name`. Keep it free of app
+  data (anything importing `@/lib/data` stays in the app).
+- **A new app:** copy `apps/frontend/admin` (package.json, next.config.mjs,
+  tsconfig.json, postcss.config.mjs, app/globals.css), rename the package, pick
+  a port, run `npm install`.
+- **A new package:** create `packages/<frontend|backend|shared>/<name>/package.json` with a scoped name
+  and an `exports` map, then add it as `"@owalter/<name>": "*"` to the apps
+  that need it.
+
+## Planned
+
+- Remaining portal screens from the API; payments through Stripe; admin content
+  modules and CMS collections; data export and deletion; legal pages; Cloud Run
+  image via `turbo prune @owalter/api --docker`.
+- Purging sign-ups that never confirm their email.
+- Shared ESLint config (`packages/eslint-config`); `next lint` is deprecated
+  in Next 15.5, so this will use the ESLint CLI.
+
+## Rules that apply to every workspace
+
+- **Synthetic data only.** Never connect a dev or test environment to
+  production data, and never paste patient data into tools, tickets or AI
+  assistants (BAA §3.4, §9).
+- **No secrets in the repo**: `.env*` is git-ignored; use the client's
+  secrets manager (BAA §8.6).
+- **No analytics on logged-in pages**; push and email carry notices only.

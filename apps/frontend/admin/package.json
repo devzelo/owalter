@@ -1,0 +1,31 @@
+{
+  "name": "@owalter/admin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Owalter admin portal — content and account management (Agreement §3.5)",
+  "scripts": {
+    "dev": "next dev --turbopack --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@owalter/api-client": "*",
+    "@owalter/contracts": "*",
+    "@owalter/ui": "*",
+    "lucide-react": "^0.454.0",
+    "next": "^15.5.23",
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "devDependencies": {
+    "@owalter/typescript-config": "*",
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.0"
+  }
+}

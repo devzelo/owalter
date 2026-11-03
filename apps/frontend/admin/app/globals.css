@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+/* Design tokens, base styles and composed utilities shared by every Owalter
+   app live in the UI package. Add web-only styles below this line. */
+@import "@owalter/ui/styles.css";

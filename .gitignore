@@ -1,0 +1,41 @@
+# dependencies
+node_modules
+
+# build output
+.next
+.next-export
+out
+build
+dist
+.data
+apps/frontend/web/owalter/
+owalter.zip
+
+# turborepo
+.turbo
+
+# typescript
+next-env.d.ts
+*.tsbuildinfo
+
+# env & secrets (never commit — BAA §8.6). .env.development holds only
+# non-secret local defaults (the API URL), so it is committed.
+.env*
+!.env.development
+!.env.example
+*.pem
+
+# logs & OS
+npm-debug.log*
+.DS_Store
+
+# Browser check output
+e2e/shots
+e2e/*.log
+
+# Signed contracts and our internal scope notes stay out of the repository
+# (Agr 15 confidentiality; BAA 16.3: people get only what their task needs).
+docs/contract/
+
+# Local source and docs backups (tar.gz), never committed
+backups/

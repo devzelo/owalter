@@ -1,0 +1,36 @@
+{
+  "name": "owalter",
+  "private": true,
+  "description": "Owalter web platform — Turborepo monorepo (public site, patient & therapist portals, admin portal, shared UI)",
+  "packageManager": "npm@10.9.2",
+  "workspaces": [
+    "apps/frontend/*",
+    "apps/backend/*",
+    "packages/frontend/*",
+    "packages/backend/*",
+    "packages/shared/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@owalter/web",
+    "dev:admin": "turbo run dev --filter=@owalter/admin",
+    "dev:api": "turbo run dev --filter=@owalter/api",
+    "build": "turbo run build",
+    "start": "turbo run start",
+    "check-types": "turbo run check-types",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=18.18"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "downloadDir": "node_modules/.cache/mongodb-memory-server",
+      "version": "7.0.24"
+    }
+  }
+}

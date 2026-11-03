@@ -1,0 +1,515 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, type FormEvent } from "react";
+import {
+  User,
+  Mail,
+  Phone,
+  Lock,
+  ArrowRight,
+  ArrowLeft,
+  Stethoscope,
+  HeartPulse,
+  Check,
+  BadgeCheck,
+  Briefcase,
+  CircleUserRound,
+} from "lucide-react";
+import { ApiError } from "@owalter/api-client";
+import { DISCIPLINES, signupInputSchema } from "@owalter/contracts";
+import { AuthShell } from "@/components/auth/AuthShell";
+import { Button } from "@owalter/ui/components/Button";
+import {
+  TextInput,
+  PasswordInput,
+  SelectInput,
+  Checkbox,
+} from "@owalter/ui/components/Field";
+import { useToast } from "@owalter/ui/components/Toast";
+import { LogoMark } from "@owalter/ui/brand/Logo";
+import { cn } from "@owalter/ui/lib/utils";
+import { api } from "@/lib/api";
+import { rememberPendingEmail } from "@/lib/pending-email";
+
+type Role = "therapist" | "patient";
+
+/* Password strength is a visual only — no policy is enforced anywhere. */
+function strengthOf(pw: string) {
+  let score = 0;
+  if (pw.length >= 10) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  return score;
+}
+
+const STRENGTH_META = [
+  { label: "Too short", tone: "bg-ink-200", text: "text-ink-400" },
+  { label: "Weak", tone: "bg-rose-500", text: "text-rose-600" },
+  { label: "Fair", tone: "bg-amber-500", text: "text-amber-600" },
+  { label: "Good", tone: "bg-blue-500", text: "text-blue-600" },
+  { label: "Strong", tone: "bg-mint-500", text: "text-mint-600" },
+];
+
+export default function SignUpPage() {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [role, setRole] = useState<Role | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState<string>();
+  // Consent is an active choice in live mode; the demo keeps its pre-ticked box.
+  const [termsAccepted, setTermsAccepted] = useState(!api);
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    gender: "",
+    password: "",
+    confirm: "",
+    profession: "",
+    registration: "",
+  });
+
+  const strength = useMemo(() => strengthOf(form.password), [form.password]);
+
+  /** Live sign-up: the same rules as the API, then on to the emailed code. */
+  const submitLive = async () => {
+    const client = api;
+    if (!client || !role) return;
+    setFormError(undefined);
+    const parsed = signupInputSchema.safeParse({
+      role,
+      name: form.name,
+      email: form.email,
+      phone: form.phone,
+      gender: form.gender,
+      password: form.password,
+      acceptTerms: termsAccepted,
+      ...(role === "therapist"
+        ? { discipline: form.profession || undefined, registrationNumber: form.registration || undefined }
+        : {}),
+    });
+    const next: Record<string, string> = {};
+    if (!parsed.success) {
+      const fieldFor: Record<string, string> = { discipline: "profession", registrationNumber: "registration" };
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0]);
+        next[fieldFor[key] ?? key] ??= issue.message;
+      }
+    }
+    if (!form.confirm) next.confirm = "Confirm your password";
+    else if (form.confirm !== form.password) next.confirm = "Passwords don't match";
+    setErrors(next);
+    if (!parsed.success || Object.keys(next).length) return;
+
+    setBusy(true);
+    try {
+      await client.signup(parsed.data);
+      rememberPendingEmail(parsed.data.email);
+      router.push("/verify-email");
+    } catch (err) {
+      setBusy(false);
+      setFormError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+    }
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (api) {
+      void submitLive();
+      return;
+    }
+    const next: Record<string, string> = {};
+    if (!form.name.trim()) next.name = "Enter your full name";
+    if (!form.email.trim()) next.email = "Enter your email address";
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email))
+      next.email = "That doesn't look like a valid email";
+    if (!form.phone.trim()) next.phone = "Enter a contact number";
+    if (!form.gender) next.gender = "Select an option";
+    if (!form.password) next.password = "Choose a password";
+    else if (form.password.length < 8) next.password = "At least 8 characters";
+    if (!form.confirm) next.confirm = "Confirm your password";
+    else if (form.confirm !== form.password) next.confirm = "Passwords don't match";
+    if (role === "therapist") {
+      if (!form.profession) next.profession = "Select your discipline";
+      if (!form.registration.trim())
+        next.registration = "Enter your registration number";
+    }
+
+    setErrors(next);
+    if (Object.keys(next).length) {
+      toast({
+        title: "Almost there",
+        body: "A few fields need attention before you can continue.",
+        tone: "warning",
+      });
+      return;
+    }
+
+    setBusy(true);
+    toast({
+      title: "Account created",
+      body: "This is a demo — opening your portal with sample data.",
+      tone: "success",
+    });
+    setTimeout(
+      () => router.push(role === "therapist" ? "/therapist" : "/patient"),
+      600,
+    );
+  };
+
+  /* ------------------------- Step 1: Continue as? ------------------------ */
+  if (!role) {
+    return (
+      <AuthShell
+        panel={{
+          eyebrow: "Get started",
+          title: "Two portals, built for two very different jobs",
+          body: "Patients get their program and progress. Therapists get their caseload, calendar and outcomes. Pick the one that fits.",
+          stats: [
+            { value: "Free", label: "For patients" },
+            { value: "30 days", label: "Therapist trial" },
+            { value: "0%", label: "Commission" },
+          ],
+        }}
+      >
+        <div className="mb-8 lg:hidden">
+          <LogoMark className="h-16 w-auto" idSuffix="-signup" />
+        </div>
+
+        <h1 className="font-display text-[2rem] leading-tight font-extrabold">
+          Continue as?
+        </h1>
+        <p className="mt-1.5 text-sm text-ink-500">Select who you are</p>
+
+        <div className="mt-8 grid gap-3.5 sm:grid-cols-2">
+          <button
+            onClick={() => setRole("therapist")}
+            className="group relative flex h-44 flex-col justify-between overflow-hidden rounded-3xl bg-magenta-500 p-5 text-left shadow-[0_16px_40px_-14px_rgba(206,30,134,0.55)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_50px_-14px_rgba(206,30,134,0.7)]"
+          >
+            <span className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full bg-white/12 transition-transform duration-500 group-hover:scale-125" />
+            <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20 text-white">
+              <Stethoscope size={20} />
+            </span>
+            <span className="relative">
+              <span className="block font-display text-xl font-extrabold text-white">
+                Therapist
+              </span>
+              <span className="mt-1 block text-[0.6875rem] leading-relaxed text-white">
+                Manage your caseload, calendar and earnings
+              </span>
+            </span>
+          </button>
+
+          <button
+            onClick={() => setRole("patient")}
+            className="group relative flex h-44 flex-col justify-between overflow-hidden rounded-3xl bg-flame-500 p-5 text-left shadow-[var(--shadow-glow-flame)] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[0_22px_50px_-14px_rgba(232,81,31,0.7)]"
+          >
+            <span className="pointer-events-none absolute -top-10 -right-8 h-32 w-32 rounded-full bg-white/12 transition-transform duration-500 group-hover:scale-125" />
+            <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20 text-white">
+              <HeartPulse size={20} />
+            </span>
+            <span className="relative">
+              <span className="block font-display text-xl font-extrabold text-white">
+                Patient
+              </span>
+              <span className="mt-1.5 inline-flex rounded-lg bg-white px-2.5 py-1 text-[0.6875rem] font-bold text-flame-700">
+                Client
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <div className="mt-8 space-y-3 rounded-2xl border border-ink-100 bg-ink-50/70 p-5">
+          {[
+            { icon: CircleUserRound, text: "Free forever for patients — pay only per session" },
+            { icon: BadgeCheck, text: "Therapists verified against their professional council" },
+            { icon: Briefcase, text: "30-day therapist trial, no card required" },
+          ].map((r) => (
+            <div key={r.text} className="flex items-start gap-3">
+              <r.icon size={16} className="mt-0.5 shrink-0 text-flame-500" />
+              <span className="text-[0.8125rem] leading-relaxed text-ink-600">
+                {r.text}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-8 text-center text-sm text-ink-500">
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="font-bold text-flame-600 transition-colors hover:text-flame-700"
+          >
+            Log In here
+          </Link>
+        </p>
+      </AuthShell>
+    );
+  }
+
+  /* --------------------------- Step 2: The form -------------------------- */
+  const isTherapist = role === "therapist";
+
+  return (
+    <AuthShell
+      panel={{
+        eyebrow: isTherapist ? "Therapist sign-up" : "Patient sign-up",
+        title: isTherapist
+          ? "Your calendar, caseload and outcomes in one place"
+          : "Everything your recovery needs, in your pocket",
+        body: isTherapist
+          ? "Verification usually completes within two business days. Your first 30 days are free and no card is required."
+          : "Free forever. Browse therapists, message them and follow your program — you only pay for the sessions you book.",
+        quote: isTherapist
+          ? {
+              text: "Homework completion went from roughly half my caseload to almost all of it. Not because I nag — because the thing is sitting there on their phone.",
+              name: "Dr. Priya Raghunath",
+              role: "Clinical Psychologist",
+            }
+          : {
+              text: "Nine years of flare-ups and this is the first tool that didn't tell me to just push through.",
+              name: "Amelia Santos",
+              role: "Chronic lower back pain",
+            },
+      }}
+    >
+      <button
+        onClick={() => {
+          setRole(null);
+          setErrors({});
+        }}
+        className="mb-6 inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-ink-500 transition-colors hover:text-flame-600"
+      >
+        <ArrowLeft size={15} />
+        Change role
+      </button>
+
+      <div className="mb-6 lg:hidden">
+        <LogoMark className="h-16 w-auto" idSuffix="-signup2" />
+      </div>
+
+      <div className="flex items-center gap-3">
+        <span
+          className={cn(
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white",
+            isTherapist ? "bg-magenta-500" : "bg-flame-500",
+          )}
+        >
+          {isTherapist ? <Stethoscope size={20} /> : <HeartPulse size={20} />}
+        </span>
+        <div>
+          <h1 className="font-display text-[1.75rem] leading-tight font-extrabold">
+            Sign Up
+          </h1>
+          <p className="text-sm text-ink-500">
+            Please enter your details.{" "}
+            <span className={isTherapist ? "text-magenta-600" : "text-flame-600"}>
+              {isTherapist ? "Therapist" : "Patient"} account
+            </span>
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={submit} noValidate>
+      <div className="mt-7 space-y-3.5">
+        <TextInput
+          name="name"
+          placeholder="Name"
+          aria-label="Name"
+          autoComplete="name"
+          icon={<User size={19} />}
+          value={form.name}
+          error={errors.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+        />
+        <TextInput
+          type="email"
+          name="email"
+          placeholder="Email"
+          aria-label="Email"
+          autoComplete="email"
+          icon={<Mail size={19} />}
+          value={form.email}
+          error={errors.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+        />
+        <TextInput
+          type="tel"
+          name="phone"
+          placeholder="Phone Number"
+          aria-label="Phone number"
+          autoComplete="tel"
+          icon={<Phone size={19} />}
+          value={form.phone}
+          error={errors.phone}
+          onChange={(e) => setForm({ ...form, phone: e.target.value })}
+        />
+
+        <SelectInput
+          name="gender"
+          aria-label="Gender"
+          icon={
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+              {/* Venus + Mars — matches the gender glyph in the mobile app */}
+              <path d="M9.5 2a4.5 4.5 0 0 0-1 8.89V13H7v2h1.5v2h2v-2H12v-2h-1.5v-2.11A4.5 4.5 0 0 0 9.5 2Zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z" />
+              <path d="M22 3h-5v2h1.59l-2.3 2.3a4.5 4.5 0 1 0 1.41 1.41L20 6.41V8h2V3Zm-6.5 8a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5Z" />
+            </svg>
+          }
+          value={form.gender}
+          error={errors.gender}
+          onChange={(e) => setForm({ ...form, gender: e.target.value })}
+          className={form.gender ? "" : "text-ink-400"}
+        >
+          <option value="">Gender</option>
+          <option value="female">Female</option>
+          <option value="male">Male</option>
+          <option value="non-binary">Non-binary</option>
+          <option value="self-describe">Prefer to self-describe</option>
+          <option value="undisclosed">Prefer not to say</option>
+        </SelectInput>
+
+        {isTherapist && (
+          <>
+            <SelectInput
+              name="discipline"
+              aria-label="Discipline"
+              icon={<Stethoscope size={19} />}
+              value={form.profession}
+              error={errors.profession}
+              onChange={(e) => setForm({ ...form, profession: e.target.value })}
+              className={form.profession ? "" : "text-ink-400"}
+            >
+              <option value="">Discipline</option>
+              {DISCIPLINES.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </SelectInput>
+            <TextInput
+              name="registration"
+              placeholder="Professional registration number"
+              aria-label="Professional registration number"
+              icon={<BadgeCheck size={19} />}
+              value={form.registration}
+              error={errors.registration}
+              hint={
+                !errors.registration
+                  ? "The practice checks this before approving your account"
+                  : undefined
+              }
+              onChange={(e) => setForm({ ...form, registration: e.target.value })}
+            />
+          </>
+        )}
+
+        <div>
+          <PasswordInput
+            name="password"
+            placeholder="Password"
+            aria-label="Password"
+            hint={api && !errors.password ? "At least 10 characters" : undefined}
+            autoComplete="new-password"
+            icon={<Lock size={19} />}
+            value={form.password}
+            error={errors.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+          />
+          {form.password && !errors.password && (
+            <div className="mt-2 flex items-center gap-2.5">
+              <div className="flex flex-1 gap-1">
+                {[1, 2, 3, 4].map((i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      "h-1 flex-1 rounded-full transition-colors duration-300",
+                      i <= strength ? STRENGTH_META[strength].tone : "bg-ink-100",
+                    )}
+                  />
+                ))}
+              </div>
+              <span
+                className={cn(
+                  "text-[0.6875rem] font-bold",
+                  STRENGTH_META[strength].text,
+                )}
+              >
+                {STRENGTH_META[strength].label}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <PasswordInput
+          name="confirm"
+          placeholder="Confirm Password"
+          aria-label="Confirm password"
+          autoComplete="new-password"
+          icon={<Lock size={19} />}
+          value={form.confirm}
+          error={errors.confirm}
+          onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+        />
+        {form.confirm && form.confirm === form.password && !errors.confirm && (
+          <p className="flex items-center gap-1.5 text-xs font-medium text-mint-600">
+            <Check size={13} />
+            Passwords match
+          </p>
+        )}
+      </div>
+
+      <div className="mt-5">
+        <Checkbox
+          label={
+            <>
+              I agree to the{" "}
+              <span className="font-bold text-flame-600">Terms of Service</span> and{" "}
+              <span className="font-bold text-flame-600">Privacy Policy</span>
+            </>
+          }
+          defaultChecked={!api}
+          onChange={setTermsAccepted}
+        />
+        {errors.acceptTerms && (
+          <p role="alert" className="mt-1.5 text-xs text-rose-600">
+            {errors.acceptTerms}
+          </p>
+        )}
+      </div>
+
+      {formError && (
+        <p
+          role="alert"
+          className="mt-5 rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-[0.8125rem] leading-relaxed font-medium text-rose-600"
+        >
+          {formError}
+        </p>
+      )}
+
+      <Button
+        type="submit"
+        variant={isTherapist ? "magenta" : "coral"}
+        size="lg"
+        fullWidth
+        disabled={busy}
+        className="mt-6"
+      >
+        {busy ? "Creating your account…" : "Sign Up"}
+        <ArrowRight size={18} />
+      </Button>
+      </form>
+
+      <p className="mt-7 text-center text-sm text-ink-500">
+        Already have an account?{" "}
+        <Link
+          href="/login"
+          className="font-bold text-flame-600 transition-colors hover:text-flame-700"
+        >
+          Log In here
+        </Link>
+      </p>
+    </AuthShell>
+  );
+}

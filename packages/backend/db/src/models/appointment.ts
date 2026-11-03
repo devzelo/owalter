@@ -1,0 +1,53 @@
+import mongoose, { type InferSchemaType, type Model } from "mongoose";
+
+const { Schema, model, models } = mongoose;
+
+/**
+ * Patient–therapist bookings.
+ *
+ * Double-booking is impossible at the database level: each live appointment
+ * lists the 15-minute cells it occupies in `slotKeys`, and a unique multikey
+ * index on (therapistId, slotKeys) covers live appointments only. Two
+ * overlapping bookings would share a cell, so the second insert fails, however
+ * close together they arrive. Cancelling flips `active` off, which frees the
+ * cells at once.
+ *
+ * `reason` is free text from the patient and may hold health information:
+ * never log it, email it or send it to a third party.
+ */
+const appointmentSchema = new Schema(
+  {
+    patientId: { type: Schema.Types.ObjectId, required: true, index: true },
+    therapistId: { type: Schema.Types.ObjectId, required: true, index: true },
+    /** Copied from the therapist's service when booked: the server sets the price, never the client. */
+    serviceId: { type: String, required: true },
+    serviceType: { type: String, enum: ["in_person", "video", "home_visit", "assessment"], required: true },
+    durationMinutes: { type: Number, required: true },
+    priceCents: { type: Number, required: true },
+    location: { type: String, default: "" },
+    startsAt: { type: Date, required: true },
+    endsAt: { type: Date, required: true },
+    slotKeys: { type: [Number], required: true },
+    active: { type: Boolean, required: true, default: true },
+    status: {
+      type: String,
+      enum: ["requested", "confirmed", "completed", "cancelled", "declined"],
+      required: true,
+      default: "requested",
+    },
+    reason: { type: String, default: "" },
+    cancelledBy: { type: String, enum: ["patient", "therapist", null], default: null },
+  },
+  { collection: "appointments", timestamps: true },
+);
+
+appointmentSchema.index(
+  { therapistId: 1, slotKeys: 1 },
+  { unique: true, partialFilterExpression: { active: true } },
+);
+
+export type AppointmentDoc = InferSchemaType<typeof appointmentSchema>;
+
+export const Appointment: Model<AppointmentDoc> =
+  (models.Appointment as Model<AppointmentDoc>) ??
+  model<AppointmentDoc>("Appointment", appointmentSchema);

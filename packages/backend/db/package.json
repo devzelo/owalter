@@ -1,0 +1,22 @@
+{
+  "name": "@owalter/db",
+  "version": "0.0.0",
+  "private": true,
+  "description": "MongoDB models for the web platform (server-only)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "mongoose": "^8.24.0"
+  },
+  "devDependencies": {
+    "@owalter/typescript-config": "*",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}

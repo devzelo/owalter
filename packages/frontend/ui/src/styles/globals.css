@@ -1,0 +1,469 @@
+/* Shared stylesheet for every Owalter app. Each app's globals.css imports
+   Tailwind first, then this file:
+
+     @import "tailwindcss";
+     @import "@owalter/ui/styles.css";
+
+   Workspace packages sit outside an app's folder (and behind a node_modules
+   symlink), so Tailwind's automatic detection never sees them. This registers
+   the package's own sources, relative to this file. */
+@source "..";
+
+/* ============================================================
+   Owalter — Design tokens
+   Derived from the Owalter mobile app: the "OW" mark pairs a
+   royal blue "O" with a vermilion "W"; forms use soft coral
+   borders on near-white fills; sheets sit on a warm cream.
+   ============================================================ */
+
+@theme {
+  /* ---- Brand: blue (the "O") ---- */
+  --color-blue-50: #eff4fc;
+  --color-blue-100: #dae5f7;
+  --color-blue-200: #b4c8ee;
+  --color-blue-300: #84a3de;
+  --color-blue-400: #527dc7;
+  --color-blue-500: #2b5ba9;
+  --color-blue-600: #22498c;
+  --color-blue-700: #1b3a70;
+  --color-blue-800: #142c55;
+  --color-blue-900: #0e1f3c;
+  --color-blue-950: #08132a;
+
+  /* ---- Brand: vermilion (the "W") ---- */
+  --color-flame-50: #fef4f0;
+  --color-flame-100: #fde3d7;
+  --color-flame-200: #fac4ae;
+  --color-flame-300: #f59e7c;
+  --color-flame-400: #f0764c;
+  --color-flame-500: #e8511f;
+  /* Solid fills that carry white text. #e8511f reaches only 3.7:1 against
+     white, so buttons, active chips and badges sit one step deeper (4.6:1)
+     while the logo, icons and accents keep the brand vermilion. */
+  --color-flame-550: #d14415;
+  --color-flame-600: #c94015;
+  --color-flame-700: #a13212;
+  --color-flame-800: #782610;
+  --color-flame-900: #521a0b;
+
+  /* ---- Brand: coral (primary CTA fill in-app) ---- */
+  --color-coral-50: #fef5f2;
+  --color-coral-100: #fde8e1;
+  --color-coral-200: #fbd2c4;
+  --color-coral-300: #f6b39c;
+  --color-coral-400: #ef9078;
+  --color-coral-500: #e5714f;
+  --color-coral-600: #d15734;
+
+  /* ---- Brand: magenta (therapist accent) ---- */
+  --color-magenta-50: #fdf0f8;
+  --color-magenta-100: #fbdcef;
+  --color-magenta-200: #f6b6de;
+  --color-magenta-300: #ee7cc3;
+  --color-magenta-400: #e044a5;
+  --color-magenta-500: #ce1e86;
+  --color-magenta-600: #ab146d;
+  --color-magenta-700: #841056;
+
+  /* ---- Warm surface (the app's cream sheet) ---- */
+  --color-cream-50: #fffbf6;
+  --color-cream-100: #fdf4ea;
+  --color-cream-200: #fbe9d8;
+  --color-cream-300: #f6d9be;
+
+  /* ---- Ink / neutrals ----
+     400 and 500 are text colours (timestamps, captions, secondary copy), so
+     both clear WCAG AA 4.5:1 on white and on every tinted surface in use
+     (ink-50, cream, flame-50). 300 and below are borders/decoration only.
+     On dark surfaces use ink-300 or white/alpha, never 400/500. */
+  --color-ink-50: #f7f8f9;
+  --color-ink-100: #eef0f2;
+  --color-ink-200: #e0e3e8;
+  --color-ink-300: #c4cad3;
+  --color-ink-400: #657081;
+  --color-ink-500: #545b66;
+  --color-ink-600: #474e58;
+  --color-ink-700: #383e46;
+  --color-ink-800: #23272d;
+  --color-ink-900: #14171b;
+
+  /* ---- Semantic ---- */
+  --color-mint-50: #eefaf3;
+  --color-mint-100: #d3f3e1;
+  /* -500 is the fill/dot/chart tone; -600 is the text tone and clears 4.5:1
+     on white, -50 and -100. */
+  --color-mint-500: #16a86a;
+  --color-mint-600: #0e7a4c;
+  --color-mint-700: #0b6340;
+  --color-amber-50: #fff8e9;
+  --color-amber-100: #ffeec4;
+  --color-amber-500: #e0930a;
+  --color-amber-600: #986007;
+  --color-amber-700: #7a4d05;
+  --color-rose-50: #fef1f2;
+  --color-rose-100: #fcdfe2;
+  --color-rose-500: #dc3545;
+  --color-rose-600: #b8232f;
+  --color-violet-50: #f4f1fe;
+  --color-violet-100: #e6dffc;
+  --color-violet-500: #7355d6;
+  --color-violet-600: #5b41b3;
+
+  /* ---- Type ---- */
+  /* --font-outfit / --font-jakarta are set on <html> by next/font. */
+  --font-display: var(--font-outfit), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+
+  /* ---- Radius ---- */
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+  --radius-4xl: 2.25rem;
+
+  /* ---- Elevation: soft, warm-tinted, never harsh ---- */
+  --shadow-soft: 0 1px 2px rgba(20, 23, 27, 0.04),
+    0 6px 20px -6px rgba(20, 23, 27, 0.08);
+  --shadow-lift: 0 2px 4px rgba(20, 23, 27, 0.04),
+    0 18px 40px -14px rgba(20, 23, 27, 0.16);
+  --shadow-glow-flame: 0 12px 32px -10px rgba(232, 81, 31, 0.45);
+  --shadow-glow-blue: 0 12px 32px -10px rgba(43, 91, 169, 0.4);
+
+  /* ---- Motion ---- */
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fade-up: fade-up 0.6s var(--ease-out-soft) both;
+  --animate-fade-in: fade-in 0.5s var(--ease-out-soft) both;
+  --animate-scale-in: scale-in 0.22s var(--ease-out-soft) both;
+  --animate-slide-down: slide-down 0.2s var(--ease-out-soft) both;
+  --animate-slide-left: slide-left 0.3s var(--ease-out-soft) both;
+  --animate-pulse-ring: pulse-ring 2.4s ease-out infinite;
+  --animate-marquee: marquee 34s linear infinite;
+  --animate-blob: blob 18s ease-in-out infinite;
+  --animate-typing: typing 1.3s ease-in-out infinite;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes blob {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  33% {
+    transform: translate(24px, -32px) scale(1.08);
+  }
+  66% {
+    transform: translate(-20px, 18px) scale(0.94);
+  }
+}
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Clears the fixed header (72px, or 108px with the utility strip) so
+       in-page anchors like #faq don't land underneath it. */
+    scroll-padding-top: 7.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: var(--color-ink-800);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--color-ink-900);
+    font-weight: 700;
+  }
+
+  ::selection {
+    background-color: var(--color-flame-200);
+    color: var(--color-flame-900);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-blue-500);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  input,
+  textarea,
+  select,
+  button {
+    font-family: inherit;
+  }
+
+  /* Tailwind v4's preflight leaves buttons on the default arrow cursor. */
+  button:not(:disabled),
+  [role="button"],
+  [role="tab"],
+  [role="switch"],
+  [role="checkbox"],
+  label[for],
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  /* Removes the double-tap-to-zoom delay on touch without disabling zoom. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  summary,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  /* "Skip to main content" — off-screen until it receives keyboard focus. */
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    transform: translateY(-200%);
+    border-radius: 0.75rem;
+    background-color: var(--color-ink-900);
+    padding: 0.75rem 1.25rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #ffffff;
+    transition: transform 0.15s var(--ease-out-soft);
+  }
+  .skip-link:focus-visible {
+    transform: none;
+    outline-offset: 3px;
+  }
+
+  /* Focus moved to <main> by the skip link shouldn't draw a ring around the page. */
+  main:focus {
+    outline: none;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-ink-400);
+  }
+
+  /* Thin, unobtrusive scrollbars inside app panes */
+  .scroll-slim {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-ink-200) transparent;
+  }
+  .scroll-slim::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scroll-slim::-webkit-scrollbar-thumb {
+    background-color: var(--color-ink-200);
+    border-radius: 999px;
+  }
+  .scroll-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+}
+
+/* ============================================================
+   Composed utilities
+   ============================================================ */
+
+@utility text-gradient-brand {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-blue-500) 0%,
+    var(--color-blue-400) 28%,
+    var(--color-flame-500) 72%
+  );
+  background-clip: text;
+  color: transparent;
+}
+
+@utility bg-mesh-warm {
+  background-image:
+    radial-gradient(
+      52rem 32rem at 82% -8%,
+      rgba(232, 81, 31, 0.13),
+      transparent 62%
+    ),
+    radial-gradient(
+      44rem 30rem at 4% 6%,
+      rgba(43, 91, 169, 0.12),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #fffdfa 0%, #ffffff 58%);
+}
+
+@utility bg-grid-faint {
+  background-image: linear-gradient(
+      to right,
+      rgba(20, 23, 27, 0.045) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(20, 23, 27, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+@utility glass {
+  background-color: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+}
+
+/* ------------------------------------------------------------------
+   Staggered reveal used by the marketing sections.
+
+   Scoped to `html.js`, which a tiny inline script in <head> sets before
+   first paint. Without JavaScript the rule never applies, so the content
+   renders fully visible instead of being stranded at opacity:0 — the
+   copy on a healthcare site must never depend on an IntersectionObserver
+   firing.
+   ------------------------------------------------------------------ */
+@layer base {
+  html.js .reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 0.7s var(--ease-out-soft),
+      transform 0.7s var(--ease-out-soft);
+  }
+  html.js .reveal.reveal-in {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.js .reveal {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* iOS Safari zooms the page when a focused field's text is under 16px.
+   Deliberately unlayered so it outranks the size utilities on each input. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Hides number-input spinners in metric fields */
+@utility no-spin {
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  -moz-appearance: textfield;
+}

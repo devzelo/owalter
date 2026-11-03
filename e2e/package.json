@@ -1,0 +1,10 @@
+{
+  "name": "owalter-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser checks against a running Owalter stack. Not a workspace: install it only when you need it.",
+  "dependencies": {
+    "axe-core": "^4.10.0",
+    "puppeteer-core": "^23.0.0"
+  }
+}

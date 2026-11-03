@@ -1,0 +1,43 @@
+import { serve } from "@hono/node-server";
+import { connectDb, disconnectDb } from "@owalter/db";
+import { createApp } from "./app.js";
+import { loadEnv } from "./env.js";
+
+const env = loadEnv();
+
+let stopMemoryDb: (() => Promise<unknown>) | undefined;
+
+if (env.MONGODB_URI) {
+  await connectDb(env.MONGODB_URI);
+} else {
+  // Development without a database: an in-memory MongoDB seeded with
+  // synthetic accounts. loadEnv() already forbids this in production.
+  const { startMemoryDb } = await import("./dev/memory-db.js");
+  const { seedDevData, SYNTHETIC_ACCOUNTS } = await import("./dev/seed.js");
+  const { DEV_ADMIN, seedDevAdmin } = await import("./admin/dev-seed.js");
+  const { createSecretBox } = await import("./lib/secret-box.js");
+  const memory = await startMemoryDb("dev");
+  stopMemoryDb = () => memory.stop();
+  await connectDb(memory.uri("owalter"));
+  await seedDevData();
+  await seedDevAdmin(createSecretBox(env.MFA_ENCRYPTION_KEY));
+  console.log("[api] in-memory MongoDB with synthetic data — sign in with:");
+  for (const a of Object.values(SYNTHETIC_ACCOUNTS)) console.log(`        ${a.email} / ${a.password}`);
+  console.log(`        admin portal: ${DEV_ADMIN.email} / ${DEV_ADMIN.password}`);
+  console.log(`        admin authenticator secret: ${DEV_ADMIN.totpSecret}`);
+  console.log("        (or print the current code: npm run dev:totp -w @owalter/api)");
+}
+
+const app = createApp(env);
+const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
+  console.log(`[api] listening on http://localhost:${info.port} (${env.NODE_ENV})`);
+});
+
+async function shutdown() {
+  server.close();
+  await disconnectDb();
+  await stopMemoryDb?.();
+  process.exit(0);
+}
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

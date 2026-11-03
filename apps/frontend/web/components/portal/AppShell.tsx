@@ -1,0 +1,553 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  useEffect,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
+import {
+  Menu,
+  X,
+  Bell,
+  Search,
+  ChevronDown,
+  LogOut,
+  Settings,
+  User,
+  LifeBuoy,
+  Check,
+  CalendarClock,
+  MessageSquare,
+  Dumbbell,
+  CreditCard,
+  Info,
+  PanelLeftClose,
+  PanelLeft,
+  Sparkles,
+} from "lucide-react";
+import { Logo, LogoMark } from "@owalter/ui/brand/Logo";
+import { Avatar } from "@owalter/ui/components/Avatar";
+import { Badge } from "@owalter/ui/components/Badge";
+import { Dropdown, MenuItem, MenuDivider } from "@owalter/ui/components/Bits";
+import { Button } from "@owalter/ui/components/Button";
+import type { Notification } from "@/lib/data/clinical";
+import { cn } from "@owalter/ui/lib/utils";
+
+export type NavItem = {
+  label: string;
+  href: string;
+  icon: ComponentType<{ size?: number | string; className?: string }>;
+  badge?: number;
+};
+
+export type NavGroup = { title?: string; items: NavItem[] };
+
+const KIND_ICON = {
+  appointment: CalendarClock,
+  message: MessageSquare,
+  program: Dumbbell,
+  billing: CreditCard,
+  system: Info,
+};
+
+const KIND_TONE = {
+  appointment: "bg-blue-50 text-blue-600",
+  message: "bg-flame-50 text-flame-600",
+  program: "bg-violet-50 text-violet-600",
+  billing: "bg-mint-50 text-mint-600",
+  system: "bg-ink-100 text-ink-500",
+};
+
+/** Screens showing only real records. Every other screen still runs on sample data. */
+const LIVE_SCREENS = new Set([
+  "/patient",
+  "/patient/appointments",
+  "/patient/find-therapist",
+  "/therapist",
+  "/therapist/appointments",
+  "/therapist/profile",
+]);
+
+export function AppShell({
+  children,
+  groups,
+  role,
+  user,
+  notifications,
+  accent,
+  mode = "demo",
+  onSignOut,
+  notice,
+}: {
+  children: ReactNode;
+  groups: NavGroup[];
+  role: "patient" | "therapist";
+  user: { name: string; subtitle: string };
+  notifications: Notification[];
+  accent: "flame" | "magenta";
+  /** `live` = signed in through the API; `demo` = the sample-data prototype. */
+  mode?: "demo" | "live";
+  /** Live mode: ends the session. Without it, "Logout" just links to /login. */
+  onSignOut?: () => void;
+  /** Shown above the page: e.g. an account awaiting approval. */
+  notice?: ReactNode;
+}) {
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [seen, setSeen] = useState<string[]>([]);
+
+  useEffect(() => setMobileOpen(false), [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [mobileOpen]);
+
+  const unread = notifications.filter((n) => n.unread && !seen.includes(n.id));
+  const accentBg = accent === "flame" ? "bg-flame-550" : "bg-magenta-500";
+  const accentSoft =
+    accent === "flame"
+      ? "bg-flame-50 text-flame-700"
+      : "bg-magenta-50 text-magenta-700";
+
+  const sidebar = (
+    <div className="flex h-full flex-col">
+      {/* Brand */}
+      <div
+        className={cn(
+          "flex h-18 shrink-0 items-center border-b border-ink-100",
+          collapsed ? "justify-center px-2" : "px-5",
+        )}
+      >
+        <Link href="/" aria-label="Owalter home">
+          {collapsed ? (
+            /* The mark is ~1.85:1, so the collapsed 76px rail caps it at h-7. */
+            <LogoMark className="h-7 w-auto" idSuffix="-side-c" />
+          ) : (
+            <Logo markClassName="h-10" idSuffix="-side" />
+          )}
+        </Link>
+      </div>
+
+      {/* Nav */}
+      <nav className="scroll-slim flex-1 overflow-y-auto px-3 py-5">
+        {groups.map((group, gi) => (
+          <div key={gi} className={gi > 0 ? "mt-6" : ""}>
+            {group.title && !collapsed && (
+              <p className="mb-2 px-3 text-[0.6875rem] font-bold tracking-[0.1em] text-ink-400 uppercase">
+                {group.title}
+              </p>
+            )}
+            <ul className="space-y-1">
+              {group.items.map((item) => {
+                const active =
+                  item.href === `/${role}`
+                    ? pathname === item.href
+                    : pathname.startsWith(item.href);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      title={collapsed ? item.label : undefined}
+                      className={cn(
+                        "group relative flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold transition-all duration-200",
+                        collapsed ? "justify-center px-2" : "px-3",
+                        active
+                          ? `${accentSoft} shadow-sm`
+                          : "text-ink-500 hover:bg-ink-100 hover:text-ink-900",
+                      )}
+                    >
+                      {active && (
+                        <span
+                          className={cn(
+                            "absolute top-1/2 left-0 h-6 w-1 -translate-x-1 -translate-y-1/2 rounded-full",
+                            accentBg,
+                          )}
+                        />
+                      )}
+                      <item.icon size={18} className="shrink-0" />
+                      {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                      {!collapsed && item.badge && mode !== "live" ? (
+                        <span
+                          className={cn(
+                            "flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[0.6875rem] font-bold text-white",
+                            accentBg,
+                          )}
+                        >
+                          {item.badge}
+                        </span>
+                      ) : null}
+                      {collapsed && item.badge && mode !== "live" ? (
+                        <span
+                          className={cn(
+                            "absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-white",
+                            accentBg,
+                          )}
+                        />
+                      ) : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      {/* Upsell + logout */}
+      <div className="shrink-0 border-t border-ink-100 p-3">
+        {/* Demo only: these offers aren't real for a signed-in account */}
+        {!collapsed && mode === "demo" && (
+          <div
+            className={cn(
+              "mb-3 rounded-2xl p-4",
+              accent === "flame"
+                ? "bg-gradient-to-br from-flame-500 to-flame-600"
+                : "bg-gradient-to-br from-magenta-500 to-magenta-600",
+            )}
+          >
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20 text-white">
+              <Sparkles size={15} />
+            </span>
+            <p className="mt-2.5 text-[0.8125rem] font-bold text-white">
+              {role === "patient" ? "Invite your therapist" : "Refer a colleague"}
+            </p>
+            <p className="mt-1 text-[0.6875rem] leading-relaxed text-white/80">
+              {role === "patient"
+                ? "Get your whole care team on one thread."
+                : "Both of you get a month free."}
+            </p>
+            <button className="mt-3 w-full rounded-lg bg-white py-2 text-[0.6875rem] font-bold text-ink-900 transition-transform hover:scale-[1.02]">
+              Send invite
+            </button>
+          </div>
+        )}
+        {onSignOut ? (
+          <button
+            type="button"
+            onClick={onSignOut}
+            title={collapsed ? "Logout" : undefined}
+            aria-label={collapsed ? "Logout" : undefined}
+            className={cn(
+              "flex w-full items-center gap-3 rounded-xl py-2.5 text-sm font-semibold text-ink-500 transition-colors hover:bg-rose-50 hover:text-rose-600",
+              collapsed ? "justify-center px-2" : "px-3",
+            )}
+          >
+            <LogOut size={18} className="shrink-0" />
+            {!collapsed && "Logout"}
+          </button>
+        ) : (
+          <Link
+            href="/login"
+            title={collapsed ? "Logout" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold text-ink-500 transition-colors hover:bg-rose-50 hover:text-rose-600",
+              collapsed ? "justify-center px-2" : "px-3",
+            )}
+          >
+            <LogOut size={18} className="shrink-0" />
+            {!collapsed && "Logout"}
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex min-h-dvh bg-ink-50/60">
+      {/* ---------------------------- Desktop rail --------------------------- */}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 hidden shrink-0 border-r border-ink-100 bg-white transition-[width] duration-300 ease-[var(--ease-out-soft)] lg:block",
+          collapsed ? "w-[4.75rem]" : "w-[16.5rem]",
+        )}
+      >
+        {sidebar}
+      </aside>
+
+      {/* ---------------------------- Mobile drawer -------------------------- */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            onClick={() => setMobileOpen(false)}
+            className="absolute inset-0 animate-[var(--animate-fade-in)] bg-ink-900/50 backdrop-blur-[2px]"
+          />
+          <aside className="relative h-full w-[17rem] animate-[var(--animate-slide-down)] bg-white shadow-2xl">
+            <button
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close menu"
+              className="absolute top-5 right-4 z-10 rounded-lg p-2 text-ink-400 hover:bg-ink-100"
+            >
+              <X size={18} />
+            </button>
+            {sidebar}
+          </aside>
+        </div>
+      )}
+
+      {/* -------------------------------- Main ------------------------------- */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col transition-[padding] duration-300 ease-[var(--ease-out-soft)]",
+          collapsed ? "lg:pl-[4.75rem]" : "lg:pl-[16.5rem]",
+        )}
+      >
+        {/* Topbar */}
+        <header className="sticky top-0 z-30 flex h-18 shrink-0 items-center gap-3 border-b border-ink-100 bg-white/85 px-4 backdrop-blur-md sm:px-6">
+          <button
+            onClick={() => setMobileOpen(true)}
+            aria-label="Open menu"
+            className="flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-xl text-ink-600 hover:bg-ink-100 lg:hidden"
+          >
+            <Menu size={20} />
+          </button>
+
+          <button
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-xl text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900 lg:flex"
+          >
+            {collapsed ? <PanelLeft size={19} /> : <PanelLeftClose size={19} />}
+          </button>
+
+          {/* Search: demo only until it searches real records */}
+          {mode === "demo" && (
+            <div className="hidden min-w-0 flex-1 md:block">
+              <div className="group flex h-10 max-w-md items-center gap-2.5 rounded-xl border border-ink-200 bg-ink-50/70 px-3.5 transition-all focus-within:border-flame-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-flame-500/10">
+                <Search size={16} className="shrink-0 text-ink-400" />
+                <input
+                  type="search"
+                  placeholder={
+                    role === "patient"
+                      ? "Search therapists, exercises, messages…"
+                      : "Search patients, sessions, programs…"
+                  }
+                  className="h-full w-full bg-transparent text-sm text-ink-900 outline-none placeholder:text-ink-400 [&::-webkit-search-cancel-button]:appearance-none"
+                />
+                <kbd className="hidden shrink-0 rounded-md border border-ink-200 bg-white px-1.5 py-0.5 text-[0.6875rem] font-semibold text-ink-400 lg:block">
+                  ⌘K
+                </kbd>
+              </div>
+            </div>
+          )}
+
+          <div className="ml-auto flex items-center gap-1.5">
+            {mode === "demo" && (
+              <button
+                aria-label="Search"
+                className="flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-xl text-ink-500 hover:bg-ink-100 md:hidden"
+              >
+                <Search size={19} />
+              </button>
+            )}
+
+            {/* Notifications */}
+            <Dropdown
+              panelClassName="w-[21rem] sm:w-[24rem] p-0 overflow-hidden"
+              trigger={
+                <button
+                  aria-label={`Notifications, ${unread.length} unread`}
+                  className="relative flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-xl text-ink-500 transition-colors hover:bg-ink-100 hover:text-ink-900"
+                >
+                  <Bell size={19} />
+                  {unread.length > 0 && (
+                    <span
+                      className={cn(
+                        "absolute top-1.5 right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[0.6875rem] font-bold text-white ring-2 ring-white",
+                        accentBg,
+                      )}
+                    >
+                      {unread.length}
+                    </span>
+                  )}
+                </button>
+              }
+            >
+              {(close) => (
+                <>
+                  <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3.5">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-bold">Notifications</h3>
+                      {unread.length > 0 && (
+                        <Badge tone={accent === "flame" ? "flame" : "magenta"}>
+                          {unread.length} new
+                        </Badge>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => setSeen(notifications.map((n) => n.id))}
+                      className="flex items-center gap-1 text-[0.6875rem] font-bold text-ink-500 transition-colors hover:text-flame-600"
+                    >
+                      <Check size={12} />
+                      Mark all read
+                    </button>
+                  </div>
+
+                  <div className="scroll-slim max-h-[24rem] overflow-y-auto">
+                    {notifications.slice(0, 6).map((n) => {
+                      const Icon = KIND_ICON[n.kind];
+                      const isUnread = n.unread && !seen.includes(n.id);
+                      return (
+                        <Link
+                          key={n.id}
+                          href={n.href ?? "#"}
+                          onClick={close}
+                          className={cn(
+                            "flex gap-3 border-b border-ink-100 px-4 py-3.5 transition-colors last:border-0 hover:bg-ink-50",
+                            isUnread && "bg-flame-50/40",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+                              KIND_TONE[n.kind],
+                            )}
+                          >
+                            <Icon size={16} />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="flex items-center gap-1.5 text-[0.8125rem] leading-snug font-bold text-ink-900">
+                              <span className="truncate">{n.title}</span>
+                              {isUnread && (
+                                <span
+                                  className={cn(
+                                    "h-1.5 w-1.5 shrink-0 rounded-full",
+                                    accentBg,
+                                  )}
+                                />
+                              )}
+                            </p>
+                            <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-ink-500">
+                              {n.body}
+                            </p>
+                            <p className="mt-1 text-[0.6875rem] font-semibold text-ink-400">
+                              {n.time}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+
+                  <div className="border-t border-ink-100 p-2">
+                    <Button
+                      href={`/${role}/notifications`}
+                      variant="ghost"
+                      size="sm"
+                      fullWidth
+                      onClick={close}
+                    >
+                      View all notifications
+                    </Button>
+                  </div>
+                </>
+              )}
+            </Dropdown>
+
+            {/* Profile */}
+            <Dropdown
+              panelClassName="w-64"
+              trigger={
+                <button className="ml-1 flex items-center gap-2.5 rounded-xl p-1 pr-2 transition-colors hover:bg-ink-100">
+                  <Avatar name={user.name} size="sm" status="online" />
+                  <span className="hidden text-left sm:block">
+                    <span className="block max-w-[9rem] truncate text-[0.8125rem] leading-tight font-bold text-ink-900">
+                      {user.name}
+                    </span>
+                    <span className="block max-w-[9rem] truncate text-[0.6875rem] text-ink-500">
+                      {user.subtitle}
+                    </span>
+                  </span>
+                  <ChevronDown size={15} className="hidden shrink-0 text-ink-400 sm:block" />
+                </button>
+              }
+            >
+              {(close) => (
+                <>
+                  <div className="flex items-center gap-3 px-3 py-3">
+                    <Avatar name={user.name} size="md" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold">{user.name}</p>
+                      <p className="truncate text-xs text-ink-500">{user.subtitle}</p>
+                    </div>
+                  </div>
+                  <MenuDivider />
+                  <MenuItem icon={<User size={16} />} href={`/${role}/profile`} onClick={close}>
+                    My profile
+                  </MenuItem>
+                  <MenuItem
+                    icon={<Settings size={16} />}
+                    href={`/${role}/settings`}
+                    onClick={close}
+                  >
+                    Settings
+                  </MenuItem>
+                  <MenuItem
+                    icon={<Bell size={16} />}
+                    href={`/${role}/notifications`}
+                    onClick={close}
+                    meta={unread.length ? String(unread.length) : undefined}
+                  >
+                    Notifications
+                  </MenuItem>
+                  <MenuItem icon={<LifeBuoy size={16} />} href="/contact" onClick={close}>
+                    Help &amp; support
+                  </MenuItem>
+                  <MenuDivider />
+                  <MenuItem
+                    icon={<LogOut size={16} />}
+                    href={onSignOut ? undefined : "/login"}
+                    tone="danger"
+                    onClick={() => {
+                      close();
+                      onSignOut?.();
+                    }}
+                  >
+                    Logout
+                  </MenuItem>
+                </>
+              )}
+            </Dropdown>
+          </div>
+        </header>
+
+        {/* Page body */}
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="mx-auto max-w-[86rem] animate-[var(--animate-fade-in)]">
+            {notice}
+            {/* Keeps sample data unmistakably separate from real records */}
+            {!(mode === "live" && LIVE_SCREENS.has(pathname.replace(/\/$/, ""))) && (
+              <div className="mb-5 flex items-start gap-3 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3">
+                <Info size={16} className="mt-0.5 shrink-0 text-blue-600" />
+                {mode === "live" ? (
+                  <p className="text-xs leading-relaxed text-blue-900">
+                    <span className="font-bold">Sample content.</span> You&apos;re signed
+                    in as {user.name}, but the records on this screen are still sample
+                    data while live features are being connected.
+                  </p>
+                ) : (
+                  <p className="text-xs leading-relaxed text-blue-900">
+                    <span className="font-bold">Demonstration data.</span> This portal
+                    runs on sample patients, sessions and figures so every screen can
+                    be explored without an account. It is not connected to a backend,
+                    and none of the records here are real.
+                  </p>
+                )}
+              </div>
+            )}
+            {children}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

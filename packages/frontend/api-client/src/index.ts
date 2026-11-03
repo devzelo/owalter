@@ -1,0 +1,150 @@
+import {
+  adminUserResponseSchema,
+  adminUsersResponseSchema,
+  apiErrorSchema,
+  appointmentResponseSchema,
+  appointmentsResponseSchema,
+  authResponseSchema,
+  okResponseSchema,
+  slotsResponseSchema,
+  therapistProfileResponseSchema,
+  therapistsResponseSchema,
+  type AdminLoginInput,
+  type AdminSetUserStatusInput,
+  type AdminUsersQuery,
+  type AuthResponse,
+  type CreateAppointmentInput,
+  type ForgotPasswordInput,
+  type LoginInput,
+  type ResendVerificationInput,
+  type ResetPasswordInput,
+  type RescheduleAppointmentInput,
+  type SignupInput,
+  type SlotsQuery,
+  type TherapistProfileInput,
+  type VerifyEmailInput,
+} from "@owalter/contracts";
+
+/**
+ * Browser client for the Owalter API.
+ *
+ * Patient data is fetched straight from the browser to the API (Cloud Run),
+ * never through the Next.js servers on Vercel (BAA Schedule A). Cookies carry
+ * the session (`credentials: "include"`); nothing is cached.
+ */
+
+export class ApiError extends Error {
+  constructor(
+    /** One of the contract's error codes, or `network` when the API couldn't be reached. */
+    readonly code: string,
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+type Parser<T> = { parse(data: unknown): T };
+
+/** Builds a query string, leaving out anything unset. */
+function query(params: Record<string, string | number | undefined>) {
+  const entries = Object.entries(params).filter(([, v]) => v !== undefined && v !== "");
+  return entries.length ? `?${new URLSearchParams(entries.map(([k, v]) => [k, String(v)]))}` : "";
+}
+
+export function createApiClient(baseUrl: string) {
+  const root = baseUrl.replace(/\/+$/, "");
+
+  async function request<T>(
+    path: string,
+    parser: Parser<T> | null,
+    init: { method?: "GET" | "POST" | "PUT"; body?: unknown } = {},
+  ): Promise<T> {
+    let res: Response;
+    try {
+      res = await fetch(`${root}${path}`, {
+        method: init.method ?? "GET",
+        credentials: "include",
+        cache: "no-store",
+        headers: init.body === undefined ? undefined : { "Content-Type": "application/json" },
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      });
+    } catch {
+      throw new ApiError(
+        "network",
+        "We can't reach Owalter right now. Check your connection and try again.",
+        0,
+      );
+    }
+
+    if (res.status === 204) return undefined as T;
+    const data: unknown = await res.json().catch(() => null);
+    if (!res.ok) {
+      const parsed = apiErrorSchema.safeParse(data);
+      throw parsed.success
+        ? new ApiError(parsed.data.error.code, parsed.data.error.message, res.status)
+        : new ApiError("internal", "Something went wrong. Please try again.", res.status);
+    }
+    return parser ? parser.parse(data) : (data as T);
+  }
+
+  /** `me` endpoints answer 401 when signed out; that's a normal state, not an error. */
+  async function currentUser(path: string): Promise<AuthResponse | null> {
+    try {
+      return await request(path, authResponseSchema);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) return null;
+      throw err;
+    }
+  }
+
+  return {
+    login: (input: LoginInput) => request("/auth/login", authResponseSchema, { method: "POST", body: input }),
+    logout: () => request<void>("/auth/logout", null, { method: "POST" }),
+    me: () => currentUser("/auth/me"),
+
+    forgotPassword: (input: ForgotPasswordInput) =>
+      request("/auth/password/forgot", okResponseSchema, { method: "POST", body: input }),
+    resetPassword: (input: ResetPasswordInput) =>
+      request("/auth/password/reset", okResponseSchema, { method: "POST", body: input }),
+
+    adminLogin: (input: AdminLoginInput) =>
+      request("/auth/admin/login", authResponseSchema, { method: "POST", body: input }),
+    adminLogout: () => request<void>("/auth/admin/logout", null, { method: "POST" }),
+    adminMe: () => currentUser("/auth/admin/me"),
+
+    signup: (input: SignupInput) => request("/auth/signup", okResponseSchema, { method: "POST", body: input }),
+    verifyEmail: (input: VerifyEmailInput) =>
+      request("/auth/signup/verify", authResponseSchema, { method: "POST", body: input }),
+    resendVerification: (input: ResendVerificationInput) =>
+      request("/auth/signup/resend", okResponseSchema, { method: "POST", body: input }),
+
+    therapists: () => request("/therapists", therapistsResponseSchema),
+    therapistSlots: (therapistId: string, q: SlotsQuery) =>
+      request(`/therapists/${therapistId}/slots${query(q)}`, slotsResponseSchema),
+    myTherapistProfile: () => request("/therapist/profile", therapistProfileResponseSchema),
+    saveTherapistProfile: (input: TherapistProfileInput) =>
+      request("/therapist/profile", therapistProfileResponseSchema, { method: "PUT", body: input }),
+
+    appointments: () => request("/appointments", appointmentsResponseSchema),
+    createAppointment: (input: CreateAppointmentInput) =>
+      request("/appointments", appointmentResponseSchema, { method: "POST", body: input }),
+    confirmAppointment: (id: string) =>
+      request(`/appointments/${id}/confirm`, appointmentResponseSchema, { method: "POST" }),
+    declineAppointment: (id: string) =>
+      request(`/appointments/${id}/decline`, appointmentResponseSchema, { method: "POST" }),
+    cancelAppointment: (id: string) =>
+      request(`/appointments/${id}/cancel`, appointmentResponseSchema, { method: "POST" }),
+    completeAppointment: (id: string) =>
+      request(`/appointments/${id}/complete`, appointmentResponseSchema, { method: "POST" }),
+    rescheduleAppointment: (id: string, input: RescheduleAppointmentInput) =>
+      request(`/appointments/${id}/reschedule`, appointmentResponseSchema, { method: "POST", body: input }),
+
+    adminUsers: (q: AdminUsersQuery = {}) => request(`/admin/users${query(q)}`, adminUsersResponseSchema),
+    adminSetUserStatus: (id: string, input: AdminSetUserStatusInput) =>
+      request(`/admin/users/${id}/status`, adminUserResponseSchema, { method: "POST", body: input }),
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;
