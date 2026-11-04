@@ -17,12 +17,15 @@ const PUBLIC = [
   "/exercises",
   "/for-patients",
   "/for-therapists",
+  "/notice-of-privacy-practices",
   "/physical-therapy",
   "/podcasts",
+  "/privacy",
   "/programs",
   "/resources",
   "/reviews",
   "/services",
+  "/terms",
   "/videos",
 ];
 

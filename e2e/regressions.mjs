@@ -299,6 +299,18 @@ await sleep(3200);
 await visitor.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Send message").click());
 check("contact: sends to the practice", await waitText(visitor, "your message is with the practice"));
 check("contact: no newsletter that doesn't exist", !(await hasText(visitor, "hear about new articles")));
+// Legal pages (plan §5.1): linked from the footer and sign-up, and kept out of search until the practice's text is in.
+for (const path of ["/privacy", "/terms", "/notice-of-privacy-practices"]) {
+  const res = await visitor.goto(`${WEB}${path}`, { waitUntil: "networkidle2" });
+  const robots = await visitor.$eval('meta[name="robots"]', (m) => m.content).catch(() => "");
+  const pending = await hasText(visitor, "being finalized");
+  check(`${path}: loads, and is noindex while its text is pending`, res.status() === 200 && (!pending || robots.includes("noindex")), `${res.status()} ${robots}`);
+}
+check("footer links all three legal pages", await visitor.evaluate(() => ["/privacy", "/terms", "/notice-of-privacy-practices"].every((h) => document.querySelector(`footer a[href="${h}"]`))));
+await visitor.goto(`${WEB}/signup`, { waitUntil: "networkidle2" });
+await visitor.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Patient"))?.click());
+await visitor.waitForSelector('[role="checkbox"]');
+check("sign-up links the terms and privacy policy", await visitor.evaluate(() => Boolean(document.querySelector('a[href="/terms"]') && document.querySelector('a[href="/privacy"]'))));
 await visitor.goto(`${WEB}/no-such-page`, { waitUntil: "networkidle2" });
 check("404: plain words, site header", (await hasText(visitor, "We can't find that page")) && (await visitor.$("header")) !== null && (await demoHits(visitor)).length === 0);
 
