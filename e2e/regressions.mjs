@@ -292,6 +292,20 @@ check("contact: no newsletter that doesn't exist", !(await hasText(visitor, "hea
 await visitor.goto(`${WEB}/no-such-page`, { waitUntil: "networkidle2" });
 check("404: plain words, site header", (await hasText(visitor, "We can't find that page")) && (await visitor.$("header")) !== null && (await demoHits(visitor)).length === 0);
 
+// Old orlandowalters.com URLs keep working (plan §5.4): one 301, to the right place.
+for (const [from, to] of [
+  ["/blogs/prp-vs-hyaluronic-acid-for-knee-pain-expert-comparison", "/blog/prp-vs-hyaluronic-acid-for-knee-pain-expert-comparison"],
+  ["/4-ways-to-avoid-core-muscle-injury", "/blog/4-ways-to-avoid-core-muscle-injury"],
+  ["/book-now", "/#book"],
+  ["/es/contact", "/contact"],
+]) {
+  const res = await fetch(`${WEB}${from}`, { redirect: "manual" });
+  const location = new URL(res.headers.get("location") ?? "", WEB);
+  check(`old URL ${from} redirects`, res.status === 301 && location.pathname + location.hash === to, `${res.status} ${location.pathname}${location.hash}`);
+}
+const condition = await fetch(`${WEB}/services/back-pain`);
+check("old condition page kept at /services/back-pain", condition.status === 200);
+
 // Directory: no "Verified" claim without a recorded check
 await pat.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });
 await waitText(pat, "Dr. Alex Morgan");
