@@ -34,6 +34,7 @@ import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { CONDITION_IMAGE, IMAGE_BRIEFS, SERVICE_IMAGE } from "@/lib/data/images";
 import { APPROACH, CONDITIONS, PAYMENT, PRACTICE, SERVICES, TESTIMONIALS } from "@/lib/data/site";
 import { POSTS } from "@/lib/data/blog";
+import { serviceHrefFor } from "@/lib/data/services";
 import { EPISODES, PODCAST, VIDEO_CATEGORIES } from "@/lib/data/media";
 
 /* Layout follows docs/design/MASTER.md §4. Copy is the practice's own
@@ -204,7 +205,7 @@ export default function HomePage() {
         <ul className="-mx-5 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
           {CONDITIONS.map((c, i) => (
             <Reveal as="li" key={c.id} delay={i * 60} className="w-[72%] shrink-0 snap-start sm:w-auto">
-              <Link href="/physical-therapy" className="group block focus-visible:outline-none">
+              <Link href={serviceHrefFor(c.id) ?? "/physical-therapy"} className="group block focus-visible:outline-none">
                 <MediaFrame slot={CONDITION_IMAGE[c.id] ?? "condition-foot-ankle"} ratio="3/4" zoomOnHover rounded="rounded-[1.5rem]" className="ring-blue-400 ring-offset-2 group-focus-visible:ring-3">
                   <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-blue-950/85 via-blue-950/10 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-5">

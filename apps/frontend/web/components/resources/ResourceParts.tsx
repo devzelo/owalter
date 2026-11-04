@@ -78,7 +78,17 @@ export const CARD_FOCUS = "focus-visible:ring-3 focus-visible:ring-blue-400 focu
 export function PostCard({ post, as: Heading = "h3" }: { post: Post; as?: "h2" | "h3" }) {
   return (
     <Link href={`/blog/${post.slug}`} className={cn(CARD, CARD_FOCUS, "flex h-full flex-col")}>
-      <Cover tone={coverFor(post.category)} icon={FileText} label={post.category} className="h-32" />
+      {post.image ? (
+        <div className="relative h-40 overflow-hidden bg-cream-100">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static export: plain <img> */}
+          <img src={post.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:group-hover:scale-100" />
+          <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[0.6875rem] font-semibold tracking-[0.08em] text-ink-800 uppercase">
+            {post.category}
+          </span>
+        </div>
+      ) : (
+        <Cover tone={coverFor(post.category)} icon={FileText} label={post.category} className="h-32" />
+      )}
       <div className="flex flex-1 flex-col p-6">
         <div className="flex items-start gap-2">
           <Heading className="flex-1 font-display text-[1.0625rem] leading-snug font-bold text-balance text-ink-900 transition-colors group-hover:text-blue-600">

@@ -8,6 +8,7 @@ import { PageHero } from "@/components/marketing/PageHero";
 import { Reveal } from "@/components/marketing/Reveal";
 import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { CONDITION_IMAGE, SERVICE_IMAGE } from "@/lib/data/images";
+import { serviceHrefFor } from "@/lib/data/services";
 import { BACK_PAIN_DETAIL, CONDITIONS, PRACTICE, SERVICES } from "@/lib/data/site";
 
 export const metadata: Metadata = {
@@ -93,7 +94,7 @@ export default function PhysicalTherapyPage() {
         {/* Phones: swipe sideways. Desktop: five across. */}
         <ul className="-mx-5 mt-12 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-5">
           {CONDITIONS.map((c, i) => {
-            const isBack = c.id === "back-sciatica";
+            const href = serviceHrefFor(c.id);
             const card = (
               <MediaFrame slot={CONDITION_IMAGE[c.id] ?? "condition-foot-ankle"} ratio="3/4" zoomOnHover rounded="rounded-[1.5rem]" className="ring-blue-400 ring-offset-2 group-focus-visible:ring-3">
                 <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-blue-950/85 via-blue-950/10 to-transparent" />
@@ -101,7 +102,7 @@ export default function PhysicalTherapyPage() {
                   <h3 className="font-display text-xl leading-tight font-bold text-white">{c.name}</h3>
                   <p className="mt-1.5 line-clamp-3 text-[0.8125rem] leading-snug text-blue-100">{c.blurb}</p>
                 </div>
-                {isBack && (
+                {href && (
                   <span className="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-ink-900 transition-transform group-hover:rotate-45">
                     <ArrowUpRight size={17} aria-hidden />
                   </span>
@@ -110,11 +111,11 @@ export default function PhysicalTherapyPage() {
             );
             return (
               <Reveal as="li" key={c.id} delay={i * 60} className="w-[72%] shrink-0 snap-start sm:w-auto">
-                {/* Back pain is written up in full below. */}
-                {isBack ? (
-                  <a href="#back-pain" className="group block focus-visible:outline-none" aria-label={`${c.name}: read more below`}>
+                {/* Each area with its own page links there; Foot & Ankle has none yet. */}
+                {href ? (
+                  <Link href={href} className="group block focus-visible:outline-none">
                     {card}
-                  </a>
+                  </Link>
                 ) : (
                   card
                 )}

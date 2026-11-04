@@ -79,16 +79,24 @@ export function BlogList() {
           {/* Latest article, large */}
           <Link href={`/blog/${featured.slug}`} className={cn(CARD, CARD_FOCUS, "mb-6 grid lg:grid-cols-[0.9fr_1.1fr]")}>
             <div className={cn("relative flex min-h-[14rem] flex-col justify-between overflow-hidden p-7 sm:p-9", coverFor(featured.category))}>
-              <Rings className="-right-20 -bottom-24 h-[26rem] w-[26rem]" />
-              <span className="relative w-fit rounded-full border border-current/25 px-3 py-1 text-xs font-semibold tracking-[0.12em] uppercase">
+              {featured.image ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static export: plain <img> */}
+                  <img src={featured.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                  <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-blue-950/70 via-blue-950/10 to-transparent" />
+                </>
+              ) : (
+                <Rings className="-right-20 -bottom-24 h-[26rem] w-[26rem]" />
+              )}
+              <span className={cn("relative w-fit rounded-full px-3 py-1 text-xs font-semibold tracking-[0.12em] uppercase", featured.image ? "bg-white/95 text-ink-800" : "border border-current/25")}>
                 Latest · {featured.category}
               </span>
-              <FileText
+              {!featured.image && <FileText
                 size={64}
                 strokeWidth={1.25}
                 aria-hidden
                 className="relative mt-10 transition-transform duration-300 group-hover:scale-110 motion-reduce:group-hover:scale-100"
-              />
+              />}
             </div>
             <div className="flex min-w-0 flex-col justify-center p-7 sm:p-10">
               <h2 className="font-display text-[1.625rem] leading-[1.15] font-bold tracking-[-0.02em] text-balance text-ink-900 transition-colors group-hover:text-blue-600 sm:text-[2rem]">

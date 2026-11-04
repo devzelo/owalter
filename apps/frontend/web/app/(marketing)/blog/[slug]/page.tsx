@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, CalendarDays, Clock, ExternalLink, FileText } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Clock } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
 import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { Reveal } from "@/components/marketing/Reveal";
 import { Headline, Section } from "@/components/marketing/Section";
+import { ArticleBody } from "@/components/resources/ArticleBody";
 import { ReadingProgress } from "@/components/resources/ReadingProgress";
 import { DarkBand, DarkBreadcrumbs, PortraitAvatar, PostCard } from "@/components/resources/ResourceParts";
 import { POSTS, getPost, relatedPosts } from "@/lib/data/blog";
+import { getPostBody } from "@/lib/data/blog-body";
 import { PRACTICE } from "@/lib/data/site";
 
 export function generateStaticParams() {
@@ -32,6 +34,7 @@ export async function generateMetadata({
       type: "article",
       publishedTime: post.isoDate,
       authors: [post.author],
+      ...(post.image ? { images: [{ url: post.image }] } : {}),
     },
   };
 }
@@ -46,8 +49,7 @@ export default async function ArticlePage({
   if (!post) notFound();
 
   const related = relatedPosts(slug);
-  // The opening paragraph reads a size larger, as a lead.
-  const lead = post.body?.findIndex((b) => b.type !== "h2" && b.type !== "h3" && b.type !== "quote") ?? -1;
+  const body = getPostBody(slug);
 
   return (
     <>
@@ -92,78 +94,16 @@ export default async function ArticlePage({
 
         {/* Body: a reading column of about 70 characters */}
         <div id="article-body" className="mx-auto max-w-[46rem] px-5 py-14 sm:px-8 sm:py-20">
-          {post.body ? (
-            <div className="space-y-6">
-              {post.body.map((block, i) => {
-                if (block.type === "h2")
-                  return (
-                    <h2
-                      key={i}
-                      className="pt-6 font-display text-[1.625rem] leading-tight font-bold tracking-[-0.02em] text-balance text-ink-900 first:pt-0 sm:text-[1.875rem]"
-                    >
-                      {block.text}
-                    </h2>
-                  );
-                if (block.type === "h3")
-                  return (
-                    <h3 key={i} className="pt-3 font-display text-[1.25rem] leading-snug font-bold text-ink-900">
-                      {block.text}
-                    </h3>
-                  );
-                if (block.type === "quote")
-                  return (
-                    <blockquote
-                      key={i}
-                      className="my-10 border-l-2 border-flame-500 pl-6 font-display text-[1.375rem] leading-snug font-light text-ink-900 sm:text-[1.5rem]"
-                    >
-                      {block.text}
-                    </blockquote>
-                  );
-                return (
-                  <p
-                    key={i}
-                    className={i === lead ? "text-[1.1875rem] leading-[1.75] text-ink-800" : "text-[1.0625rem] leading-[1.8] text-ink-700"}
-                  >
-                    {block.text}
-                  </p>
-                );
-              })}
-            </div>
-          ) : (
-            /* No body captured: show the excerpt and send the reader to the
-               original article rather than inventing content. */
-            <div className="rounded-[1.75rem] border border-ink-100 bg-white p-8 shadow-[var(--shadow-soft)] sm:p-10">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-flame-50 text-flame-600">
-                <FileText size={21} aria-hidden />
-              </span>
-              <p className="mt-5 text-[1.1875rem] leading-[1.75] text-ink-800">{post.excerpt}</p>
-              <p className="mt-5 text-[0.9375rem] leading-relaxed text-ink-600">
-                The full text of this article is published on Dr. Walters&apos; original site. Read it there, then come
-                back for the rest of the library.
-              </p>
-              {post.sourceUrl && (
-                <Button href={post.sourceUrl} size="lg" pill className="mt-7">
-                  Read the full article<span className="sr-only"> (opens in a new tab)</span>
-                  <ExternalLink size={16} aria-hidden />
-                </Button>
-              )}
-            </div>
+          {post.image && (
+            // eslint-disable-next-line @next/next/no-img-element -- static export: plain <img>
+            <img
+              src={post.image}
+              alt=""
+              fetchPriority="high"
+              className="mb-12 aspect-[16/9] w-full rounded-[1.75rem] bg-cream-100 object-cover shadow-[0_30px_60px_-40px_rgba(8,19,42,0.45)]"
+            />
           )}
-
-          {post.body && post.sourceUrl && (
-            <p className="mt-12 border-t border-ink-100 pt-6 text-sm text-ink-600">
-              Originally published on{" "}
-              <a
-                href={post.sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-blue-600 underline underline-offset-2"
-              >
-                orlandowalters.com<span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              .
-            </p>
-          )}
+          <ArticleBody blocks={body} />
 
           <div className="mt-10">
             <Button href="/blog" variant="outline" size="md" pill>
