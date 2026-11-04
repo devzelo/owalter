@@ -94,7 +94,7 @@ export function NotificationCenter({
         action={
           <>
             <Button
-              variant="outline"
+              variant="glass"
               size="md"
               onClick={() => {
                 setRead(live.map((n) => n.id));

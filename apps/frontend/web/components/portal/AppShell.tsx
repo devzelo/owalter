@@ -26,7 +26,7 @@ import {
   Info,
   PanelLeftClose,
   PanelLeft,
-  Sparkles,
+  Phone,
 } from "lucide-react";
 import { Logo, LogoMark } from "@owalter/ui/brand/Logo";
 import { Avatar } from "@owalter/ui/components/Avatar";
@@ -34,6 +34,7 @@ import { Badge } from "@owalter/ui/components/Badge";
 import { Dropdown, MenuItem, MenuDivider } from "@owalter/ui/components/Bits";
 import { Button } from "@owalter/ui/components/Button";
 import type { Notification } from "@/lib/data/clinical";
+import { PRACTICE } from "@/lib/data/site";
 import { cn } from "@owalter/ui/lib/utils";
 import { ComingSoon } from "./ComingSoon";
 
@@ -172,7 +173,9 @@ export function AppShell({
         {navGroups.map((group, gi) => (
           <div key={gi} className={gi > 0 ? "mt-6" : ""}>
             {group.title && !collapsed && (
-              <p className="mb-2 px-3 text-[0.6875rem] font-bold tracking-[0.1em] text-ink-400 uppercase">
+              // The public eyebrow, quieter: caps after a short rule.
+              <p className="mb-2 flex items-center gap-2.5 px-3 text-[0.6875rem] font-bold tracking-[0.14em] text-ink-500 uppercase">
+                <span aria-hidden className="h-px w-4 bg-ink-300" />
                 {group.title}
               </p>
             )}
@@ -187,23 +190,16 @@ export function AppShell({
                     <Link
                       href={item.href}
                       title={collapsed ? item.label : undefined}
+                      aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group relative flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold transition-all duration-200",
-                        collapsed ? "justify-center px-2" : "px-3",
+                        "group relative flex items-center gap-3 rounded-full py-2.5 text-sm font-semibold transition-colors duration-200",
+                        collapsed ? "justify-center px-2" : "px-3.5",
                         active
-                          ? `${accentSoft} shadow-sm`
+                          ? accentSoft
                           : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
                       )}
                     >
-                      {active && (
-                        <span
-                          className={cn(
-                            "absolute top-1/2 left-0 h-6 w-1 -translate-x-1 -translate-y-1/2 rounded-full",
-                            accentBg,
-                          )}
-                        />
-                      )}
-                      <item.icon size={18} className="shrink-0" />
+                      <item.icon size={18} className={cn("shrink-0", active && "text-accent")} />
                       {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
                       {!collapsed && item.badge && mode !== "live" ? (
                         <span
@@ -230,30 +226,35 @@ export function AppShell({
             </ul>
           </div>
         ))}
-          {/* Demo only: these offers aren't real for a signed-in account */}
-          {!collapsed && mode === "demo" && (
-            <div
-              className="mt-6 rounded-2xl bg-accent p-4"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20 text-white">
-                <Sparkles size={15} />
-              </span>
-              <p className="mt-2.5 text-[0.8125rem] font-bold text-white">
-                {role === "patient" ? "Invite your therapist" : "Refer a colleague"}
-              </p>
-              <p className="mt-1 text-[0.6875rem] leading-relaxed text-white">
-                {role === "patient"
-                  ? "Get your whole care team on one thread."
-                  : "Both of you get a month free."}
-              </p>
-              <button className="mt-3 w-full rounded-lg bg-white py-2 text-[0.6875rem] font-bold text-ink-900 transition-transform hover:scale-[1.02]">
-                Send invite
-              </button>
-            </div>
-          )}
       </nav>
 
-      {/* Upsell + logout */}
+      {/* Patients: the practice's phone, always true and always useful. Outside the nav: it isn't a screen. */}
+      {!collapsed && role === "patient" && (
+        <div className="shrink-0 px-3 pb-3">
+          <div className="relative isolate overflow-hidden rounded-2xl bg-blue-950 p-4 text-white">
+            <svg aria-hidden viewBox="0 0 200 200" className="pointer-events-none absolute -top-16 -right-16 -z-10 h-44 w-44">
+              {[96, 72, 48].map((r, i) => (
+                <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="white" strokeOpacity={0.06 + i * 0.03} />
+              ))}
+            </svg>
+            <p className="font-display text-[0.9375rem] leading-snug">
+              <span className="font-light">Questions about</span> <span className="font-bold">your care?</span>
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-blue-100">
+              Call the practice, {PRACTICE.hours[0].days}, {PRACTICE.hours[0].time}.
+            </p>
+            <a
+              href={PRACTICE.phoneHref}
+              className="mt-3 flex min-h-10 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 text-[0.8125rem] font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/20"
+            >
+              <Phone size={14} aria-hidden />
+              {PRACTICE.phone}
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* Logout */}
       <div className="shrink-0 border-t border-ink-100 p-3">
         {onSignOut ? (
           <button

@@ -93,7 +93,7 @@ export default function ExercisesPage() {
         action={
           <>
             <Button
-              variant="outline"
+              variant="glass"
               size="md"
               onClick={() => {
                 setDone([]);

@@ -16,28 +16,38 @@ import {
   MoreHorizontal,
 } from "lucide-react";
 import { cn } from "../lib/utils";
+import { Band, BandTitle } from "./Band";
 
 /* ---------------------------------- Breadcrumbs --------------------------- */
 
 export function Breadcrumbs({
   items,
+  tone = "ink",
 }: {
   items: { label: string; href?: string }[];
+  /** `light` on a brand-dark band. */
+  tone?: "ink" | "light";
 }) {
+  const light = tone === "light";
   return (
     <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs">
       {items.map((item, i) => (
         <span key={i} className="flex items-center gap-1.5">
-          {i > 0 && <ChevronRight size={13} className="text-ink-300" />}
+          {i > 0 && <ChevronRight size={13} className={light ? "text-blue-300" : "text-ink-300"} />}
           {item.href && i < items.length - 1 ? (
             <Link
               href={item.href}
-              className="font-medium text-ink-500 transition-colors hover:text-accent-ink pointer-coarse:-my-3.5 pointer-coarse:py-3.5"
+              className={cn(
+                "font-medium underline-offset-4 transition-colors pointer-coarse:-my-3.5 pointer-coarse:py-3.5",
+                light ? "text-blue-100 hover:text-white hover:underline" : "text-ink-500 hover:text-accent-ink",
+              )}
             >
               {item.label}
             </Link>
           ) : (
-            <span className="font-semibold text-ink-800">{item.label}</span>
+            <span aria-current="page" className={cn("font-semibold", light ? "text-white" : "text-ink-800")}>
+              {item.label}
+            </span>
           )}
         </span>
       ))}
@@ -416,29 +426,40 @@ export function EmptyState({
 
 /* --------------------------------- Section -------------------------------- */
 
+/**
+ * The top of every portal page: a brand-dark band like the public PageHero
+ * (docs/design/MASTER.md, Portals). `title` is the bold point; `lead`, when
+ * given, is the light lead-in before it. Buttons in `action` sit on navy, so
+ * pass `glass` for the secondary ones.
+ */
 export function PageHeading({
   title,
+  lead,
   subtitle,
   crumbs,
   action,
 }: {
   title: string;
+  lead?: string;
   subtitle?: string;
   crumbs?: { label: string; href?: string }[];
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        {crumbs && <Breadcrumbs items={crumbs} />}
-        <h1 className="mt-2 font-display text-[1.625rem] leading-tight font-bold tracking-[-0.02em] text-ink-900 sm:text-[2rem]">{title}</h1>
-        {subtitle && <p className="mt-1.5 text-sm text-ink-600">{subtitle}</p>}
-      </div>
-      {action && (
-        <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
-          {action}
+    <Band as="header" className="mb-6 px-5 py-7 sm:px-8 sm:py-8 lg:px-10">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
+        <div className="min-w-0 max-w-3xl">
+          {crumbs && <Breadcrumbs items={crumbs} tone="light" />}
+          <BandTitle light={lead} strong={title} className={crumbs ? "mt-4" : undefined} />
+          {subtitle && <p className="mt-3 max-w-2xl text-[0.9375rem] leading-relaxed text-blue-100">{subtitle}</p>}
         </div>
-      )}
-    </div>
+        {action && (
+          // Phones: each button keeps its label on one line, wraps to its own row if it must, then fills it.
+          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto [&>*]:flex-auto [&>*]:whitespace-nowrap sm:[&>*]:flex-none">
+            {action}
+          </div>
+        )}
+      </div>
+    </Band>
   );
 }

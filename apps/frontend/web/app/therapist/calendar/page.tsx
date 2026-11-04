@@ -87,7 +87,7 @@ export default function CalendarPage() {
         crumbs={[{ label: "Therapist", href: "/therapist" }, { label: "Calendar" }]}
         action={
           <>
-            <Button href="/therapist/appointments" variant="outline" size="md">
+            <Button href="/therapist/appointments" variant="glass" size="md">
               <CalendarDays size={16} />
               List view
             </Button>

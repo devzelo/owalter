@@ -256,7 +256,8 @@ export default function FindTherapistPage() {
   return (
     <>
       <PageHeading
-        title="Find a Therapist"
+        lead="Find a"
+        title="Therapist"
         subtitle={
           api
             ? "Choose a therapist and request a time that works for you"

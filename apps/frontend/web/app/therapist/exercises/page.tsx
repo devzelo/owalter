@@ -82,7 +82,7 @@ export default function TherapistExercisesPage() {
         action={
           <>
             <Button
-              variant="outline"
+              variant="glass"
               size="md"
               onClick={() => toast({ title: "Upload dialog", body: "Video upload is UI-only in this demo.", tone: "info" })}
             >

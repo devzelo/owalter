@@ -12,6 +12,7 @@ import {
   Stethoscope,
   Coffee,
   ArrowRight,
+  ArrowUpRight,
   TrendingUp,
   AlertTriangle,
   MessageSquare,
@@ -22,9 +23,10 @@ import {
 } from "lucide-react";
 import { Card, CardHeader, CardBody } from "@owalter/ui/components/Card";
 import { Badge } from "@owalter/ui/components/Badge";
+import { Band, BandEyebrow, BandTitle } from "@owalter/ui/components/Band";
 import { Button } from "@owalter/ui/components/Button";
 import { Avatar } from "@owalter/ui/components/Avatar";
-import { Progress } from "@owalter/ui/components/Bits";
+import { EmptyState, Progress } from "@owalter/ui/components/Bits";
 import { ErrorState, LoadingState } from "@/components/portal/DataState";
 import { StatCard } from "@/components/portal/StatCard";
 import { AreaChart, BarChart, DonutChart } from "@owalter/ui/charts";
@@ -49,10 +51,10 @@ const TYPE_META: Record<string, { icon: typeof Video; tone: string }> = {
 };
 
 const QUICK = [
-  { label: "New appointment", icon: CalendarPlus, href: "/therapist/appointments", tone: "bg-magenta-500" },
-  { label: "Add patient", icon: Users, href: "/therapist/patients", tone: "bg-blue-500" },
-  { label: "Build a program", icon: FileText, href: "/therapist/programs", tone: "bg-violet-500" },
-  { label: "Open messages", icon: MessageSquare, href: "/therapist/messages", tone: "bg-accent" },
+  { label: "New appointment", icon: CalendarPlus, href: "/therapist/appointments" },
+  { label: "Add patient", icon: Users, href: "/therapist/patients" },
+  { label: "Build a program", icon: FileText, href: "/therapist/programs" },
+  { label: "Open messages", icon: MessageSquare, href: "/therapist/messages" },
 ];
 
 export default function TherapistDashboard() {
@@ -86,44 +88,99 @@ export default function TherapistDashboard() {
         status: a.status === "completed" ? ("completed" as const) : ("upcoming" as const),
       }))
     : THERAPIST_SCHEDULE.map((s) => ({ ...s, key: s.time }));
+  const upNext = schedule.find((x) => x.type !== "Break" && x.status !== "completed");
   const monthRevenue =
     REVENUE_SERIES.consultations[REVENUE_SERIES.consultations.length - 1] +
     REVENUE_SERIES.programs[REVENUE_SERIES.programs.length - 1];
 
   return (
     <div className="min-w-0 space-y-6">
-      {/* Greeting */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-ink-500">
-            {api
-              ? new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })
-              : "Saturday, February 7, 2026"}
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-bold sm:text-[1.875rem]">
-            {api ? timeGreeting() : "Good morning"}, {greetingName}
-          </h1>
-          <p className="mt-1 text-sm text-ink-500">
-            {!api
-              ? "Six sessions today · first one starts in 45 minutes."
-              : live.loading
-                ? "Loading today's schedule…"
-                : live.error
-                  ? "We couldn't load your appointments."
-                  : `${todays.length} session${todays.length === 1 ? "" : "s"} today · ${requests.length} request${requests.length === 1 ? "" : "s"} waiting.`}
-          </p>
+      {/* Hero: the homepage's layout, with the next session where the booking card sits */}
+      <Band className="px-5 py-8 sm:px-8 sm:py-10 lg:px-10">
+        <div className="grid items-center gap-8 xl:grid-cols-[minmax(0,1fr)_25rem] xl:gap-12">
+          <div className="min-w-0">
+            <BandEyebrow>
+              {api
+                ? new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
+                : "Saturday, February 7"}
+            </BandEyebrow>
+            <BandTitle size="hero" light={`${api ? timeGreeting() : "Good morning"},`} strong={greetingName} className="mt-5" />
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-blue-100 sm:text-lg">
+              {!api
+                ? "Six sessions today · first one starts in 45 minutes."
+                : live.loading
+                  ? "Loading today's schedule…"
+                  : live.error
+                    ? "We couldn't load your appointments."
+                    : `${todays.length} session${todays.length === 1 ? "" : "s"} today · ${requests.length} request${requests.length === 1 ? "" : "s"} waiting.`}
+            </p>
+            <div className="mt-7 grid gap-2.5 min-[30rem]:grid-cols-2 sm:flex sm:flex-wrap">
+              <Button href={api ? "/therapist/profile" : "/therapist/calendar"} variant="glass" size="md">
+                <CalendarCheck size={16} />
+                {api ? "Hours & profile" : "Calendar"}
+              </Button>
+              <Button href="/therapist/appointments" variant="glass" size="md">
+                <CalendarPlus size={16} />
+                {api ? "Appointments" : "New appointment"}
+              </Button>
+            </div>
+          </div>
+
+          {/* Up next: a white card on the band, like the homepage's booking card */}
+          <div className="min-w-0 rounded-[1.5rem] bg-white text-ink-900 shadow-[0_32px_64px_-32px_rgba(0,0,0,0.55)]">
+            {api && live.loading ? (
+              <LoadingState label="Loading today's sessions…" />
+            ) : api && live.error ? (
+              <ErrorState message={live.error} onRetry={() => void live.refresh()} />
+            ) : !upNext ? (
+              <EmptyState
+                icon={<CalendarCheck size={26} />}
+                title="No more sessions today"
+                body={api && requests.length > 0 ? "Booking requests are waiting for your answer." : "Your later sessions are in Appointments."}
+                action={
+                  <Button href="/therapist/appointments" variant="magenta" size="md" glow>
+                    {api && requests.length > 0 ? "Review requests" : "All appointments"}
+                    <ArrowRight size={15} />
+                  </Button>
+                }
+              />
+            ) : (
+              <div className="p-6">
+                <p className="flex items-center gap-2 text-[0.6875rem] font-bold tracking-[0.12em] text-accent-ink uppercase">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full motion-safe:animate-[var(--animate-pulse-ring)] rounded-full bg-accent" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
+                  </span>
+                  Up next today
+                </p>
+                <div className="mt-4 flex items-end justify-between gap-4">
+                  <p className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.03em] tabular-nums">{upNext.time}</p>
+                  <p className="pb-1 text-sm font-semibold text-ink-600">{upNext.duration} minutes</p>
+                </div>
+                <div className="mt-5 flex items-center gap-3">
+                  <Avatar name={upNext.patient} size="md" />
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-lg font-bold">{upNext.patient}</p>
+                    <p className="truncate text-sm text-ink-500">{upNext.reason}</p>
+                  </div>
+                </div>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-4">
+                  <Badge tone={upNext.type === "Video" ? "violet" : "blue"}>{upNext.type}</Badge>
+                  <Button
+                    href={api ? "/therapist/appointments" : upNext.type === "Video" ? "/therapist/video" : "/therapist/patients"}
+                    variant="magenta"
+                    size="md"
+                    glow
+                  >
+                    {!api && upNext.type === "Video" ? "Join session" : "Open"}
+                    <ArrowRight size={15} />
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-        <div className="grid w-full gap-2.5 min-[26rem]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap">
-          <Button href={api ? "/therapist/profile" : "/therapist/calendar"} variant="outline" size="md">
-            <CalendarCheck size={16} />
-            {api ? "Hours & profile" : "Calendar"}
-          </Button>
-          <Button href="/therapist/appointments" variant="magenta" size="md">
-            <CalendarPlus size={16} />
-            {api ? "Appointments" : "New appointment"}
-          </Button>
-        </div>
-      </div>
+      </Band>
 
       {/* Stats */}
       {api ? (
@@ -378,29 +435,28 @@ export default function TherapistDashboard() {
 
           {!api && (
           <>
-          {/* Quick actions */}
+          {/* Quick actions: image-card style, an accent icon and an arrow chip (MASTER §4.3) */}
           <div>
-            <h3 className="mb-3 text-[0.6875rem] font-bold tracking-[0.1em] text-ink-400 uppercase">
+            <h2 className="mb-3 flex items-center gap-3 text-xs font-bold tracking-[0.14em] text-ink-600 uppercase">
+              <span aria-hidden className="h-px w-6 bg-accent" />
               Quick actions
-            </h3>
+            </h2>
             <div className="grid grid-cols-2 gap-3">
               {QUICK.map((q) => (
                 <Link
                   key={q.label}
                   href={q.href}
-                  className="group flex flex-col items-start gap-3 rounded-2xl border border-ink-100 bg-white p-4 transition-all duration-300 hover:-translate-y-1 hover:border-transparent hover:shadow-[var(--shadow-lift)]"
+                  className="group flex min-h-[8.5rem] flex-col justify-between gap-4 rounded-[1.25rem] border border-ink-100 bg-white p-4 transition-[border-color,box-shadow,transform] duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1 hover:border-accent-line hover:shadow-[var(--shadow-lift)] sm:p-5"
                 >
-                  <span
-                    className={cn(
-                      "flex h-10 w-10 items-center justify-center rounded-xl text-white transition-transform group-hover:scale-105",
-                      q.tone,
-                    )}
-                  >
-                    <q.icon size={17} />
+                  <span className="flex items-start justify-between gap-2">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent">
+                      <q.icon size={19} aria-hidden />
+                    </span>
+                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-ink-200 text-ink-500 transition-colors duration-200 group-hover:border-accent group-hover:bg-accent group-hover:text-white">
+                      <ArrowUpRight size={15} aria-hidden />
+                    </span>
                   </span>
-                  <span className="text-[0.8125rem] leading-snug font-bold text-ink-800">
-                    {q.label}
-                  </span>
+                  <span className="font-display text-[0.9375rem] leading-snug font-bold text-ink-900">{q.label}</span>
                 </Link>
               ))}
             </div>
@@ -484,10 +540,10 @@ export default function TherapistDashboard() {
               </div>
               <Button
                 href="/therapist/earnings"
-                variant="outline"
+                variant="glass"
                 size="sm"
                 fullWidth
-                className="mt-4 border-white/30 bg-white/10 text-white hover:border-white/60 hover:bg-white/20 hover:text-white"
+                className="mt-4"
               >
                 Revenue dashboard
                 <TrendingUp size={14} />

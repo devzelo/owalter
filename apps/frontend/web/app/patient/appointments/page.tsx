@@ -165,13 +165,14 @@ export default function AppointmentsPage() {
   return (
     <>
       <PageHeading
-        title="My Appointments"
+        lead="My"
+        title="Appointments"
         subtitle="Every session you've booked, attended or cancelled"
         crumbs={[{ label: "Patient", href: "/patient" }, { label: "Appointments" }]}
         action={
           <>
             {!api && (
-              <Button variant="outline" size="md" onClick={() => toast({ title: "Calendar exported", body: "An .ics file would download here.", tone: "info" })}>
+              <Button variant="glass" size="md" onClick={() => toast({ title: "Calendar exported", body: "An .ics file would download here.", tone: "info" })}>
                 <Download size={16} />
                 Export
               </Button>

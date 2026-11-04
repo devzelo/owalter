@@ -284,7 +284,7 @@ export default function TherapistAppointmentsPage() {
         action={
           !api && (
             <>
-              <Button href="/therapist/calendar" variant="outline" size="md">
+              <Button href="/therapist/calendar" variant="glass" size="md">
                 <CalendarDays size={16} />
                 Calendar view
               </Button>

@@ -87,7 +87,7 @@ export default function TherapistProgramsPage() {
         crumbs={[{ label: "Therapist", href: "/therapist" }, { label: "Programs" }]}
         action={
           <>
-            <Button href="/therapist/exercises" variant="outline" size="md">
+            <Button href="/therapist/exercises" variant="glass" size="md">
               <Layers size={16} />
               Exercise Library
             </Button>

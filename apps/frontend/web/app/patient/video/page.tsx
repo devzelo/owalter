@@ -72,7 +72,8 @@ export default function VideoConsultationPage() {
     return (
       <>
         <PageHeading
-          title="Video Consultation"
+          lead="Video"
+          title="Consultation"
           subtitle="Session in progress · end-to-end encrypted"
           crumbs={[
             { label: "Patient", href: "/patient" },
@@ -287,7 +288,8 @@ export default function VideoConsultationPage() {
   return (
     <>
       <PageHeading
-        title="Video Consultation"
+        lead="Video"
+        title="Consultation"
         subtitle="Check your setup, then join when you're ready"
         crumbs={[{ label: "Patient", href: "/patient" }, { label: "Video Consultation" }]}
       />

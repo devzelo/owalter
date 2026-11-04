@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   CalendarDays,
   ArrowRight,
+  ArrowUpRight,
   Video,
   MessageSquare,
   Search,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { Card, CardHeader, CardBody } from "@owalter/ui/components/Card";
 import { Badge } from "@owalter/ui/components/Badge";
+import { Band, BandEyebrow, BandTitle } from "@owalter/ui/components/Band";
 import { Button } from "@owalter/ui/components/Button";
 import { Avatar } from "@owalter/ui/components/Avatar";
 import { EmptyState, Progress } from "@owalter/ui/components/Bits";
@@ -60,18 +62,11 @@ const ACTIVITY_TONE: Record<string, string> = {
 };
 
 const QUICK_ACTIONS = [
-  { label: "Book Appointment", icon: CalendarDays, href: "/patient/appointments", tone: "flame" },
-  { label: "Find Therapist", icon: Search, href: "/patient/find-therapist", tone: "blue" },
-  { label: "Join Video Call", icon: Video, href: "/patient/video", tone: "violet" },
-  { label: "Message Therapist", icon: MessageSquare, href: "/patient/messages", tone: "magenta" },
+  { label: "Book Appointment", icon: CalendarDays, href: "/patient/appointments" },
+  { label: "Find Therapist", icon: Search, href: "/patient/find-therapist" },
+  { label: "Join Video Call", icon: Video, href: "/patient/video" },
+  { label: "Message Therapist", icon: MessageSquare, href: "/patient/messages" },
 ];
-
-const ACTION_TONE: Record<string, string> = {
-  flame: "bg-accent shadow-[var(--shadow-glow-flame)]",
-  blue: "bg-blue-500 shadow-[var(--shadow-glow-blue)]",
-  violet: "bg-violet-500",
-  magenta: "bg-magenta-500",
-};
 
 const METRIC_ICON = {
   "Recovery score": Activity,
@@ -100,60 +95,44 @@ export default function PatientDashboard() {
 
   return (
     <div className="min-w-0 space-y-6">
-      {/* Greeting */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-ink-500">
-            {api
-              ? today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })
-              : "Saturday, February 7, 2026"}
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-bold sm:text-[1.875rem]">
-            {api ? `${timeGreeting(today)}, ${greetingName}` : `Good morning, ${greetingName}`}
-          </h1>
-          <p className="mt-1 text-sm text-ink-500">
-            {!api
-              ? "Week 9 of your knee rebuild — you're ahead of schedule."
-              : allUpcoming.length > 0
-                ? `You have ${allUpcoming.length} upcoming appointment${allUpcoming.length === 1 ? "" : "s"}.`
-                : "Find a therapist to book your next session."}
-          </p>
-        </div>
-        <div className="grid w-full gap-2.5 min-[26rem]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap">
-          <Button href="/patient/appointments" variant="outline" size="md">
-            <CalendarDays size={16} />
-            My Appointments
-          </Button>
-          <Button href="/patient/find-therapist" size="md">
-            <Search size={16} />
-            Find a Therapist
-          </Button>
-        </div>
-      </div>
+      {/* Hero: the homepage's layout, with the next appointment where the booking card sits */}
+      <Band className="px-5 py-8 sm:px-8 sm:py-10 lg:px-10">
+        <div className="grid items-center gap-8 xl:grid-cols-[minmax(0,1fr)_25rem] xl:gap-12">
+          <div className="min-w-0">
+            <BandEyebrow>
+              {api
+                ? today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
+                : "Saturday, February 7"}
+            </BandEyebrow>
+            <BandTitle
+              size="hero"
+              light={`${api ? timeGreeting(today) : "Good morning"},`}
+              strong={greetingName}
+              className="mt-5"
+            />
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-blue-100 sm:text-lg">
+              {!api
+                ? "Week 9 of your knee rebuild — you're ahead of schedule."
+                : allUpcoming.length > 0
+                  ? `You have ${allUpcoming.length} upcoming appointment${allUpcoming.length === 1 ? "" : "s"}.`
+                  : "Find a therapist to book your next session."}
+            </p>
+            <div className="mt-7 grid gap-2.5 min-[30rem]:grid-cols-2 sm:flex sm:flex-wrap">
+              <Button href="/patient/appointments" variant="glass" size="md">
+                <CalendarDays size={16} />
+                My Appointments
+              </Button>
+              <Button href="/patient/find-therapist" variant="glass" size="md">
+                <Search size={16} />
+                Find a Therapist
+              </Button>
+            </div>
+          </div>
 
-      {/* Health summary. Demo only: a real patient must never see an invented score. */}
-      {!api && (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {HEALTH_METRICS.map((m) => (
-          <StatCard
-            key={m.label}
-            label={m.label}
-            value={m.value}
-            delta={m.delta}
-            trend={m.trend}
-            tone={m.tone}
-            icon={METRIC_ICON[m.label as keyof typeof METRIC_ICON]}
-          />
-        ))}
-      </div>
-      )}
-
-      <div className={cn("grid gap-6", (!api || upcoming.length > 0) && "xl:grid-cols-[1.55fr_1fr]")}>
-        <div className="min-w-0 space-y-6">
-          {/* Next appointment — hero card */}
-          {!next ? (
-            <Card>
-              {live.loading ? (
+          {/* Next appointment: a white card on the band, like the homepage's booking card */}
+          <div className="min-w-0 rounded-[1.5rem] bg-white text-ink-900 shadow-[0_32px_64px_-32px_rgba(0,0,0,0.55)]">
+            {!next ? (
+              live.loading ? (
                 <LoadingState label="Loading your appointments…" />
               ) : live.error ? (
                 <ErrorState message={live.error} onRetry={() => void live.refresh()} />
@@ -163,321 +142,339 @@ export default function PatientDashboard() {
                   title="No upcoming appointments"
                   body="Find a therapist and request a time that works for you."
                   action={
-                    <Button href="/patient/find-therapist" size="md">
+                    <Button href="/patient/find-therapist" size="md" glow>
                       <Search size={16} />
                       Find a Therapist
                     </Button>
                   }
                 />
-              )}
-            </Card>
-          ) : (
-          <div className="relative overflow-hidden rounded-[1.5rem] bg-blue-950 p-6 text-white shadow-[var(--shadow-lift)] sm:p-7">
-            <div className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 animate-[var(--animate-blob)] rounded-full bg-accent/25 blur-3xl" />
-            <div className="relative">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[0.6875rem] font-bold tracking-wider uppercase">
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inline-flex h-full w-full animate-[var(--animate-pulse-ring)] rounded-full bg-accent" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
-                    </span>
-                    {next.live
-                      ? next.live.status === "requested"
-                        ? `Awaiting confirmation · ${startsIn(new Date(next.live.startsAt))}`
-                        : `Upcoming appointment · ${startsIn(new Date(next.live.startsAt))}`
-                      : "Upcoming appointment · in 45 minutes"}
+              )
+            ) : (
+              <div className="p-6">
+                <p className="flex items-center gap-2 text-[0.6875rem] font-bold tracking-[0.12em] text-accent-ink uppercase">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full motion-safe:animate-[var(--animate-pulse-ring)] rounded-full bg-accent" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
                   </span>
-                  <h2 className="mt-4 font-display text-2xl font-bold text-white">
-                    {next.reason}
-                  </h2>
-                  <div className="mt-4 flex items-center gap-3">
-                    <Avatar name={next.therapist} size="md" ring />
-                    <div>
-                      <p className="text-sm font-bold text-white">{next.therapist}</p>
-                      <p className="text-xs text-blue-200">{next.therapistTitle}</p>
-                    </div>
+                  {next.live
+                    ? next.live.status === "requested"
+                      ? `Awaiting confirmation · ${startsIn(new Date(next.live.startsAt))}`
+                      : `Next appointment · ${startsIn(new Date(next.live.startsAt))}`
+                    : "Next appointment · in 45 minutes"}
+                </p>
+
+                <div className="mt-4 flex items-end justify-between gap-4">
+                  <p className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.03em] tabular-nums">{next.time}</p>
+                  <p className="pb-1 text-right text-sm font-semibold text-ink-600">{next.day}</p>
+                </div>
+                <h2 className="mt-4 font-display text-xl leading-snug font-bold text-balance">{next.reason}</h2>
+
+                <div className="mt-4 flex items-center gap-3">
+                  <Avatar name={next.therapist} size="md" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold">{next.therapist}</p>
+                    <p className="truncate text-xs text-ink-500">{next.therapistTitle}</p>
                   </div>
                 </div>
-                <div className="rounded-2xl bg-white/12 px-5 py-4 text-center">
-                  <p className="font-display text-3xl font-bold text-white">
-                    {next.time}
-                  </p>
-                  <p className="mt-0.5 text-[0.6875rem] font-semibold text-blue-200">
-                    {next.day}
-                  </p>
-                </div>
-              </div>
 
-              <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2.5 border-t border-white/15 pt-5 text-[0.8125rem]">
-                <span className="flex items-center gap-2 text-blue-100">
-                  <Clock size={15} />
-                  {next.duration} minutes
-                </span>
-                <span className="flex items-center gap-2 text-blue-100">
-                  <MapPin size={15} />
-                  {next.location}
-                </span>
-                <span className="flex items-center gap-2 text-blue-100">
-                  <FileText size={15} />
-                  ${next.fee}
-                  {!api && " · insurance"}
-                </span>
-              </div>
+                <ul className="mt-5 space-y-2 border-t border-ink-100 pt-4 text-[0.8125rem] text-ink-600">
+                  <li className="flex items-center gap-2.5">
+                    <Clock size={15} className="shrink-0 text-ink-400" aria-hidden />
+                    {next.duration} minutes
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <MapPin size={15} className="shrink-0 text-ink-400" aria-hidden />
+                    {next.location}
+                  </li>
+                  <li className="flex items-center gap-2.5">
+                    <FileText size={15} className="shrink-0 text-ink-400" aria-hidden />
+                    ${next.fee}
+                    {!api && " · insurance"}
+                  </li>
+                </ul>
 
-              <div className="mt-5 flex flex-wrap gap-2.5">
-                {/* Demo only until video and messaging reach the real therapist */}
-                {!api && (
+                {api ? (
+                  <Button href="/patient/appointments" size="md" glow className="mt-5">
+                    Manage appointment
+                    <ArrowRight size={15} />
+                  </Button>
+                ) : (
+                  // Demo only until video and messaging reach the real therapist
                   <>
-                    <Button href="/patient/video" variant="primary" size="md" pill>
-                      <Video size={16} />
-                      Join session
-                    </Button>
-                    <Button href="/patient/messages" variant="glass" size="md" pill>
-                      <MessageSquare size={16} />
-                      Message therapist
-                    </Button>
+                    <div className="mt-5 flex flex-wrap gap-2.5">
+                      <Button href="/patient/video" size="md" glow>
+                        <Video size={16} />
+                        Join session
+                      </Button>
+                      <Button href="/patient/messages" variant="outline" size="md">
+                        <MessageSquare size={16} />
+                        Message therapist
+                      </Button>
+                    </div>
+                    {/* The tertiary action: a text link with an arrow (MASTER §6) */}
+                    <Link
+                      href="/patient/appointments"
+                      className="mt-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-600 transition-colors hover:text-accent-ink"
+                    >
+                      Reschedule
+                      <ArrowRight size={15} aria-hidden />
+                    </Link>
                   </>
                 )}
-                <Button href="/patient/appointments" variant="glass" size="md" pill>
-                  {api ? "Manage appointment" : "Reschedule"}
-                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </Band>
+
+      {/* Health summary. Demo only: a real patient must never see an invented score. */}
+      {!api && (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {HEALTH_METRICS.map((m) => (
+            <StatCard
+              key={m.label}
+              label={m.label}
+              value={m.value}
+              delta={m.delta}
+              trend={m.trend}
+              tone={m.tone}
+              icon={METRIC_ICON[m.label as keyof typeof METRIC_ICON]}
+            />
+          ))}
+        </div>
+      )}
+
+      <div className={cn("grid gap-6", !api && "xl:grid-cols-[1.55fr_1fr]")}>
+        {/* Demo only: live, this column would be sample care data, and quick actions would repeat the hero's buttons or reach unbuilt screens */}
+        {!api && (
+          <div className="min-w-0 space-y-6">
+            {/* Quick actions: image-card style, an accent icon and an arrow chip (MASTER §4.3) */}
+            <div>
+              <h2 className="mb-3 flex items-center gap-3 text-xs font-bold tracking-[0.14em] text-ink-600 uppercase">
+                <span aria-hidden className="h-px w-6 bg-accent" />
+                Quick actions
+              </h2>
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {QUICK_ACTIONS.map((a) => (
+                  <Link
+                    key={a.label}
+                    href={a.href}
+                    className="group flex min-h-[8.5rem] flex-col justify-between gap-4 rounded-[1.25rem] border border-ink-100 bg-white p-4 transition-[border-color,box-shadow,transform] duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1 hover:border-accent-line hover:shadow-[var(--shadow-lift)] sm:p-5"
+                  >
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-accent">
+                        <a.icon size={19} aria-hidden />
+                      </span>
+                      <span className="flex h-8 w-8 items-center justify-center rounded-full border border-ink-200 text-ink-500 transition-colors duration-200 group-hover:border-accent group-hover:bg-accent group-hover:text-white">
+                        <ArrowUpRight size={15} aria-hidden />
+                      </span>
+                    </span>
+                    <span className="font-display text-[0.9375rem] leading-snug font-bold text-ink-900">{a.label}</span>
+                  </Link>
+                ))}
               </div>
             </div>
-          </div>
-          )}
 
-          {/* Everything from here to the rail is sample care data: demo only */}
-          {!api && (
-          <>
-          {/* Quick actions */}
-          <div>
-            <h3 className="mb-3 text-[0.6875rem] font-bold tracking-[0.1em] text-ink-400 uppercase">
-              Quick actions
-            </h3>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {QUICK_ACTIONS.map((a) => (
-                <Link
-                  key={a.label}
-                  href={a.href}
-                  className="group flex flex-col items-start gap-3 rounded-2xl border border-ink-100 bg-white p-4 transition-all duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1 hover:border-transparent hover:shadow-[var(--shadow-lift)]"
-                >
-                  <span
-                    className={cn(
-                      "flex h-11 w-11 items-center justify-center rounded-xl text-white transition-transform group-hover:scale-105",
-                      ACTION_TONE[a.tone],
-                    )}
-                  >
-                    <a.icon size={19} />
-                  </span>
-                  <span className="text-[0.8125rem] leading-snug font-bold text-ink-800">
-                    {a.label}
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-
-          {/* Recovery chart */}
-          <Card>
-            <CardHeader
-              title="Recovery trend"
-              subtitle="Strength and mobility as a percentage of your uninjured side"
-              icon={<Activity size={17} />}
-              action={
-                <Badge tone="mint" dot>
-                  Ahead of plan
-                </Badge>
-              }
-            />
-            <CardBody>
-              <AreaChart
-                labels={RECOVERY_SERIES.labels}
-                series={[
-                  { name: "Strength", values: RECOVERY_SERIES.strength, color: CATEGORICAL[0] },
-                  { name: "Mobility", values: RECOVERY_SERIES.mobility, color: CATEGORICAL[1] },
-                ]}
-                height={250}
-                valueFormat={(v) => `${v}%`}
+            {/* Recovery chart */}
+            <Card>
+              <CardHeader
+                title="Recovery trend"
+                subtitle="Strength and mobility as a percentage of your uninjured side"
+                icon={<Activity size={17} />}
+                action={
+                  <Badge tone="mint" dot>
+                    Ahead of plan
+                  </Badge>
+                }
               />
-            </CardBody>
-          </Card>
+              <CardBody>
+                <AreaChart
+                  labels={RECOVERY_SERIES.labels}
+                  series={[
+                    { name: "Strength", values: RECOVERY_SERIES.strength, color: CATEGORICAL[0] },
+                    { name: "Mobility", values: RECOVERY_SERIES.mobility, color: CATEGORICAL[1] },
+                  ]}
+                  height={250}
+                  valueFormat={(v) => `${v}%`}
+                />
+              </CardBody>
+            </Card>
 
-          {/* Today's exercises */}
-          <Card>
-            <CardHeader
-              title="Today's exercises"
-              subtitle={`${done} of ${todaysExercises.length} complete · ${activeProgram.title}`}
-              icon={<Dumbbell size={17} />}
-              action={
-                <Button href="/patient/exercises" variant="ghost" size="sm">
-                  View all
-                  <ChevronRight size={15} />
-                </Button>
-              }
-            />
-            <CardBody className="space-y-2.5">
-              {todaysExercises.map((e) => (
-                <Link
-                  key={e.id}
-                  href="/patient/exercises"
-                  className="group flex items-center gap-3.5 rounded-xl border border-ink-100 p-3.5 transition-all hover:border-accent-line hover:bg-accent-soft/40"
-                >
-                  <span
-                    className={cn(
-                      "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
-                      e.completed
-                        ? "bg-mint-500 text-white"
-                        : "border-2 border-ink-200 text-transparent group-hover:border-accent",
-                    )}
+            {/* Today's exercises */}
+            <Card>
+              <CardHeader
+                title="Today's exercises"
+                subtitle={`${done} of ${todaysExercises.length} complete · ${activeProgram.title}`}
+                icon={<Dumbbell size={17} />}
+                action={
+                  <Button href="/patient/exercises" variant="ghost" size="sm">
+                    View all
+                    <ChevronRight size={15} />
+                  </Button>
+                }
+              />
+              <CardBody className="space-y-2.5">
+                {todaysExercises.map((e) => (
+                  <Link
+                    key={e.id}
+                    href="/patient/exercises"
+                    className="group flex items-center gap-3.5 rounded-xl border border-ink-100 p-3.5 transition-all hover:border-accent-line hover:bg-accent-soft/40"
                   >
-                    <CheckCircle2 size={16} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p
+                    <span
                       className={cn(
-                        "truncate text-sm font-semibold",
-                        e.completed ? "text-ink-400 line-through" : "text-ink-800",
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
+                        e.completed
+                          ? "bg-mint-500 text-white"
+                          : "border-2 border-ink-200 text-transparent group-hover:border-accent",
                       )}
                     >
-                      {e.name}
-                    </p>
-                    <p className="mt-0.5 text-xs text-ink-500">
-                      {e.sets} · {e.duration} · {e.bodyPart}
-                    </p>
-                  </div>
-                  <Badge
-                    tone={
-                      e.difficulty === "Easy"
-                        ? "mint"
-                        : e.difficulty === "Moderate"
-                          ? "amber"
-                          : "rose"
-                    }
-                  >
-                    {e.difficulty}
-                  </Badge>
-                </Link>
-              ))}
-            </CardBody>
-          </Card>
-          </>
-          )}
-        </div>
+                      <CheckCircle2 size={16} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={cn(
+                          "truncate text-sm font-semibold",
+                          e.completed ? "text-ink-400 line-through" : "text-ink-800",
+                        )}
+                      >
+                        {e.name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-ink-500">
+                        {e.sets} · {e.duration} · {e.bodyPart}
+                      </p>
+                    </div>
+                    <Badge
+                      tone={
+                        e.difficulty === "Easy"
+                          ? "mint"
+                          : e.difficulty === "Moderate"
+                            ? "amber"
+                            : "rose"
+                      }
+                    >
+                      {e.difficulty}
+                    </Badge>
+                  </Link>
+                ))}
+              </CardBody>
+            </Card>
+          </div>
+        )}
 
         {/* ------------------------------- Rail ------------------------------ */}
         {(!api || upcoming.length > 0) && (
-        <div className="min-w-0 space-y-6">
-          {/* Active program */}
-          {!api && (
-          <Card>
-            <CardHeader title="Active program" icon={<Dumbbell size={17} />} />
-            <CardBody>
-              <h3 className="font-display text-lg font-bold">{activeProgram.title}</h3>
-              <p className="mt-1 text-xs text-ink-500">
-                Assigned by {activeProgram.assignedBy}
-              </p>
-              <div className="mt-4 flex items-end justify-between">
-                <span className="font-display text-3xl font-bold text-accent-ink">
-                  {activeProgram.progress}%
-                </span>
-                <span className="text-xs font-semibold text-ink-500">
-                  11 of 16 sessions
-                </span>
-              </div>
-              <Progress value={activeProgram.progress} className="mt-2.5" />
-              <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-                {[
-                  { v: `${activeProgram.weeks}`, l: "Weeks" },
-                  { v: `${activeProgram.sessionsPerWeek}×`, l: "Per week" },
-                  { v: `${activeProgram.exercises}`, l: "Exercises" },
-                ].map((s) => (
-                  <div key={s.l} className="rounded-xl bg-ink-50 py-2.5">
-                    <p className="font-display text-base font-bold">{s.v}</p>
-                    <p className="text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
-                  </div>
-                ))}
-              </div>
-              <Button href="/patient/programs" variant="soft" size="md" fullWidth className="mt-4">
-                Open program
-                <ArrowRight size={15} />
-              </Button>
-            </CardBody>
-          </Card>
-          )}
-
-          {/* Upcoming */}
-          <Card>
-            <CardHeader
-              title="Also coming up"
-              icon={<CalendarDays size={17} />}
-              action={
-                <Button href="/patient/appointments" variant="ghost" size="sm">
-                  All
-                </Button>
-              }
-            />
-            <CardBody className="space-y-3">
-              {upcoming.map((a) => (
-                <Link
-                  key={a.id}
-                  href="/patient/appointments"
-                  className="group flex gap-3 rounded-xl border border-ink-100 p-3.5 transition-all hover:border-blue-200 hover:bg-blue-50/40"
-                >
-                  <div className="flex w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-lg bg-ink-50 py-2">
-                    <span className="font-display text-sm font-bold whitespace-nowrap">{a.time}</span>
-                    <span className="text-[0.6875rem] font-semibold text-ink-400">
-                      {dayParts(a.day).month} {dayParts(a.day).day}
+          <div className="min-w-0 space-y-6">
+            {/* Active program */}
+            {!api && (
+              <Card>
+                <CardHeader title="Active program" icon={<Dumbbell size={17} />} />
+                <CardBody>
+                  <h3 className="font-display text-lg font-bold">{activeProgram.title}</h3>
+                  <p className="mt-1 text-xs text-ink-500">
+                    Assigned by {activeProgram.assignedBy}
+                  </p>
+                  <div className="mt-4 flex items-end justify-between">
+                    <span className="font-display text-3xl font-bold text-accent-ink">
+                      {activeProgram.progress}%
+                    </span>
+                    <span className="text-xs font-semibold text-ink-500">
+                      11 of 16 sessions
                     </span>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[0.8125rem] font-bold">{a.reason}</p>
-                    <p className="mt-0.5 truncate text-xs text-ink-500">{a.therapist}</p>
-                    <Badge
-                      tone={a.type === "Video consultation" ? "violet" : "blue"}
-                      className="mt-1.5"
-                    >
-                      {a.type}
-                    </Badge>
-                  </div>
-                </Link>
-              ))}
-            </CardBody>
-          </Card>
-
-          {/* Recent activity */}
-          {!api && (
-          <Card>
-            <CardHeader title="Recent activity" icon={<Activity size={17} />} />
-            <CardBody>
-              <ol className="relative space-y-5 before:absolute before:top-2 before:bottom-2 before:left-[1.05rem] before:w-px before:bg-ink-100">
-                {RECENT_ACTIVITY.map((a) => {
-                  const Icon = ICONS[a.icon as keyof typeof ICONS];
-                  return (
-                    <li key={a.title} className="relative flex gap-3.5">
-                      <span
-                        className={cn(
-                          "relative z-10 flex h-[2.125rem] w-[2.125rem] shrink-0 items-center justify-center rounded-full ring-4 ring-white",
-                          ACTIVITY_TONE[a.tone],
-                        )}
-                      >
-                        <Icon size={15} />
-                      </span>
-                      <div className="min-w-0 flex-1 pt-1">
-                        <p className="text-[0.8125rem] leading-snug font-bold">{a.title}</p>
-                        <p className="mt-0.5 text-xs text-ink-500">{a.detail}</p>
-                        <p className="mt-1 text-[0.6875rem] font-semibold text-ink-400">
-                          {a.time}
-                        </p>
+                  <Progress value={activeProgram.progress} className="mt-2.5" />
+                  <div className="mt-5 grid grid-cols-3 gap-2 text-center">
+                    {[
+                      { v: `${activeProgram.weeks}`, l: "Weeks" },
+                      { v: `${activeProgram.sessionsPerWeek}×`, l: "Per week" },
+                      { v: `${activeProgram.exercises}`, l: "Exercises" },
+                    ].map((s) => (
+                      <div key={s.l} className="rounded-xl bg-ink-50 py-2.5">
+                        <p className="font-display text-base font-bold">{s.v}</p>
+                        <p className="text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
                       </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </CardBody>
-          </Card>
-          )}
-        </div>
+                    ))}
+                  </div>
+                  <Button href="/patient/programs" variant="soft" size="md" fullWidth className="mt-4">
+                    Open program
+                    <ArrowRight size={15} />
+                  </Button>
+                </CardBody>
+              </Card>
+            )}
+
+            {/* Upcoming */}
+            <Card>
+              <CardHeader
+                title="Also coming up"
+                icon={<CalendarDays size={17} />}
+                action={
+                  <Button href="/patient/appointments" variant="ghost" size="sm">
+                    All
+                  </Button>
+                }
+              />
+              {/* Live, this card is the only thing below the hero, so its appointments spread across the width */}
+              <CardBody className={cn(api ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "space-y-3")}>
+                {upcoming.map((a) => (
+                  <Link
+                    key={a.id}
+                    href="/patient/appointments"
+                    className="group flex gap-3 rounded-xl border border-ink-100 p-3.5 transition-all hover:border-accent-line hover:bg-accent-soft/40"
+                  >
+                    <div className="flex w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-lg bg-ink-50 py-2">
+                      <span className="font-display text-sm font-bold whitespace-nowrap">{a.time}</span>
+                      <span className="text-[0.6875rem] font-semibold text-ink-400">
+                        {dayParts(a.day).month} {dayParts(a.day).day}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[0.8125rem] font-bold">{a.reason}</p>
+                      <p className="mt-0.5 truncate text-xs text-ink-500">{a.therapist}</p>
+                      <Badge
+                        tone={a.type === "Video consultation" ? "violet" : "blue"}
+                        className="mt-1.5"
+                      >
+                        {a.type}
+                      </Badge>
+                    </div>
+                  </Link>
+                ))}
+              </CardBody>
+            </Card>
+
+            {/* Recent activity */}
+            {!api && (
+              <Card>
+                <CardHeader title="Recent activity" icon={<Activity size={17} />} />
+                <CardBody>
+                  <ol className="relative space-y-5 before:absolute before:top-2 before:bottom-2 before:left-[1.05rem] before:w-px before:bg-ink-100">
+                    {RECENT_ACTIVITY.map((a) => {
+                      const Icon = ICONS[a.icon as keyof typeof ICONS];
+                      return (
+                        <li key={a.title} className="relative flex gap-3.5">
+                          <span
+                            className={cn(
+                              "relative z-10 flex h-[2.125rem] w-[2.125rem] shrink-0 items-center justify-center rounded-full ring-4 ring-white",
+                              ACTIVITY_TONE[a.tone],
+                            )}
+                          >
+                            <Icon size={15} />
+                          </span>
+                          <div className="min-w-0 flex-1 pt-1">
+                            <p className="text-[0.8125rem] leading-snug font-bold">{a.title}</p>
+                            <p className="mt-0.5 text-xs text-ink-500">{a.detail}</p>
+                            <p className="mt-1 text-[0.6875rem] font-semibold text-ink-400">
+                              {a.time}
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </CardBody>
+              </Card>
+            )}
+          </div>
         )}
       </div>
     </div>

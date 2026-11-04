@@ -156,11 +156,33 @@ number with one vermilion digit, plain words, pill buttons.
   fields, checkboxes, toggles, cards, empty states) use only these tokens.
   Keep `flame-*` and `magenta-*` for category colours that mean something
   (calendar session types, program categories).
+- **The band (`Band`, `@owalter/ui`):** every portal and admin page opens
+  with the public hero's brand navy and its depth, still: a blue glow top
+  right, the portal's accent bottom left, a fading dot grid and the rings.
+  - Inner pages get it through `PageHeading`: light breadcrumbs, the
+    headline voice (`lead` light, `title` bold) and the page's buttons.
+    Secondary buttons on it are `glass`; one filled button.
+  - Dashboards use it as a hero, laid out like the homepage: on the left
+    the date as an eyebrow, "Good morning, **Name**", one line and glass
+    buttons; on the right a white card where the homepage has its booking
+    card (the patient's next appointment, the therapist's next session,
+    the admin's "Waiting for you"). That card holds the page's one glowing
+    button.
+  - One navy block per view: a card directly under the band (a profile
+    cover, say) is light instead.
 - **Surfaces:** a warm `cream-50` page background; white cards with a
-  hairline border and a soft shadow only on hover. Hero cards (next
-  appointment, balance, profile banner) are brand navy with a faint accent
-  glow, never a colour-to-colour gradient. Text on dark uses the `glass`
-  button variant.
+  hairline border and a soft shadow only on hover. Card titles are Outfit.
+  Balance and payout cards further down may be navy. Text on dark uses the
+  `glass` button variant.
+- **Buttons and menus are pills**, as on the public site; icon buttons stay
+  rounded squares. The sidebar's active item is an accent-soft pill; group
+  titles are a quiet eyebrow.
+- **Quick actions** are small image-card-style tiles: an accent icon in a
+  soft circle, an arrow chip that fills on hover, the label in Outfit. Not
+  multi-coloured solid squares.
+- **The patient sidebar** ends with a navy card: the practice's phone and
+  hours (true, and useful signed in). No invented offers ("invite",
+  "refer").
 - **Stats:** `StatCard` is a figure, a label and the change. No sparklines.
 - **States:** `LoadingState` shows placeholder rows shaped like the list;
   `ErrorState` and `EmptyState` show a soft icon halo, one line and one

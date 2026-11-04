@@ -95,7 +95,7 @@ export default function PatientsPage() {
         action={
           <>
             <Button
-              variant="outline"
+              variant="glass"
               size="md"
               onClick={() => toast({ title: "Caseload exported", body: "A CSV would download here.", tone: "info" })}
             >
