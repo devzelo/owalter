@@ -17,13 +17,14 @@ import { appointmentDtos } from "../appointments/routes.js";
 import { requireRole } from "../auth/middleware.js";
 import { validationHook } from "../auth/validation.js";
 import { audit } from "../lib/audit.js";
+import { CARED_STATUSES } from "../lib/care.js";
 import { fail } from "../lib/http.js";
 import type { SecretBox } from "../lib/secret-box.js";
 
 const { ObjectId } = mongoose.Types;
 
-/** What makes someone a therapist's patient: a session with them was agreed or held. */
-const CARED = ["confirmed", "completed"];
+/** What makes someone a therapist's patient: a session with them was agreed or held (lib/care.ts). */
+const CARED = CARED_STATUSES;
 const OPEN = ["requested", "confirmed"];
 
 type Note = ClinicalNoteDoc & { _id: mongoose.Types.ObjectId; createdAt?: Date };

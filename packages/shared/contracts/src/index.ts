@@ -170,6 +170,8 @@ export type ResendVerificationInput = z.infer<typeof resendVerificationInputSche
 export const notificationPrefsSchema = z.object({
   /** "You have an appointment update": a notice only, never the details. */
   appointmentEmails: z.boolean(),
+  /** "You have a new message": once when a conversation goes unread, never the message. */
+  messageEmails: z.boolean(),
 });
 export type NotificationPrefs = z.infer<typeof notificationPrefsSchema>;
 
@@ -195,7 +197,10 @@ export const accountUpdateInputSchema = z
     name: z.string().trim().min(2, "Enter your full name").max(120),
     phone: z.string().trim().min(7, "Enter a contact number").max(30),
     gender: z.enum(GENDERS, { error: "Select an option" }),
-    notifications: notificationPrefsSchema,
+    /** One choice or both: a toggle sends only itself. */
+    notifications: notificationPrefsSchema
+      .partial()
+      .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change"),
   })
   .partial()
   .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change");
@@ -535,6 +540,81 @@ export const notificationsResponseSchema = z.object({
 });
 export type NotificationsResponse = z.infer<typeof notificationsResponseSchema>;
 
+/* ---- Messages between a patient and their therapist (plan §6.4) ---- */
+
+export const MESSAGE_MAX = 4000;
+/** Messages per page, newest page first. */
+export const MESSAGES_PAGE = 50;
+
+const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
+
+/** The other person in a conversation. */
+export const messagePartySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** A therapist's title, or "Patient". */
+  title: z.string(),
+});
+
+/**
+ * Someone the viewer can write to: a patient and a therapist with a session
+ * confirmed or held between them. `lastMessage` is null until either writes.
+ */
+export const messageThreadSchema = z.object({
+  with: messagePartySchema,
+  lastMessage: z.object({ preview: z.string(), sentAt: z.string(), mine: z.boolean() }).nullable(),
+  unread: z.number().int().nonnegative(),
+});
+export type MessageThread = z.infer<typeof messageThreadSchema>;
+
+export const messageThreadsResponseSchema = z.object({
+  threads: z.array(messageThreadSchema),
+  unread: z.number().int().nonnegative(),
+});
+export type MessageThreadsResponse = z.infer<typeof messageThreadsResponseSchema>;
+
+export const chatMessageSchema = z.object({
+  id: z.string(),
+  mine: z.boolean(),
+  body: z.string(),
+  sentAt: z.string(),
+});
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+
+/** `after`: only messages newer than this id (polling). `before`: the page older than this id. */
+export const threadMessagesQuerySchema = z.object({
+  before: objectIdSchema.optional(),
+  after: objectIdSchema.optional(),
+});
+export type ThreadMessagesQuery = z.infer<typeof threadMessagesQuerySchema>;
+
+export const threadMessagesResponseSchema = z.object({
+  with: messagePartySchema,
+  /** Oldest first. */
+  messages: z.array(chatMessageSchema),
+  /** For the page before this one; null when this is the start. */
+  olderBefore: z.string().nullable(),
+  /** When the other person last opened the conversation, for "Seen". */
+  theyReadAt: z.string().nullable(),
+});
+export type ThreadMessagesResponse = z.infer<typeof threadMessagesResponseSchema>;
+
+export const sendMessageInputSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write a message first")
+    .max(MESSAGE_MAX, `Keep it under ${MESSAGE_MAX.toLocaleString("en-US")} characters`),
+});
+export type SendMessageInput = z.infer<typeof sendMessageInputSchema>;
+
+export const sendMessageResponseSchema = z.object({ message: chatMessageSchema });
+export type SendMessageResponse = z.infer<typeof sendMessageResponseSchema>;
+
+/** For the menu badge, polled: a number only. */
+export const messagesUnreadResponseSchema = z.object({ unread: z.number().int().nonnegative() });
+export type MessagesUnreadResponse = z.infer<typeof messagesUnreadResponseSchema>;
+
 /* ---- Calendar: appointments in a date range (plan §6.3) ---- */
 
 /** The widest range one request may cover: a month view shows six weeks. */
@@ -690,6 +770,15 @@ export const adminUserExportSchema = z.object({
    * for a therapist, whose notes are their patients' records, not theirs.
    */
   clinicalNotes: z.array(clinicalNoteSchema.extend({ therapist: z.object({ id: z.string(), name: z.string() }) })),
+  /** A patient's: their messages with each therapist, oldest first. Empty for a therapist, as notes are. */
+  messages: z.array(
+    z.object({
+      with: z.object({ id: z.string(), name: z.string() }),
+      from: z.enum(["patient", "therapist"]),
+      body: z.string(),
+      sentAt: z.string(),
+    }),
+  ),
 });
 export type AdminUserExport = z.infer<typeof adminUserExportSchema>;
 

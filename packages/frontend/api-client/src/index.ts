@@ -15,6 +15,8 @@ import {
   auditResponseSchema,
   authResponseSchema,
   clinicalNoteResponseSchema,
+  messageThreadsResponseSchema,
+  messagesUnreadResponseSchema,
   mfaSetupResponseSchema,
   mfaStatusResponseSchema,
   notificationsResponseSchema,
@@ -22,8 +24,10 @@ import {
   okResponseSchema,
   publicBookingResponseSchema,
   revokeSessionsResponseSchema,
+  sendMessageResponseSchema,
   slotsResponseSchema,
   therapistPatientRecordSchema,
+  threadMessagesResponseSchema,
   therapistPatientsResponseSchema,
   therapistProfileResponseSchema,
   therapistsResponseSchema,
@@ -50,11 +54,13 @@ import {
   type NotificationsQuery,
   type PublicSlotsQuery,
   type ResendVerificationInput,
+  type SendMessageInput,
   type ResetPasswordInput,
   type RescheduleAppointmentInput,
   type SignupInput,
   type SlotsQuery,
   type TherapistProfileInput,
+  type ThreadMessagesQuery,
   type VerifyEmailInput,
 } from "@owalter/contracts";
 
@@ -203,6 +209,16 @@ export function createApiClient(baseUrl: string) {
       request(`/therapist/patients/${patientId}/notes`, clinicalNoteResponseSchema, { method: "POST", body: input }),
     updateClinicalNote: (noteId: string, input: ClinicalNoteUpdate) =>
       request(`/therapist/notes/${noteId}`, clinicalNoteResponseSchema, { method: "PUT", body: input }),
+
+    /** Messages with the people in your care, or your therapists. Contains patient information. */
+    messageThreads: () => request("/messages/threads", messageThreadsResponseSchema),
+    /** `after` for what's new since a message (polling); `before` for an older page. */
+    messageThread: (withId: string, q: ThreadMessagesQuery = {}) =>
+      request(`/messages/threads/${withId}${query(q)}`, threadMessagesResponseSchema),
+    sendMessage: (withId: string, input: SendMessageInput) =>
+      request(`/messages/threads/${withId}`, sendMessageResponseSchema, { method: "POST", body: input }),
+    /** A count only: what the menu badge polls. */
+    messagesUnread: () => request("/messages/unread", messagesUnreadResponseSchema),
 
     /** Your notifications, newest first; pass `nextBefore` as `before` for more. */
     notifications: (q: NotificationsQuery = {}) => request(`/notifications${query(q)}`, notificationsResponseSchema),

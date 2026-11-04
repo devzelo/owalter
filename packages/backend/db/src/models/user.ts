@@ -37,6 +37,7 @@ const userSchema = new Schema(
      */
     notificationPrefs: {
       appointmentEmails: Boolean,
+      messageEmails: Boolean,
     },
     /**
      * Optional two-step sign-in (patients and therapists). The authenticator secret is

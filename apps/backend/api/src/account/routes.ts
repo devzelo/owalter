@@ -83,7 +83,10 @@ export function accountRoutes(env: Env, mailer: Mailer) {
       role,
       memberSince: (user.createdAt ?? new Date()).toISOString(),
       mfaEnabled: Boolean(user.mfaEnabledAt),
-      notifications: { appointmentEmails: user.notificationPrefs?.appointmentEmails !== false },
+      notifications: {
+        appointmentEmails: user.notificationPrefs?.appointmentEmails !== false,
+        messageEmails: user.notificationPrefs?.messageEmails !== false,
+      },
     };
   };
 
@@ -105,7 +108,9 @@ export function accountRoutes(env: Env, mailer: Mailer) {
     if (input.name !== undefined) $set.name = input.name;
     if (input.phone !== undefined) $set.phoneNumber = input.phone;
     if (input.gender !== undefined) $set.gender = input.gender;
-    if (input.notifications) $set["notificationPrefs.appointmentEmails"] = input.notifications.appointmentEmails;
+    for (const [key, on] of Object.entries(input.notifications ?? {})) {
+      if (on !== undefined) $set[`notificationPrefs.${key}`] = on;
+    }
     await User.updateOne({ _id: viewer.id }, { $set });
     // Which fields changed, never what they changed to (BAA §8.4).
     await audit(c, {

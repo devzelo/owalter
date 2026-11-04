@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import { DELETED_ACCOUNT_ID as DELETED_ID, type AdminDeleteUserResponse, type AdminUserExport, type AccountStatus } from "@owalter/contracts";
-import { Appointment, ClinicalNote, Notification, OneTimeCode, TherapistProfile, User, WebSession, type AppointmentDoc } from "@owalter/db";
+import { DELETED_ACCOUNT_ID as DELETED_ID, DELETED_ACCOUNT_NAME, type AdminDeleteUserResponse, type AdminUserExport, type AccountStatus } from "@owalter/contracts";
+import { Appointment, ClinicalNote, Conversation, Message, Notification, OneTimeCode, TherapistProfile, User, WebSession, type AppointmentDoc } from "@owalter/db";
 import { appointmentDtos } from "../appointments/routes.js";
 import { roleForUserType } from "../auth/roles.js";
 import type { Recipient } from "../notifications/notify.js";
@@ -31,12 +31,20 @@ export async function exportAccount(id: string, dataBox: SecretBox): Promise<Adm
     // A patient's record includes what their therapists wrote about them (HIPAA right of access).
     role === "patient" ? ClinicalNote.find({ patientId: user._id }).sort({ _id: 1 }).lean() : [],
   ]);
+  // And their messages with each therapist, as notes: a therapist's are their patients' records, not theirs.
+  const convos = role === "patient" ? await Conversation.find({ patientId: user._id }).lean() : [];
+  const messages = convos.length
+    ? await Message.find({ conversationId: { $in: convos.map((x) => x._id) } }).sort({ _id: 1 }).lean()
+    : [];
+  const therapistOf = new Map(convos.map((x) => [String(x._id), String(x.therapistId)]));
   const authors = new Map(
-    (await User.find({ _id: { $in: [...new Set(notes.map((n) => String(n.therapistId)))] } }).select("name").lean()).map((u) => [
-      String(u._id),
-      u.name ?? "",
-    ]),
+    (
+      await User.find({ _id: { $in: [...new Set([...notes.map((n) => String(n.therapistId)), ...therapistOf.values()])] } })
+        .select("name")
+        .lean()
+    ).map((u) => [String(u._id), u.name ?? ""]),
   );
+  authors.set(DELETED_ID, DELETED_ACCOUNT_NAME);
 
   return {
     exportedAt: new Date().toISOString(),
@@ -63,6 +71,15 @@ export async function exportAccount(id: string, dataBox: SecretBox): Promise<Adm
       editedAt: n.editedAt ? n.editedAt.toISOString() : null,
       therapist: { id: String(n.therapistId), name: authors.get(String(n.therapistId)) ?? "" },
     })),
+    messages: messages.map((m) => {
+      const therapistId = therapistOf.get(String(m.conversationId)) ?? "";
+      return {
+        with: { id: therapistId, name: authors.get(therapistId) ?? "" },
+        from: m.senderRole as "patient" | "therapist",
+        body: dataBox.open(m.bodyEnc),
+        sentAt: ((m as { createdAt?: Date }).createdAt ?? new Date()).toISOString(),
+      };
+    }),
   };
 }
 
@@ -79,7 +96,9 @@ export type DeletionResult = AdminDeleteUserResponse["appointments"] & {
  *     are anonymised or removed, as the practice's retention rule says. A
  *     therapist's are always anonymised: those rows are other patients'
  *     records too;
- *  3. sessions, pending codes, notifications, the therapist profile and the
+ *  3. a patient's messages are deleted; a therapist's threads stay in their
+ *     patients' records, pointing at nobody;
+ *  4. sessions, pending codes, notifications, the therapist profile and the
  *     account go.
  * Audit rows stay: they hold identifiers only, and are kept 400 days.
  */
@@ -119,6 +138,17 @@ export async function deleteAccount(
           return to ? [{ to, appointmentId: a._id }] : [];
         });
         result.cancelled = upcoming.length;
+      }
+
+      // Messages a patient wrote go with them, whatever the rule: like their
+      // appointment reasons, nothing they wrote stays. A therapist's threads
+      // stay in their patients' records, pointing at nobody.
+      if (field === "patientId") {
+        const theirs = await Conversation.find(mine, { _id: 1 }, { session }).lean();
+        await Message.deleteMany({ conversationId: { $in: theirs.map((x) => x._id) } }, { session });
+        await Conversation.deleteMany(mine, { session });
+      } else {
+        await Conversation.updateMany(mine, { $set: { therapistId: DELETED_ACCOUNT_ID, active: false } }, { session });
       }
 
       // Clinical notes follow the same rule as the appointment history they belong to.

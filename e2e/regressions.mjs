@@ -202,10 +202,10 @@ for (const width of [1280, 1366, 1440, 1536, 1600, 1920]) {
 
 // ---- Section 1: live mode shows no sample screens, no demo copy and no pretend actions ----
 const UNBUILT = {
-  patient: ["/messages", "/video", "/programs", "/exercises"],
-  therapist: ["/messages", "/video", "/programs", "/exercises", "/earnings", "/reports"],
+  patient: ["/video", "/programs", "/exercises"],
+  therapist: ["/video", "/programs", "/exercises", "/earnings", "/reports"],
 };
-const LIVE_PATHS = { patient: ["", "/appointments", "/find-therapist", "/notifications", "/profile", "/settings"], therapist: ["", "/appointments", "/calendar", "/patients", "/notifications", "/profile", "/settings"] };
+const LIVE_PATHS = { patient: ["", "/appointments", "/find-therapist", "/messages", "/notifications", "/profile", "/settings"], therapist: ["", "/appointments", "/calendar", "/patients", "/messages", "/notifications", "/profile", "/settings"] };
 // Phrases that belong only in the demo, or were invented.
 const DEMO_ONLY = [
   "sample content", "demonstration data", "frontend demonstration", "no data stored", "no real accounts",

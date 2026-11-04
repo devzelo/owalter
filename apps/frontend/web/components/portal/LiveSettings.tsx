@@ -474,14 +474,15 @@ function EmailsCard() {
   const { toast } = useToast();
   const account = useApi(api?.account ?? null);
   const [saving, setSaving] = useState(false);
-  const on = account.data?.account.notifications.appointmentEmails ?? true;
+  const prefs = account.data?.account.notifications ?? { appointmentEmails: true, messageEmails: true };
+  const LABEL = { appointmentEmails: "Appointment emails", messageEmails: "Message emails" } as const;
 
-  const setAppointmentEmails = async (value: boolean) => {
+  const setChoice = async (key: keyof typeof LABEL, value: boolean) => {
     if (!api) return;
     setSaving(true);
     try {
-      await api.updateAccount({ notifications: { appointmentEmails: value } });
-      toast({ title: value ? "Appointment emails are on" : "Appointment emails are off", tone: "success" });
+      await api.updateAccount({ notifications: { [key]: value } });
+      toast({ title: `${LABEL[key]} are ${value ? "on" : "off"}`, tone: "success" });
     } catch (err) {
       if (!redirectIfSessionEnded(err)) toast({ title: "That didn't save", body: apiErrorMessage(err), tone: "warning" });
     } finally {
@@ -506,8 +507,14 @@ function EmailsCard() {
                 <Toggle
                   label="Appointment updates"
                   description="A short email when an appointment is requested, confirmed, moved or cancelled. It never says who, when or why: sign in to see."
-                  checked={on}
-                  onChange={(v) => void setAppointmentEmails(v)}
+                  checked={prefs.appointmentEmails}
+                  onChange={(v) => void setChoice("appointmentEmails", v)}
+                />
+                <Toggle
+                  label="New messages"
+                  description="One short email when a conversation has something new for you, not one per message. It never includes the message."
+                  checked={prefs.messageEmails}
+                  onChange={(v) => void setChoice("messageEmails", v)}
                 />
               </div>
               <div className="flex items-start justify-between gap-6 py-3.5">

@@ -44,6 +44,10 @@ export const NOTICES = {
     subject: "You have an appointment update",
     text: "You have an appointment update on Owalter. Sign in to see the details.",
   }),
+  newMessage: () => ({
+    subject: "You have a new message",
+    text: "You have a new message on Owalter. Sign in to read it.",
+  }),
   mfaTurnedOn: () => ({
     subject: "Two-step sign-in is on for your Owalter account",
     text: [
@@ -89,6 +93,10 @@ export const NOTICES = {
  */
 export const wantsAppointmentEmails = (user: { notificationPrefs?: { appointmentEmails?: boolean | null } | null }) =>
   user.notificationPrefs?.appointmentEmails !== false;
+
+/** The same for "You have a new message" (plan §6.4). */
+export const wantsMessageEmails = (user: { notificationPrefs?: { messageEmails?: boolean | null } | null }) =>
+  user.notificationPrefs?.messageEmails !== false;
 
 /**
  * Sends without waiting. A slow or failed email mustn't delay or fail the

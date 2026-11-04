@@ -38,6 +38,7 @@ import { PRACTICE } from "@/lib/data/site";
 import { cn } from "@owalter/ui/lib/utils";
 import { ComingSoon } from "./ComingSoon";
 import { LiveNotificationBell } from "./LiveNotificationBell";
+import { useUnreadMessages } from "@/lib/use-unread-messages";
 
 export type NavItem = {
   label: string;
@@ -76,12 +77,14 @@ export const LIVE_SCREENS = new Set([
   "/patient",
   "/patient/appointments",
   "/patient/find-therapist",
+  "/patient/messages",
   "/patient/notifications",
   "/patient/profile",
   "/patient/settings",
   "/therapist",
   "/therapist/appointments",
   "/therapist/calendar",
+  "/therapist/messages",
   "/therapist/notifications",
   "/therapist/patients",
   "/therapist/profile",
@@ -140,6 +143,9 @@ export function AppShell({
     ? groups.flatMap((g) => g.items).find((i) => pathname.startsWith(i.href) && i.href !== `/${role}`)?.label ?? "This page"
     : null;
   const unread = notifications.filter((n) => n.unread && !seen.includes(n.id));
+  // Live, only Messages has a badge, and its count is real (plan §6.4); the demo keeps its sample badges.
+  const unreadMessages = useUnreadMessages(live);
+  const badgeOf = (item: NavItem) => (live ? (item.href === `/${role}/messages` ? unreadMessages : 0) : (item.badge ?? 0));
   // The portal's accent (flame or magenta) comes from data-accent (docs/plan §4.2).
   const accentBg = "bg-accent";
   const accentSoft = "bg-accent-soft text-accent-ink";
@@ -208,17 +214,17 @@ export function AppShell({
                     >
                       <item.icon size={18} className={cn("shrink-0", active && "text-accent")} />
                       {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-                      {!collapsed && item.badge && mode !== "live" ? (
+                      {!collapsed && badgeOf(item) ? (
                         <span
                           className={cn(
                             "flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[0.6875rem] font-bold text-white",
                             accentBg,
                           )}
                         >
-                          {item.badge}
+                          {badgeOf(item)}
                         </span>
                       ) : null}
-                      {collapsed && item.badge && mode !== "live" ? (
+                      {collapsed && badgeOf(item) ? (
                         <span
                           className={cn(
                             "absolute top-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-white",
