@@ -10,3 +10,4 @@ export { Appointment, type AppointmentDoc } from "./models/appointment.js";
 export { AdminUser, type AdminUserDoc } from "./models/admin-user.js";
 export { ContactRequest, CONTACT_RETENTION_DAYS, type ContactRequestDoc } from "./models/contact-request.js";
 export { Notification, NOTIFICATION_RETENTION_DAYS, type NotificationDoc } from "./models/notification.js";
+export { ClinicalNote, type ClinicalNoteDoc } from "./models/clinical-note.js";

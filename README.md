@@ -180,7 +180,8 @@ were removed, and the API refuses to start if either is set).
 | Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |
 | Directory | `GET /therapists` · `GET /therapists/:id/slots?serviceId&from&days&excludeAppointment` |
 | Therapist profile | `GET /therapist/profile` · `PUT /therapist/profile` |
-| Appointments | `GET /appointments?before` (upcoming plus history, paged) · `POST /appointments` · `POST /appointments/:id/confirm` (with the `startsAt` shown) · `/decline` · `/cancel` · `/complete` · `/reschedule` |
+| Therapist's patients | `GET /therapist/patients` · `GET /therapist/patients/:id` (record: contact, appointments, notes; audited) · `POST /therapist/patients/:id/notes` · `PUT /therapist/notes/:id` (notes sealed at rest, author only) |
+| Appointments | `GET /appointments?before` (upcoming plus history, paged) · `GET /appointments/range?from&to` (calendar, at most 45 days) · `POST /appointments` · `POST /appointments/:id/confirm` (with the `startsAt` shown) · `/decline` · `/cancel` · `/complete` · `/reschedule` |
 | Admin users | `GET /admin/users` · `POST /admin/users/:id/status` · `/password-reset` · `/mfa-reset` |
 | Website contact form | `POST /contact` (signed out; closes with `PATIENT_DATA_ENABLED`) |
 | Admin website messages | `GET /admin/contact-requests?status&before` · `POST /admin/contact-requests/:id/handled` |

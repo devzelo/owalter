@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { DELETED_ACCOUNT_ID as DELETED_ID, type AdminDeleteUserResponse, type AdminUserExport, type AccountStatus } from "@owalter/contracts";
-import { Appointment, Notification, OneTimeCode, TherapistProfile, User, WebSession, type AppointmentDoc } from "@owalter/db";
+import { Appointment, ClinicalNote, Notification, OneTimeCode, TherapistProfile, User, WebSession, type AppointmentDoc } from "@owalter/db";
 import { appointmentDtos } from "../appointments/routes.js";
 import { roleForUserType } from "../auth/roles.js";
 import type { Recipient } from "../notifications/notify.js";
@@ -23,12 +23,20 @@ export async function exportAccount(id: string, dataBox: SecretBox): Promise<Adm
   const role = user ? roleForUserType(user.userType) : null;
   if (!user || (role !== "patient" && role !== "therapist")) return null;
 
-  const [profile, appointments] = await Promise.all([
+  const [profile, appointments, notes] = await Promise.all([
     role === "therapist" ? TherapistProfile.findOne({ userId: user._id }).lean() : null,
     Appointment.find({ $or: [{ patientId: user._id }, { therapistId: user._id }] })
       .sort({ startsAt: 1, _id: 1 })
       .lean() as Promise<Lean[]>,
+    // A patient's record includes what their therapists wrote about them (HIPAA right of access).
+    role === "patient" ? ClinicalNote.find({ patientId: user._id }).sort({ _id: 1 }).lean() : [],
   ]);
+  const authors = new Map(
+    (await User.find({ _id: { $in: [...new Set(notes.map((n) => String(n.therapistId)))] } }).select("name").lean()).map((u) => [
+      String(u._id),
+      u.name ?? "",
+    ]),
+  );
 
   return {
     exportedAt: new Date().toISOString(),
@@ -47,6 +55,14 @@ export async function exportAccount(id: string, dataBox: SecretBox): Promise<Adm
     },
     therapistProfile: profile ? therapistProfileDto(user, profile as unknown as PlainProfile) : null,
     appointments: await appointmentDtos(appointments, dataBox),
+    clinicalNotes: notes.map((n) => ({
+      id: String(n._id),
+      body: dataBox.open(n.bodyEnc),
+      appointmentId: n.appointmentId ? String(n.appointmentId) : null,
+      createdAt: ((n as { createdAt?: Date }).createdAt ?? new Date()).toISOString(),
+      editedAt: n.editedAt ? n.editedAt.toISOString() : null,
+      therapist: { id: String(n.therapistId), name: authors.get(String(n.therapistId)) ?? "" },
+    })),
   };
 }
 
@@ -59,9 +75,10 @@ export type DeletionResult = AdminDeleteUserResponse["appointments"] & {
  * Deletes an account and what hangs off it, all or nothing (one transaction):
  *  1. its upcoming appointments are cancelled, and the other side told (by
  *     the caller, after commit);
- *  2. a patient's appointment history is anonymised or removed, as the
- *     practice's retention rule says. A therapist's is always anonymised:
- *     those rows are other patients' records too;
+ *  2. a patient's appointment history, and the clinical notes about them,
+ *     are anonymised or removed, as the practice's retention rule says. A
+ *     therapist's are always anonymised: those rows are other patients'
+ *     records too;
  *  3. sessions, pending codes, notifications, the therapist profile and the
  *     account go.
  * Audit rows stay: they hold identifiers only, and are kept 400 days.
@@ -104,9 +121,12 @@ export async function deleteAccount(
         result.cancelled = upcoming.length;
       }
 
+      // Clinical notes follow the same rule as the appointment history they belong to.
       if (field === "patientId" && mode === "delete") {
         result.removed = (await Appointment.deleteMany(mine, { session })).deletedCount;
+        await ClinicalNote.deleteMany(mine, { session });
       } else {
+        await ClinicalNote.updateMany(mine, { $set: { [field]: DELETED_ACCOUNT_ID } }, { session });
         // Nothing left that points at the person, or that they wrote. Off
         // every calendar too, so the stand-in id can't collide in the
         // double-booking indexes.

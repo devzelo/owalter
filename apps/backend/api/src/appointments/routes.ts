@@ -7,12 +7,14 @@ import {
   DELETED_ACCOUNT_NAME,
   MAX_OPEN_REQUESTS,
   appointmentsQuerySchema,
+  appointmentsRangeQuerySchema,
   confirmAppointmentInputSchema,
   createAppointmentInputSchema,
   rescheduleAppointmentInputSchema,
   type Appointment as AppointmentDto,
   type AppointmentResponse,
   type AppointmentsResponse,
+  type AppointmentsRangeResponse,
   type NotificationEvent,
   type ServiceType,
 } from "@owalter/contracts";
@@ -210,18 +212,22 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
     return c.json(body);
   };
 
+  /**
+   * A request nobody answered before its time is off. A confirmed session
+   * stays confirmed until the therapist marks it held: the record never
+   * claims a session took place on its own.
+   */
+  const lapseUnanswered = (owner: ReturnType<typeof ownerFilter>, now: Date) =>
+    Appointment.updateMany(
+      { ...owner, status: "requested", startsAt: { $lte: now } },
+      { $set: { status: "cancelled", active: false, cancelledBy: null } },
+    );
+
   r.get("/", requireRole("patient", "therapist"), zValidator("query", appointmentsQuerySchema, validationHook), async (c) => {
     const owner = ownerFilter(c);
     const { before } = c.req.valid("query");
     const now = new Date();
-
-    // A request nobody answered before its time is off. A confirmed session
-    // stays confirmed until the therapist marks it held: the record never
-    // claims a session took place on its own.
-    await Appointment.updateMany(
-      { ...owner, status: "requested", startsAt: { $lte: now } },
-      { $set: { status: "cancelled", active: false, cancelledBy: null } },
-    );
+    await lapseUnanswered(owner, now);
 
     // Everything from now on, then history a page at a time, newest first.
     let upcoming: Lean[] = [];
@@ -252,6 +258,26 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
       appointments: await toDtos(docs),
       olderCursor: page.length > APPOINTMENT_HISTORY_PAGE && oldest ? historyCursor(oldest) : null,
     };
+    return c.json(body);
+  });
+
+  /** The calendar (plan §6.3): everything overlapping a range, oldest first. Declined requests never happened, so they're left out. */
+  r.get("/range", requireRole("patient", "therapist"), zValidator("query", appointmentsRangeQuerySchema, validationHook), async (c) => {
+    const owner = ownerFilter(c);
+    const { from, to } = c.req.valid("query");
+    await lapseUnanswered(owner, new Date());
+    const docs = await Appointment.find({
+      ...owner,
+      status: { $ne: "declined" },
+      startsAt: { $lt: new Date(to) },
+      endsAt: { $gt: new Date(from) },
+    })
+      .sort({ startsAt: 1, _id: 1 })
+      .lean();
+    if (c.get("user")!.role === "therapist") {
+      await audit(c, { action: "appointment.list", outcome: "success", meta: { count: docs.length, range: true } });
+    }
+    const body: AppointmentsRangeResponse = { appointments: await toDtos(docs) };
     return c.json(body);
   });
 

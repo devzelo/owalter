@@ -46,10 +46,17 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { PATIENTS, type Patient } from "@/lib/data/people";
 import { RECOVERY_SERIES, PAIN_SERIES } from "@/lib/data/clinical";
 import { cn } from "@owalter/ui/lib/utils";
+import { LiveTherapistPatients } from "@/components/portal/LiveTherapistPatients";
+import { api } from "@/lib/api";
 
 const PER_PAGE = 6;
 
 export default function PatientsPage() {
+  return api ? <LiveTherapistPatients /> : <DemoPatients />;
+}
+
+/** The client-approved prototype, on sample data. */
+function DemoPatients() {
   const { toast } = useToast();
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");

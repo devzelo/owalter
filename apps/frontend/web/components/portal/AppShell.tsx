@@ -81,7 +81,9 @@ export const LIVE_SCREENS = new Set([
   "/patient/settings",
   "/therapist",
   "/therapist/appointments",
+  "/therapist/calendar",
   "/therapist/notifications",
+  "/therapist/patients",
   "/therapist/profile",
   "/therapist/settings",
 ]);

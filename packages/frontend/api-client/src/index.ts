@@ -9,10 +9,12 @@ import {
   adminUsersResponseSchema,
   apiErrorSchema,
   appointmentResponseSchema,
+  appointmentsRangeResponseSchema,
   appointmentsResponseSchema,
   auditExportResponseSchema,
   auditResponseSchema,
   authResponseSchema,
+  clinicalNoteResponseSchema,
   mfaSetupResponseSchema,
   mfaStatusResponseSchema,
   notificationsResponseSchema,
@@ -21,6 +23,8 @@ import {
   publicBookingResponseSchema,
   revokeSessionsResponseSchema,
   slotsResponseSchema,
+  therapistPatientRecordSchema,
+  therapistPatientsResponseSchema,
   therapistProfileResponseSchema,
   therapistsResponseSchema,
   type AccountUpdateInput,
@@ -30,10 +34,13 @@ import {
   type AdminSetUserStatusInput,
   type AdminUsersQuery,
   type AppointmentsQuery,
+  type AppointmentsRangeQuery,
   type AuditExportQuery,
   type AuditQuery,
   type AuthResponse,
   type ChangePasswordInput,
+  type ClinicalNoteInput,
+  type ClinicalNoteUpdate,
   type ConfirmAppointmentInput,
   type ContactInput,
   type CreateAppointmentInput,
@@ -161,6 +168,8 @@ export function createApiClient(baseUrl: string) {
 
     /** Upcoming plus recent history; pass `olderCursor` as `before` for the next page of history. */
     appointments: (q: AppointmentsQuery = {}) => request(`/appointments${query(q)}`, appointmentsResponseSchema),
+    /** The calendar: everything overlapping a range of at most 45 days. */
+    appointmentsRange: (q: AppointmentsRangeQuery) => request(`/appointments/range${query(q)}`, appointmentsRangeResponseSchema),
     createAppointment: (input: CreateAppointmentInput) =>
       request("/appointments", appointmentResponseSchema, { method: "POST", body: input }),
     /** `startsAt` is the time the therapist was shown; it fails if the patient has moved it since. */
@@ -186,6 +195,14 @@ export function createApiClient(baseUrl: string) {
       request(`/account/sessions/${id}/revoke`, okResponseSchema, { method: "POST" }),
     revokeOtherSessions: () =>
       request("/account/sessions/revoke-others", revokeSessionsResponseSchema, { method: "POST" }),
+
+    /** A therapist's own patients, their records and clinical notes. Contains patient information. */
+    therapistPatients: () => request("/therapist/patients", therapistPatientsResponseSchema),
+    therapistPatient: (id: string) => request(`/therapist/patients/${id}`, therapistPatientRecordSchema),
+    addClinicalNote: (patientId: string, input: ClinicalNoteInput) =>
+      request(`/therapist/patients/${patientId}/notes`, clinicalNoteResponseSchema, { method: "POST", body: input }),
+    updateClinicalNote: (noteId: string, input: ClinicalNoteUpdate) =>
+      request(`/therapist/notes/${noteId}`, clinicalNoteResponseSchema, { method: "PUT", body: input }),
 
     /** Your notifications, newest first; pass `nextBefore` as `before` for more. */
     notifications: (q: NotificationsQuery = {}) => request(`/notifications${query(q)}`, notificationsResponseSchema),

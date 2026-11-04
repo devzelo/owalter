@@ -27,6 +27,7 @@ import { publicRoutes } from "./public/routes.js";
 import { contactRoutes } from "./contact/routes.js";
 import { notificationRoutes } from "./notifications/routes.js";
 import { adminContactRoutes } from "./admin/contact.js";
+import { therapistPatientRoutes } from "./therapists/patients.js";
 import { therapistRoutes } from "./therapists/routes.js";
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -174,6 +175,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/auth/admin", adminAuthRoutes(env, box, hasher));
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));
   app.route("/", therapistRoutes());
+  app.route("/therapist", therapistPatientRoutes(dataBox));
   app.route("/public", publicRoutes(env));
   app.route("/contact", contactRoutes(env, mailer, hasher, dataBox));
   app.route("/appointments", appointmentRoutes(env, mailer, dataBox));

@@ -535,6 +535,83 @@ export const notificationsResponseSchema = z.object({
 });
 export type NotificationsResponse = z.infer<typeof notificationsResponseSchema>;
 
+/* ---- Calendar: appointments in a date range (plan §6.3) ---- */
+
+/** The widest range one request may cover: a month view shows six weeks. */
+export const CALENDAR_MAX_DAYS = 45;
+
+export const appointmentsRangeQuerySchema = z
+  .object({ from: z.iso.datetime(), to: z.iso.datetime() })
+  .refine((v) => Date.parse(v.to) > Date.parse(v.from), { path: ["to"], message: "End after the start" })
+  .refine((v) => Date.parse(v.to) - Date.parse(v.from) <= CALENDAR_MAX_DAYS * 86_400_000, {
+    path: ["to"],
+    message: `Ask for ${CALENDAR_MAX_DAYS} days at most`,
+  });
+export type AppointmentsRangeQuery = z.infer<typeof appointmentsRangeQuerySchema>;
+
+export const appointmentsRangeResponseSchema = z.object({ appointments: z.array(appointmentSchema) });
+export type AppointmentsRangeResponse = z.infer<typeof appointmentsRangeResponseSchema>;
+
+/* ---- Therapists: their own patients and clinical notes (plan §6.3) ---- */
+
+/** A therapist's patient: someone with at least one session confirmed or held with them. */
+export const therapistPatientSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** The first session confirmed or held with this therapist, ISO. */
+  since: z.string(),
+  /** The next requested or confirmed session, ISO. */
+  next: z.string().nullable(),
+  /** The last session held, ISO. */
+  lastVisit: z.string().nullable(),
+  held: z.number().int().nonnegative(),
+  upcoming: z.number().int().nonnegative(),
+});
+export type TherapistPatient = z.infer<typeof therapistPatientSchema>;
+
+export const therapistPatientsResponseSchema = z.object({ patients: z.array(therapistPatientSchema) });
+export type TherapistPatientsResponse = z.infer<typeof therapistPatientsResponseSchema>;
+
+export const CLINICAL_NOTE_MAX = 5000;
+
+/** Sealed at rest; read only by the therapist who wrote it. */
+export const clinicalNoteSchema = z.object({
+  id: z.string(),
+  body: z.string(),
+  /** The session it's about, if one was picked. */
+  appointmentId: z.string().nullable(),
+  createdAt: z.string(),
+  editedAt: z.string().nullable(),
+});
+export type ClinicalNote = z.infer<typeof clinicalNoteSchema>;
+
+export const therapistPatientRecordSchema = z.object({
+  patient: therapistPatientSchema.extend({ email: z.string(), phone: z.string() }),
+  /** Every appointment with this therapist, newest first, reasons opened. */
+  appointments: z.array(appointmentSchema),
+  /** Newest first. */
+  notes: z.array(clinicalNoteSchema),
+});
+export type TherapistPatientRecord = z.infer<typeof therapistPatientRecordSchema>;
+
+const noteBodySchema = z
+  .string()
+  .trim()
+  .min(1, "Write the note first")
+  .max(CLINICAL_NOTE_MAX, `Keep it under ${CLINICAL_NOTE_MAX.toLocaleString("en-US")} characters`);
+
+export const clinicalNoteInputSchema = z.object({
+  body: noteBodySchema,
+  appointmentId: z.string().regex(/^[a-f\d]{24}$/i, "Pick a session from the list").optional(),
+});
+export type ClinicalNoteInput = z.infer<typeof clinicalNoteInputSchema>;
+
+export const clinicalNoteUpdateSchema = z.object({ body: noteBodySchema });
+export type ClinicalNoteUpdate = z.infer<typeof clinicalNoteUpdateSchema>;
+
+export const clinicalNoteResponseSchema = z.object({ note: clinicalNoteSchema });
+export type ClinicalNoteResponse = z.infer<typeof clinicalNoteResponseSchema>;
+
 /** For the bell, polled: a number only, so it's cheap and carries nothing about anyone. */
 export const notificationsUnreadResponseSchema = z.object({ unread: z.number().int().nonnegative() });
 export type NotificationsUnreadResponse = z.infer<typeof notificationsUnreadResponseSchema>;
@@ -608,6 +685,11 @@ export const adminUserExportSchema = z.object({
   therapistProfile: therapistProfileSchema.nullable(),
   /** As patient or as therapist, oldest first, with reasons opened. */
   appointments: z.array(appointmentSchema),
+  /**
+   * A patient's: every clinical note about them, opened, oldest first. Empty
+   * for a therapist, whose notes are their patients' records, not theirs.
+   */
+  clinicalNotes: z.array(clinicalNoteSchema.extend({ therapist: z.object({ id: z.string(), name: z.string() }) })),
 });
 export type AdminUserExport = z.infer<typeof adminUserExportSchema>;
 
