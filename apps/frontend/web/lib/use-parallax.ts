@@ -23,10 +23,12 @@ export function useParallax<T extends HTMLElement>(
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduce.matches) return;
 
+    const frameEl = el.parentElement ?? el;
     let frame = 0;
+    let near = false;
     const update = () => {
       frame = 0;
-      const box = (el.parentElement ?? el).getBoundingClientRect();
+      const box = frameEl.getBoundingClientRect();
       // Zero when the frame sits in the middle of the viewport.
       const fromCentre = box.top + box.height / 2 - window.innerHeight / 2;
       const cap = typeof limit.current === "function" ? limit.current(el) : limit.current;
@@ -34,13 +36,23 @@ export function useParallax<T extends HTMLElement>(
       el.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0)`;
     };
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (near && !frame) frame = requestAnimationFrame(update);
     };
+    // Measures only near the viewport: measuring a frame in an off-screen section
+    // would make the browser lay that section out early (content-visibility, §5.7).
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        near = Boolean(entry?.isIntersecting);
+        schedule();
+      },
+      { rootMargin: "25% 0px" },
+    );
+    watch.observe(frameEl);
 
-    update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
+      watch.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);

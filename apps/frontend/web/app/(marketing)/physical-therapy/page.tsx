@@ -63,7 +63,7 @@ export default function PhysicalTherapyPage() {
           {SERVICES.map((s, i) => (
             <Reveal as="li" key={s.id} delay={(i % 3) * 70}>
               <div className="group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-ink-100 bg-white transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)] motion-reduce:hover:translate-y-0">
-                <MediaFrame slot={SERVICE_IMAGE[s.id] ?? "session-treatment"} ratio="16/10" zoomOnHover rounded="rounded-none">
+                <MediaFrame slot={SERVICE_IMAGE[s.id] ?? "session-treatment"} ratio="16/10" sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" zoomOnHover rounded="rounded-none">
                   <span aria-hidden className="absolute top-4 left-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 font-display text-sm font-bold text-ink-900 tabular-nums">
                     {String(i + 1).padStart(2, "0")}
                   </span>
@@ -99,7 +99,7 @@ export default function PhysicalTherapyPage() {
           {CONDITIONS.map((c, i) => {
             const href = serviceHrefFor(c.id);
             const card = (
-              <MediaFrame slot={CONDITION_IMAGE[c.id] ?? "condition-foot-ankle"} ratio="3/4" zoomOnHover rounded="rounded-[1.5rem]" className="ring-blue-400 ring-offset-2 group-focus-visible:ring-3">
+              <MediaFrame slot={CONDITION_IMAGE[c.id] ?? "condition-foot-ankle"} ratio="3/4" sizes="(min-width: 1024px) 18vw, (min-width: 640px) 31vw, 72vw" zoomOnHover rounded="rounded-[1.5rem]" className="ring-blue-400 ring-offset-2 group-focus-visible:ring-3">
                 <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-blue-950/85 via-blue-950/10 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-5">
                   <h3 className="font-display text-xl leading-tight font-bold text-white">{c.name}</h3>
@@ -174,7 +174,7 @@ export default function PhysicalTherapyPage() {
         <div className="grid items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
           <Reveal className="min-w-0">
             {/* Uncropped: the portrait carries his name and title. */}
-            <MediaFrame slot="portrait" ratio="640/718" rounded="rounded-[2rem]" className="mx-auto max-w-sm shadow-[0_40px_80px_-40px_rgba(8,19,42,0.5)] lg:mx-0" />
+            <MediaFrame slot="portrait" ratio="640/718" sizes="(min-width: 384px) 24rem, 100vw" rounded="rounded-[2rem]" className="mx-auto max-w-sm shadow-[0_40px_80px_-40px_rgba(8,19,42,0.5)] lg:mx-0" />
           </Reveal>
           <Reveal delay={100} className="min-w-0">
             <Headline light="Hello! I'm" strong={PRACTICE.practitioner.name} />

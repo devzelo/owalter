@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { OG_IMAGES } from "@/lib/og";
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import { ArrowLeft, ArrowRight, CalendarDays, Clock } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
 import { ClosingCta } from "@/components/marketing/ClosingCta";
@@ -113,13 +114,9 @@ export default async function ArticlePage({
         {/* Body: a reading column of about 70 characters */}
         <div id="article-body" className="mx-auto max-w-[46rem] px-5 py-14 sm:px-8 sm:py-20">
           {post.image && (
-            // eslint-disable-next-line @next/next/no-img-element -- static export: plain <img>
-            <img
-              src={post.image}
-              alt=""
-              fetchPriority="high"
-              className="mb-12 aspect-[16/9] w-full rounded-[1.75rem] bg-cream-100 object-cover shadow-[0_30px_60px_-40px_rgba(8,19,42,0.45)]"
-            />
+            <div className="relative mb-12 aspect-[16/9] w-full overflow-hidden rounded-[1.75rem] bg-cream-100 shadow-[0_30px_60px_-40px_rgba(8,19,42,0.45)]">
+              <Image src={post.image} alt="" fill priority sizes="(min-width: 46rem) 42rem, 100vw" className="object-cover" />
+            </div>
           )}
           <ArticleBody blocks={body} />
 

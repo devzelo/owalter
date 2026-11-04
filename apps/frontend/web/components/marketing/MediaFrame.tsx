@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
 import { ImageIcon } from "lucide-react";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import { cn } from "@owalter/ui/lib/utils";
@@ -21,6 +22,9 @@ const OVERHANG = 0.14;
  *
  * `parallax` (0.05–0.2) lets the picture drift against the scroll inside its
  * frame; the frame itself stays put, so layout never moves.
+ *
+ * Photos go through next/image (plan §5.7): each browser gets a file sized for
+ * the frame, in WebP or AVIF. `sizes` says how wide the frame is drawn.
  */
 export function MediaFrame({
   slot,
@@ -28,6 +32,7 @@ export function MediaFrame({
   className,
   rounded = "rounded-[1.5rem]",
   priority = false,
+  sizes = "(min-width: 1024px) 50vw, 100vw",
   parallax = 0,
   zoomOnHover = false,
   children,
@@ -38,6 +43,8 @@ export function MediaFrame({
   className?: string;
   rounded?: string;
   priority?: boolean;
+  /** How wide the frame is drawn at each breakpoint (the `sizes` attribute). */
+  sizes?: string;
   parallax?: number;
   /** Slow zoom when a parent `group` is hovered. */
   zoomOnHover?: boolean;
@@ -68,18 +75,17 @@ export function MediaFrame({
         </div>
 
         {brief.src && state !== "failed" && (
-          // eslint-disable-next-line @next/next/no-img-element -- static export: plain <img>, sized by its frame
-          <img
+          <Image
             ref={img}
             src={brief.src}
             alt={brief.alt}
-            loading={priority ? "eager" : "lazy"}
-            decoding="async"
-            fetchPriority={priority ? "high" : undefined}
+            fill
+            sizes={sizes}
+            priority={priority}
             onLoad={() => setState("loaded")}
             onError={() => setState("failed")}
             className={cn(
-              "absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 ease-[var(--ease-out-soft)]",
+              "object-cover transition-[opacity,transform] duration-700 ease-[var(--ease-out-soft)]",
               brief.position,
               // Priority photos are often the largest element on the page: show them from the first paint,
               // not after scripts run (that cost up to 4.6 s of LCP on a phone).

@@ -17,11 +17,10 @@ import {
   User,
   Youtube,
 } from "lucide-react";
-import { ApiError } from "@owalter/api-client";
 import { Button } from "@owalter/ui/components/Button";
 import { Checkbox, SelectInput, TextArea, TextInput } from "@owalter/ui/components/Field";
 import { useToast } from "@owalter/ui/components/Toast";
-import { api } from "@/lib/api";
+import { API_URL } from "@/lib/api-url";
 import { CONDITIONS, PRACTICE } from "@/lib/data/site";
 import { Reveal } from "./Reveal";
 
@@ -77,25 +76,26 @@ export function ContactForm() {
       toast({ title: "Check the highlighted fields", body: "A couple of things need fixing before this can send.", tone: "warning" });
       return;
     }
-    if (!api) {
+    if (!API_URL) {
       setOutcome("demo");
       toast({ title: "Message ready to send", body: "This is a frontend demo — nothing left your browser.", tone: "success" });
       return;
     }
     setBusy(true);
     try {
-      await api.sendContact({ ...form, website: trap, ...(openedAt.current ? { startedAt: openedAt.current } : {}) });
+      // The API client loads on send, not with the page: most visitors never send.
+      const { api } = await import("@/lib/api");
+      await api!.sendContact({ ...form, website: trap, ...(openedAt.current ? { startedAt: openedAt.current } : {}) });
       setOutcome("sent");
     } catch (err) {
-      if (err instanceof ApiError && (err.code === "patient_data_disabled" || err.code === "network" || err.status >= 500)) {
+      // An ApiError, known by name since its class is in the lazily loaded client.
+      // Anything else (the client failing to load) is treated like an unreachable API.
+      const failure = err instanceof Error && err.name === "ApiError" ? (err as Error & { code: string; status: number }) : null;
+      if (!failure || failure.code === "patient_data_disabled" || failure.code === "network" || failure.status >= 500) {
         setOutcome("email");
         window.location.href = emailTo(form);
       } else {
-        toast({
-          title: "That didn't send",
-          body: err instanceof ApiError ? err.message : `Please try again, or call ${PRACTICE.phone}.`,
-          tone: "error",
-        });
+        toast({ title: "That didn't send", body: failure.message, tone: "error" });
       }
     } finally {
       setBusy(false);
@@ -220,13 +220,13 @@ export function ContactForm() {
                     </label>
                   </div>
                   {/* There's no mailing list yet, so the live site doesn't offer one. */}
-                  {!api && <Checkbox label="I'd like to hear about new articles, episodes and videos." className="pt-1" />}
+                  {!API_URL && <Checkbox label="I'd like to hear about new articles, episodes and videos." className="pt-1" />}
                   <Button onClick={submit} size="lg" pill fullWidth className="mt-2" disabled={busy}>
                     {busy ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <Send size={17} aria-hidden />}
                     {busy ? "Sending…" : "Send message"}
                   </Button>
                   <p className="text-center text-xs text-ink-600">
-                    {api
+                    {API_URL
                       ? `Goes to the practice, encrypted. For anything urgent, call ${PRACTICE.phone}.`
                       : "Frontend demonstration — no data is transmitted or stored."}
                   </p>

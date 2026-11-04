@@ -134,6 +134,7 @@ export default function ProgramsPage() {
                   <MediaFrame
                     slot={CONDITION_IMAGE[c.id] ?? "condition-foot-ankle"}
                     ratio=""
+                    sizes="(min-width: 640px) 14rem, 100vw"
                     zoomOnHover
                     rounded="rounded-none"
                     className="h-48 sm:h-full sm:min-h-56"

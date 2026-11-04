@@ -210,7 +210,7 @@ export default function HomePage() {
           {CONDITIONS.map((c, i) => (
             <Reveal as="li" key={c.id} delay={i * 60} className="w-[72%] shrink-0 snap-start sm:w-auto">
               <Link href={serviceHrefFor(c.id) ?? "/physical-therapy"} className="group block focus-visible:outline-none">
-                <MediaFrame slot={CONDITION_IMAGE[c.id] ?? "condition-foot-ankle"} ratio="3/4" zoomOnHover rounded="rounded-[1.5rem]" className="ring-blue-400 ring-offset-2 group-focus-visible:ring-3">
+                <MediaFrame slot={CONDITION_IMAGE[c.id] ?? "condition-foot-ankle"} ratio="3/4" sizes="(min-width: 1024px) 18vw, (min-width: 640px) 31vw, 72vw" zoomOnHover rounded="rounded-[1.5rem]" className="ring-blue-400 ring-offset-2 group-focus-visible:ring-3">
                   <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-blue-950/85 via-blue-950/10 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-5">
                     <h3 className="font-display text-xl leading-tight font-bold text-white">{c.name}</h3>
@@ -231,10 +231,10 @@ export default function HomePage() {
         <div className="grid items-center gap-16 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20">
           <Reveal className="relative pb-14 lg:pr-10 lg:pb-0">
             {/* Uncropped: the portrait carries his name and title on the right. */}
-            <MediaFrame slot="portrait" ratio="640/718" rounded="rounded-[2rem]" className="max-w-[30rem]" />
+            <MediaFrame slot="portrait" ratio="640/718" sizes="(min-width: 480px) 30rem, 100vw" rounded="rounded-[2rem]" className="max-w-[30rem]" />
             <Parallax speed={0.1} className="absolute right-0 bottom-0 w-[46%] max-w-[15rem] lg:-right-2 lg:-bottom-10">
               <div className="rounded-[1.5rem] border-[6px] border-white bg-white shadow-[var(--shadow-lift)]">
-                <MediaFrame slot="session-treatment" ratio="1/1" rounded="rounded-[1.1rem]" />
+                <MediaFrame slot="session-treatment" ratio="1/1" sizes="15rem" rounded="rounded-[1.1rem]" />
               </div>
             </Parallax>
             {/* Bottom left, clear of his face; the session photo takes the bottom right. */}

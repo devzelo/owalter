@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowUpRight, CalendarDays, ChevronRight, Clock, FileText, Mic, Search, type LucideIcon } from "lucide-react";
@@ -80,8 +81,13 @@ export function PostCard({ post, as: Heading = "h3" }: { post: Post; as?: "h2" |
     <Link href={`/blog/${post.slug}`} className={cn(CARD, CARD_FOCUS, "flex h-full flex-col")}>
       {post.image ? (
         <div className="relative h-40 overflow-hidden bg-cream-100">
-          {/* eslint-disable-next-line @next/next/no-img-element -- static export: plain <img> */}
-          <img src={post.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:group-hover:scale-100" />
+          <Image
+            src={post.image}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 24rem, (min-width: 640px) 50vw, 100vw"
+            className="object-cover transition-transform duration-500 group-hover:scale-[1.04] motion-reduce:group-hover:scale-100"
+          />
           <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[0.6875rem] font-semibold tracking-[0.08em] text-ink-800 uppercase">
             {post.category}
           </span>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Play } from "lucide-react";
 
 /**
@@ -44,8 +45,13 @@ export function YouTubeEmbed({
         >
           {thumbnail && (
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element -- local thumbnail, static export */}
-              <img src={thumbnail} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100" />
+              <Image
+                src={thumbnail}
+                alt=""
+                fill
+                sizes={compact ? "(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" : "(min-width: 1024px) 50vw, 100vw"}
+                className="object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+              />
               <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-blue-950/85 via-blue-950/20 to-transparent" />
             </>
           )}

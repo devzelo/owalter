@@ -61,7 +61,7 @@ const SOCIAL = [
 
 export function Footer() {
   return (
-    <footer className="overflow-hidden bg-blue-950 text-ink-300">
+    <footer className="overflow-hidden bg-blue-950 text-ink-300 [contain-intrinsic-size:auto_40rem] [content-visibility:auto]">
       <div className="mx-auto max-w-[84rem] px-5 pt-16 pb-10 sm:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2.7fr]">
           <div className="min-w-0">
