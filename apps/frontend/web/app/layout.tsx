@@ -55,6 +55,9 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
   robots: { index: true, follow: true },
+  // Search Console ownership (plan §5.8): set GOOGLE_SITE_VERIFICATION to the token
+  // from the HTML-tag method, or verify by DNS and leave it unset.
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = {

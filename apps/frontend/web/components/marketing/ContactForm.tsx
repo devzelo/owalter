@@ -18,6 +18,7 @@ import {
   Youtube,
 } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
+import { TikTok } from "@/components/brand/TikTokIcon";
 import { Checkbox, SelectInput, TextArea, TextInput } from "@owalter/ui/components/Field";
 import { useToast } from "@owalter/ui/components/Toast";
 import { API_URL } from "@/lib/api-url";
@@ -43,6 +44,7 @@ const SOCIAL = [
   { icon: Facebook, href: PRACTICE.social.facebook, label: "Facebook" },
   { icon: Instagram, href: PRACTICE.social.instagram, label: "Instagram" },
   { icon: Youtube, href: PRACTICE.social.youtube, label: "YouTube" },
+  { icon: TikTok, href: PRACTICE.social.tiktok, label: "TikTok" },
 ];
 
 /** Sent: stored for the practice. Email: handed to the visitor's email app. Demo: nothing left the browser. */

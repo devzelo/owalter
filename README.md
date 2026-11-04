@@ -88,6 +88,16 @@ The web and admin apps read `NEXT_PUBLIC_API_URL`:
   no sign-in, the "Continue with demo account" shortcut. A plain `npm run build`
   (and `npm run dist` in `apps/frontend/web`) produces this.
 
+**Analytics and Search Console** (web, both optional, off when unset):
+
+- `NEXT_PUBLIC_GA_ID`: a GA4 measurement ID (`G-…`) from the client's account.
+  It loads on public pages only: sign-in, sign-up and the portals never load it,
+  and nothing is sent from them after an in-app move there either
+  (`components/marketing/Analytics.tsx`, checked by `e2e/analytics.mjs`). A new
+  public route is tracked only once it's added to that file's allowlist.
+- `GOOGLE_SITE_VERIFICATION`: the token from Search Console's HTML-tag method.
+  Verifying by DNS instead needs nothing here.
+
 **What's live.** Sign-up, sign-in and password reset; the patient dashboard,
 appointments and find-a-therapist; the therapist dashboard, appointments and
 profile (hours, services, prices); admin sign-in and Users. These screens show

@@ -10,6 +10,7 @@ import {
   Twitter,
 } from "lucide-react";
 import { Logo } from "@owalter/ui/brand/Logo";
+import { TikTok } from "@/components/brand/TikTokIcon";
 import { PRACTICE } from "@/lib/data/site";
 
 const COLUMNS = [
@@ -57,6 +58,7 @@ const SOCIAL = [
   { icon: Instagram, href: PRACTICE.social.instagram, label: "Instagram" },
   { icon: Youtube, href: PRACTICE.social.youtube, label: "YouTube" },
   { icon: Twitter, href: PRACTICE.social.twitter, label: "X / Twitter" },
+  { icon: TikTok, href: PRACTICE.social.tiktok, label: "TikTok" },
 ];
 
 export function Footer() {
