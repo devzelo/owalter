@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Bell, Copy, Hash, KeyRound, Laptop, Lock, LogOut, ShieldCheck, Smartphone } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import {
@@ -49,6 +49,10 @@ function lastActive(iso: string, now = Date.now()) {
 export function LiveSettings({ role }: { role: Portal }) {
   const [tab, setTab] = useState("security");
   const fill = role === "therapist" ? "magenta" : "primary";
+  // `?tab=emails` opens on the email choices (linked from Notifications). Read after load: no Suspense needed.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("tab") === "emails") setTab("emails");
+  }, []);
   const sessions = useApi(api?.accountSessions ?? null);
 
   return (

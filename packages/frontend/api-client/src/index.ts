@@ -15,6 +15,8 @@ import {
   authResponseSchema,
   mfaSetupResponseSchema,
   mfaStatusResponseSchema,
+  notificationsResponseSchema,
+  notificationsUnreadResponseSchema,
   okResponseSchema,
   publicBookingResponseSchema,
   revokeSessionsResponseSchema,
@@ -38,6 +40,7 @@ import {
   type ForgotPasswordInput,
   type LoginInput,
   type MfaChangeInput,
+  type NotificationsQuery,
   type PublicSlotsQuery,
   type ResendVerificationInput,
   type ResetPasswordInput,
@@ -183,6 +186,13 @@ export function createApiClient(baseUrl: string) {
       request(`/account/sessions/${id}/revoke`, okResponseSchema, { method: "POST" }),
     revokeOtherSessions: () =>
       request("/account/sessions/revoke-others", revokeSessionsResponseSchema, { method: "POST" }),
+
+    /** Your notifications, newest first; pass `nextBefore` as `before` for more. */
+    notifications: (q: NotificationsQuery = {}) => request(`/notifications${query(q)}`, notificationsResponseSchema),
+    /** A count only: what the bell polls. */
+    notificationsUnread: () => request("/notifications/unread", notificationsUnreadResponseSchema),
+    markNotificationRead: (id: string) => request(`/notifications/${id}/read`, okResponseSchema, { method: "POST" }),
+    markAllNotificationsRead: () => request("/notifications/read-all", okResponseSchema, { method: "POST" }),
 
     /** Two-step sign-in (patients and therapists). */
     mfaStatus: () => request("/auth/mfa", mfaStatusResponseSchema),

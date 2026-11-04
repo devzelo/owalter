@@ -15,6 +15,7 @@ import { fail } from "../lib/http.js";
 import type { Mailer } from "../lib/mailer.js";
 import { NOTICES, sendNotice } from "../lib/notices.js";
 import * as limiter from "../lib/rate-limit.js";
+import { notifyAccount } from "../notifications/notify.js";
 import type { SecretBox } from "../lib/secret-box.js";
 import { requireRole } from "./middleware.js";
 import { generateTotpSecret, otpauthUri, verifyTotp } from "./totp.js";
@@ -108,6 +109,7 @@ export function mfaRoutes(box: SecretBox, mailer: Mailer) {
 
     await audit(c, { action: "auth.mfa_enable", outcome: "success" });
     sendNotice(mailer, viewer.email, NOTICES.mfaTurnedOn());
+    await notifyAccount(viewer.id, "account.mfa_on");
     const body: OkResponse = { ok: true };
     return c.json(body);
   });
@@ -131,6 +133,7 @@ export function mfaRoutes(box: SecretBox, mailer: Mailer) {
 
     await audit(c, { action: "auth.mfa_disable", outcome: "success" });
     sendNotice(mailer, viewer.email, NOTICES.mfaTurnedOff());
+    await notifyAccount(viewer.id, "account.mfa_off");
     const body: OkResponse = { ok: true };
     return c.json(body);
   });

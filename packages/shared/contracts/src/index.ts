@@ -468,6 +468,77 @@ export const appointmentsResponseSchema = z.object({
 });
 export type AppointmentsResponse = z.infer<typeof appointmentsResponseSchema>;
 
+/* ---- In-app notifications (plan §6.2) ---- */
+
+/**
+ * What a notification is about. It stores only the event and, for an
+ * appointment, its id: names, times and status are read when the feed is,
+ * so a line never shows a time that has since moved.
+ */
+export const NOTIFICATION_EVENTS = [
+  "appointment.requested",
+  "appointment.moved",
+  "appointment.confirmed",
+  "appointment.declined",
+  "appointment.cancelled",
+  "appointment.completed",
+  "account.password_changed",
+  "account.mfa_on",
+  "account.mfa_off",
+  "account.mfa_removed",
+  "account.approved",
+] as const;
+export const notificationEventSchema = z.enum(NOTIFICATION_EVENTS);
+export type NotificationEvent = z.infer<typeof notificationEventSchema>;
+
+/** Who acted, where the line depends on it ("cancelled by the practice"). */
+export const NOTIFICATION_ACTORS = ["patient", "therapist", "practice"] as const;
+
+/** Notifications per page, newest first. */
+export const NOTIFICATIONS_PAGE = 20;
+
+export const notificationSchema = z.object({
+  id: z.string(),
+  event: notificationEventSchema,
+  by: z.enum(NOTIFICATION_ACTORS).nullable(),
+  createdAt: z.string(),
+  read: z.boolean(),
+  /** The appointment as it is now; null for account events, or once it no longer exists. */
+  appointment: z
+    .object({
+      id: z.string(),
+      startsAt: z.string(),
+      status: appointmentStatusSchema,
+      /** The other person: the therapist for a patient, the patient for a therapist. */
+      with: z.string(),
+    })
+    .nullable(),
+});
+export type PortalNotification = z.infer<typeof notificationSchema>;
+
+export const notificationsQuerySchema = z.object({
+  /** `nextBefore` from the previous page. */
+  before: z
+    .string()
+    .regex(/^[a-f\d]{24}$/i, "Invalid cursor")
+    .optional(),
+  /** "1": unread only. */
+  unread: z.literal("1").optional(),
+});
+export type NotificationsQuery = z.infer<typeof notificationsQuerySchema>;
+
+export const notificationsResponseSchema = z.object({
+  notifications: z.array(notificationSchema),
+  /** Across all of the person's notifications, not just this page. */
+  unread: z.number().int().nonnegative(),
+  nextBefore: z.string().nullable(),
+});
+export type NotificationsResponse = z.infer<typeof notificationsResponseSchema>;
+
+/** For the bell, polled: a number only, so it's cheap and carries nothing about anyone. */
+export const notificationsUnreadResponseSchema = z.object({ unread: z.number().int().nonnegative() });
+export type NotificationsUnreadResponse = z.infer<typeof notificationsUnreadResponseSchema>;
+
 /* ---- Admin: user accounts ---- */
 
 export const ACCOUNT_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;

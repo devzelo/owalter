@@ -1,9 +1,9 @@
 import mongoose from "mongoose";
 import { DELETED_ACCOUNT_ID as DELETED_ID, type AdminDeleteUserResponse, type AdminUserExport, type AccountStatus } from "@owalter/contracts";
-import { Appointment, OneTimeCode, TherapistProfile, User, WebSession, type AppointmentDoc } from "@owalter/db";
+import { Appointment, Notification, OneTimeCode, TherapistProfile, User, WebSession, type AppointmentDoc } from "@owalter/db";
 import { appointmentDtos } from "../appointments/routes.js";
 import { roleForUserType } from "../auth/roles.js";
-import { wantsAppointmentEmails } from "../lib/notices.js";
+import type { Recipient } from "../notifications/notify.js";
 import type { SecretBox } from "../lib/secret-box.js";
 import { toDto as therapistProfileDto, type PlainProfile } from "../therapists/routes.js";
 
@@ -51,8 +51,8 @@ export async function exportAccount(id: string, dataBox: SecretBox): Promise<Adm
 }
 
 export type DeletionResult = AdminDeleteUserResponse["appointments"] & {
-  /** People whose upcoming appointment was cancelled, to be told by notice once it's done. */
-  notify: string[];
+  /** Each cancelled upcoming appointment and the person on its other side, to be told once it's done. */
+  notify: { to: Recipient; appointmentId: mongoose.Types.ObjectId }[];
 };
 
 /**
@@ -62,7 +62,8 @@ export type DeletionResult = AdminDeleteUserResponse["appointments"] & {
  *  2. a patient's appointment history is anonymised or removed, as the
  *     practice's retention rule says. A therapist's is always anonymised:
  *     those rows are other patients' records too;
- *  3. sessions, pending codes, the therapist profile and the account go.
+ *  3. sessions, pending codes, notifications, the therapist profile and the
+ *     account go.
  * Audit rows stay: they hold identifiers only, and are kept 400 days.
  */
 export async function deleteAccount(
@@ -95,7 +96,11 @@ export async function deleteAccount(
           { email: 1, notificationPrefs: 1 },
           { session },
         ).lean();
-        result.notify = others.filter(wantsAppointmentEmails).map((o) => o.email).filter(Boolean);
+        const byId = new Map(others.map((o) => [String(o._id), o]));
+        result.notify = upcoming.flatMap((a) => {
+          const to = byId.get(String((a as Record<string, unknown>)[otherSide]));
+          return to ? [{ to, appointmentId: a._id }] : [];
+        });
         result.cancelled = upcoming.length;
       }
 
@@ -115,6 +120,7 @@ export async function deleteAccount(
 
       await WebSession.deleteMany({ userId: user._id }, { session });
       await OneTimeCode.deleteMany({ userId: user._id }, { session });
+      await Notification.deleteMany({ userId: user._id }, { session });
       await TherapistProfile.deleteOne({ userId: user._id }, { session });
       await User.deleteOne({ _id: user._id }, { session });
     });

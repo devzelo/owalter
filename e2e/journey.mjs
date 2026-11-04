@@ -165,10 +165,23 @@ await therapist.goto(`${WEB}/therapist/appointments`, { waitUntil: "networkidle2
 check("therapist sees the patient's request", (await waitText(therapist, "Riley Synthetic")) && (await waitText(therapist, "Synthetic knee pain")));
 await axe(therapist, "therapist appointments");
 await shot(therapist, "therapist-appointments");
+check("notifications: the therapist's bell counts the request", await therapist.$eval('button[aria-label^="Notifications"]', (b) => /\d+ unread/.test(b.getAttribute("aria-label"))).catch(() => false));
 await clickWithin(therapist, "Riley Synthetic", "Accept");
 check("therapist accepts", await waitText(therapist, "Appointment confirmed"));
 await patient.reload({ waitUntil: "networkidle2" });
 check("patient sees it confirmed", (await waitText(patient, "Confirmed")) && !(await hasText(patient, "Requested")));
+
+// Notifications (plan §6.2): each side is told, in their own words, with the appointment as it is now.
+await patient.goto(`${WEB}/patient/notifications`, { waitUntil: "networkidle2" });
+check("notifications: the patient is told it's confirmed", (await waitText(patient, "Appointment confirmed")) && (await waitText(patient, "Dr. Alex Morgan")));
+await axe(patient, "patient notifications");
+await shot(patient, "patient-notifications");
+await therapist.goto(`${WEB}/therapist/notifications`, { waitUntil: "networkidle2" });
+check("notifications: the therapist was told of the request", await waitText(therapist, "Riley Synthetic asked for"));
+await clickText(therapist, "Mark all read");
+check("notifications: all marked read", await waitText(therapist, "You're all caught up"));
+await patient.goto(`${WEB}/patient/appointments`, { waitUntil: "networkidle2" });
+await waitText(patient, "Confirmed");
 
 // ---------- 4. Reschedule and cancel ----------
 await patient.evaluate(() => document.querySelector('button[aria-label="More actions"]').click());
@@ -191,6 +204,8 @@ const tabClicked = await patient.evaluate(() => { const b = [...document.querySe
 await sleep(400);
 const cancelledList = await patient.evaluate(() => document.querySelector("main").innerText);
 check("cancel: moved to the cancelled tab", tabClicked && cancelledList.includes("Synthetic knee pain when climbing stairs") && /cancelled/i.test(cancelledList));
+await therapist.goto(`${WEB}/therapist/notifications`, { waitUntil: "networkidle2" });
+check("notifications: the therapist is told of the move and the cancellation", (await waitText(therapist, "A patient asked to move a session")) && (await waitText(therapist, "A patient cancelled")));
 
 // ---------- 5. Therapist edits their profile ----------
 await therapist.goto(`${WEB}/therapist/profile`, { waitUntil: "networkidle2" });

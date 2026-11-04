@@ -37,6 +37,7 @@ import type { Notification } from "@/lib/data/clinical";
 import { PRACTICE } from "@/lib/data/site";
 import { cn } from "@owalter/ui/lib/utils";
 import { ComingSoon } from "./ComingSoon";
+import { LiveNotificationBell } from "./LiveNotificationBell";
 
 export type NavItem = {
   label: string;
@@ -75,10 +76,12 @@ export const LIVE_SCREENS = new Set([
   "/patient",
   "/patient/appointments",
   "/patient/find-therapist",
+  "/patient/notifications",
   "/patient/profile",
   "/patient/settings",
   "/therapist",
   "/therapist/appointments",
+  "/therapist/notifications",
   "/therapist/profile",
   "/therapist/settings",
 ]);
@@ -378,7 +381,8 @@ export function AppShell({
               </button>
             )}
 
-            {/* Notifications: demo only until there's a real feed */}
+            {/* Live, the bell reads the real feed (plan §6.2) */}
+            {live && <LiveNotificationBell role={role} />}
             {!live && (
             <Dropdown
               panelClassName="w-[21rem] sm:w-[24rem] p-0 overflow-hidden"
@@ -521,18 +525,14 @@ export function AppShell({
                       Settings
                     </MenuItem>
                   )}
-                  {!live && (
-                    <>
-                      <MenuItem
-                        icon={<Bell size={16} />}
-                        href={`/${role}/notifications`}
-                        onClick={close}
-                        meta={unread.length ? String(unread.length) : undefined}
-                      >
-                        Notifications
-                      </MenuItem>
-                    </>
-                  )}
+                  <MenuItem
+                    icon={<Bell size={16} />}
+                    href={`/${role}/notifications`}
+                    onClick={close}
+                    meta={!live && unread.length ? String(unread.length) : undefined}
+                  >
+                    Notifications
+                  </MenuItem>
                   <MenuItem icon={<LifeBuoy size={16} />} href="/contact" onClick={close}>
                     Help &amp; support
                   </MenuItem>

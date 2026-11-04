@@ -202,10 +202,10 @@ for (const width of [1280, 1366, 1440, 1536, 1600, 1920]) {
 
 // ---- Section 1: live mode shows no sample screens, no demo copy and no pretend actions ----
 const UNBUILT = {
-  patient: ["/messages", "/video", "/programs", "/exercises", "/notifications"],
-  therapist: ["/calendar", "/patients", "/messages", "/video", "/programs", "/exercises", "/earnings", "/reports", "/notifications"],
+  patient: ["/messages", "/video", "/programs", "/exercises"],
+  therapist: ["/calendar", "/patients", "/messages", "/video", "/programs", "/exercises", "/earnings", "/reports"],
 };
-const LIVE_PATHS = { patient: ["", "/appointments", "/find-therapist", "/profile", "/settings"], therapist: ["", "/appointments", "/profile", "/settings"] };
+const LIVE_PATHS = { patient: ["", "/appointments", "/find-therapist", "/notifications", "/profile", "/settings"], therapist: ["", "/appointments", "/notifications", "/profile", "/settings"] };
 // Phrases that belong only in the demo, or were invented.
 const DEMO_ONLY = [
   "sample content", "demonstration data", "frontend demonstration", "no data stored", "no real accounts",
@@ -240,7 +240,12 @@ for (const [role, page] of [["patient", pat], ["therapist", doc]]) {
   }
   const nav = await page.evaluate(() => [...document.querySelectorAll("aside nav a")].map((a) => a.getAttribute("href")));
   check(`${role}: menu lists only live screens`, nav.length > 0 && nav.every((h) => live.has(h)), nav.join(", "));
-  check(`${role}: no notification bell`, (await page.$('button[aria-label^="Notifications"]')) === null);
+  // The bell reads the real feed now (plan §6.2): opening it shows nothing from the demo.
+  await page.click('button[aria-label^="Notifications"]');
+  const bellOpen = await waitText(page, "View all notifications", 15000);
+  const bellHits = await demoHits(page);
+  check(`${role}: the bell opens the real feed`, bellOpen && bellHits.length === 0, bellHits.join(", "));
+  await page.keyboard.press("Escape");
 }
 
 // Account and public pages

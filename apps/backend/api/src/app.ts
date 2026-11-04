@@ -25,6 +25,7 @@ import { createMailer, type Mailer } from "./lib/mailer.js";
 import { createSecretBox } from "./lib/secret-box.js";
 import { publicRoutes } from "./public/routes.js";
 import { contactRoutes } from "./contact/routes.js";
+import { notificationRoutes } from "./notifications/routes.js";
 import { adminContactRoutes } from "./admin/contact.js";
 import { therapistRoutes } from "./therapists/routes.js";
 
@@ -168,6 +169,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/auth", authRoutes(env, hasher, box));
   app.route("/auth/mfa", mfaRoutes(box, mailer));
   app.route("/account", accountRoutes(env, mailer));
+  app.route("/notifications", notificationRoutes());
   app.route("/auth/password", passwordRoutes(mailer, hasher));
   app.route("/auth/admin", adminAuthRoutes(env, box, hasher));
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));

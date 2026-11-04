@@ -20,6 +20,7 @@ import { fail } from "../lib/http.js";
 import type { Mailer } from "../lib/mailer.js";
 import { NOTICES, sendNotice } from "../lib/notices.js";
 import * as limiter from "../lib/rate-limit.js";
+import { notifyAccount } from "../notifications/notify.js";
 import { requireRole } from "../auth/middleware.js";
 import { roleForUserType } from "../auth/roles.js";
 import { SESSION_COOKIE, hashToken } from "../auth/session.js";
@@ -140,6 +141,7 @@ export function accountRoutes(env: Env, mailer: Mailer) {
     const { deletedCount } = await WebSession.deleteMany({ userId: user._id, tokenHash: { $ne: currentHash(c) } });
     await audit(c, { action: "account.password_change", outcome: "success", meta: { signedOut: deletedCount } });
     sendNotice(mailer, viewer.email, NOTICES.passwordChanged());
+    await notifyAccount(viewer.id, "account.password_changed");
     const body: OkResponse = { ok: true };
     return c.json(body);
   });

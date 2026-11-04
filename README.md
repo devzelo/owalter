@@ -176,6 +176,7 @@ were removed, and the API refuses to start if either is set).
 | Sign-up | `POST /auth/signup` · `POST /auth/signup/verify` · `POST /auth/signup/resend` |
 | Password | `POST /auth/password/forgot` · `POST /auth/password/reset` |
 | Your account | `GET /account` · `PUT /account` (name, phone, gender, email choices) · `POST /account/password` (signs other browsers out) · `GET /account/sessions` · `POST /account/sessions/:id/revoke` · `POST /account/sessions/revoke-others` |
+| Notifications | `GET /notifications?before&unread` (audited) · `GET /notifications/unread` (a count, for the bell) · `POST /notifications/:id/read` · `POST /notifications/read-all` |
 | Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |
 | Directory | `GET /therapists` · `GET /therapists/:id/slots?serviceId&from&days&excludeAppointment` |
 | Therapist profile | `GET /therapist/profile` · `PUT /therapist/profile` |

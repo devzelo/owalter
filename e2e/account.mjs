@@ -85,7 +85,8 @@ const switchState = (page) => page.$eval('button[role="switch"][aria-label="Appo
 // ---------- Profile ----------
 const here = await session();
 check("signs in as the seeded patient", await signIn(here));
-check("menu now has Profile and Settings", await here.evaluate(() => ["/patient/profile", "/patient/settings"].every((h) => document.querySelector(`aside nav a[href="${h}"]`))));
+// The menu draws once the portal has checked the session, a moment after the URL changes.
+check("menu now has Profile and Settings", await here.waitForFunction(() => ["/patient/profile", "/patient/settings"].every((h) => document.querySelector(`aside nav a[href="${h}"]`)), { timeout: 15000 }).then(() => true).catch(() => false));
 await here.goto(`${WEB}/patient/profile`, { waitUntil: "networkidle2" });
 check("profile: live contact details", await waitText(here, "Contact details"));
 const original = await here.evaluate(() => ({ name: document.querySelector('input[name="name"]').value, phone: document.querySelector('input[name="phone"]').value }));
