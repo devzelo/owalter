@@ -27,6 +27,7 @@ import { publicRoutes } from "./public/routes.js";
 import { contactRoutes } from "./contact/routes.js";
 import { messageRoutes } from "./messages/routes.js";
 import { notificationRoutes } from "./notifications/routes.js";
+import { adminExerciseRoutes, programRoutes } from "./programs/routes.js";
 import { adminContactRoutes } from "./admin/contact.js";
 import { therapistPatientRoutes } from "./therapists/patients.js";
 import { therapistRoutes } from "./therapists/routes.js";
@@ -173,6 +174,8 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/account", accountRoutes(env, mailer));
   app.route("/notifications", notificationRoutes());
   app.route("/messages", messageRoutes(mailer, dataBox));
+  app.route("/", programRoutes(dataBox));
+  app.route("/admin/exercises", adminExerciseRoutes());
   app.route("/auth/password", passwordRoutes(mailer, hasher));
   app.route("/auth/admin", adminAuthRoutes(env, box, hasher));
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));

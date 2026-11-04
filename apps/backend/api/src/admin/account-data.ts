@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { DELETED_ACCOUNT_ID as DELETED_ID, DELETED_ACCOUNT_NAME, type AdminDeleteUserResponse, type AdminUserExport, type AccountStatus } from "@owalter/contracts";
-import { Appointment, ClinicalNote, Conversation, Message, Notification, OneTimeCode, TherapistProfile, User, WebSession, type AppointmentDoc } from "@owalter/db";
+import { Appointment, ClinicalNote, Conversation, Message, Notification, OneTimeCode, Program, ProgressLog, TherapistProfile, User, WebSession, type AppointmentDoc } from "@owalter/db";
+import { programDtos, type PlainProgram } from "../programs/routes.js";
 import { appointmentDtos } from "../appointments/routes.js";
 import { roleForUserType } from "../auth/roles.js";
 import type { Recipient } from "../notifications/notify.js";
@@ -71,6 +72,9 @@ export async function exportAccount(id: string, dataBox: SecretBox): Promise<Adm
       editedAt: n.editedAt ? n.editedAt.toISOString() : null,
       therapist: { id: String(n.therapistId), name: authors.get(String(n.therapistId)) ?? "" },
     })),
+    programs: role === "patient"
+      ? await programDtos((await Program.find({ patientId: user._id }).sort({ _id: 1 }).lean()) as unknown as PlainProgram[], dataBox)
+      : [],
     messages: messages.map((m) => {
       const therapistId = therapistOf.get(String(m.conversationId)) ?? "";
       return {
@@ -149,6 +153,16 @@ export async function deleteAccount(
         await Conversation.deleteMany(mine, { session });
       } else {
         await Conversation.updateMany(mine, { $set: { therapistId: DELETED_ACCOUNT_ID, active: false } }, { session });
+      }
+
+      // What a patient logged goes with them, like their messages; the program
+      // itself is the therapist's, and follows the retention rule like notes.
+      if (field === "patientId") {
+        await ProgressLog.deleteMany({ patientId: user._id }, { session });
+        if (mode === "delete") await Program.deleteMany(mine, { session });
+        else await Program.updateMany(mine, { $set: { [field]: DELETED_ACCOUNT_ID } }, { session });
+      } else {
+        await Program.updateMany(mine, { $set: { [field]: DELETED_ACCOUNT_ID } }, { session });
       }
 
       // Clinical notes follow the same rule as the appointment history they belong to.

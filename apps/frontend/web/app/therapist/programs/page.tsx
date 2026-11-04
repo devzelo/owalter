@@ -36,6 +36,8 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { PROGRAMS, EXERCISES, type Program } from "@/lib/data/clinical";
 import { PATIENTS } from "@/lib/data/people";
 import { cn } from "@owalter/ui/lib/utils";
+import { LiveTherapistPrograms } from "@/components/portal/LiveTherapistPrograms";
+import { api } from "@/lib/api";
 
 const ACCENT: Record<string, string> = {
   flame: "bg-flame-550",
@@ -57,6 +59,11 @@ const ASSIGNED: Record<string, string[]> = {
 };
 
 export default function TherapistProgramsPage() {
+  return api ? <LiveTherapistPrograms /> : <DemoPrograms />;
+}
+
+/** The client-approved prototype, on sample data. */
+function DemoPrograms() {
   const { toast } = useToast();
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");

@@ -99,7 +99,16 @@ afterAll(async () => {
 
 beforeEach(async () => {
   outbox.length = 0;
-  await Promise.all([RateLimit, WebSession, AuditLog, Appointment, Conversation, Message, User, TherapistProfile].map((m) => m.deleteMany({})));
+  await Promise.all([
+    RateLimit.deleteMany({}),
+    WebSession.deleteMany({}),
+    AuditLog.deleteMany({}),
+    Appointment.deleteMany({}),
+    Conversation.deleteMany({}),
+    Message.deleteMany({}),
+    User.deleteMany({}),
+    TherapistProfile.deleteMany({}),
+  ]);
   const password = await hashPassword(PASSWORD);
   const make = async (key: keyof typeof PEOPLE, name: string, userType: "patient" | "doctor") => {
     ids[key] = String((await User.create({ name, email: PEOPLE[key], password, userType, status: "approved", isVerified: true }))._id);

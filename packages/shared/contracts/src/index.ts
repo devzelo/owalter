@@ -492,6 +492,7 @@ export const NOTIFICATION_EVENTS = [
   "account.mfa_off",
   "account.mfa_removed",
   "account.approved",
+  "program.assigned",
 ] as const;
 export const notificationEventSchema = z.enum(NOTIFICATION_EVENTS);
 export type NotificationEvent = z.infer<typeof notificationEventSchema>;
@@ -692,6 +693,135 @@ export type ClinicalNoteUpdate = z.infer<typeof clinicalNoteUpdateSchema>;
 export const clinicalNoteResponseSchema = z.object({ note: clinicalNoteSchema });
 export type ClinicalNoteResponse = z.infer<typeof clinicalNoteResponseSchema>;
 
+/* ---- Programs and exercises (plan §6.5) ---- */
+
+export const EXERCISE_CATEGORIES = ["Strength", "Mobility", "Balance", "Stretch", "Cardio"] as const;
+export const EXERCISE_DIFFICULTIES = ["Easy", "Moderate", "Hard"] as const;
+
+/** A demonstration on YouTube: the practice's own channel holds its videos (plan §5.6). */
+const youtubeUrlSchema = z
+  .string()
+  .trim()
+  .regex(/^https:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}(\S*)$/, "Use a YouTube link, like https://youtu.be/…");
+
+/** One exercise in the practice's library. Nothing in it is about a patient. */
+export const exerciseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.enum(EXERCISE_CATEGORIES),
+  bodyArea: z.string(),
+  difficulty: z.enum(EXERCISE_DIFFICULTIES),
+  equipment: z.string(),
+  instructions: z.string(),
+  /** The usual dose; a therapist sets each patient's own. */
+  sets: z.number().int(),
+  reps: z.number().int().nullable(),
+  holdSeconds: z.number().int().nullable(),
+  videoUrl: z.string().nullable(),
+  active: z.boolean(),
+});
+export type Exercise = z.infer<typeof exerciseSchema>;
+
+export const exercisesResponseSchema = z.object({ exercises: z.array(exerciseSchema) });
+export type ExercisesResponse = z.infer<typeof exercisesResponseSchema>;
+export const exerciseResponseSchema = z.object({ exercise: exerciseSchema });
+export type ExerciseResponse = z.infer<typeof exerciseResponseSchema>;
+
+/** Reps for counted moves, a hold for timed ones; at least one. */
+const doseSchema = {
+  sets: z.number().int().min(1, "At least 1 set").max(10, "10 sets at most"),
+  reps: z.number().int().min(1).max(50, "50 reps at most").nullable().optional(),
+  holdSeconds: z.number().int().min(1).max(300, "5 minutes at most").nullable().optional(),
+};
+const hasDose = (v: { reps?: number | null; holdSeconds?: number | null }) => Boolean(v.reps || v.holdSeconds);
+
+const exerciseFields = z.object({
+  name: z.string().trim().min(2, "Name the exercise").max(80),
+  category: z.enum(EXERCISE_CATEGORIES, { error: "Pick a category" }),
+  bodyArea: z.string().trim().min(2, "Say which part of the body").max(40),
+  difficulty: z.enum(EXERCISE_DIFFICULTIES, { error: "Pick a level" }),
+  equipment: z.string().trim().max(60).default(""),
+  instructions: z.string().trim().min(10, "Say how to do it").max(2000),
+  ...doseSchema,
+  videoUrl: youtubeUrlSchema.nullable().optional(),
+  active: z.boolean().optional(),
+});
+export const exerciseInputSchema = exerciseFields.refine(hasDose, { path: ["reps"], message: "Give reps or a hold time" });
+export type ExerciseInput = z.infer<typeof exerciseInputSchema>;
+export const exerciseUpdateSchema = exerciseFields
+  .partial()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change");
+export type ExerciseUpdate = z.infer<typeof exerciseUpdateSchema>;
+
+export const PROGRAM_STATUSES = ["active", "completed", "stopped"] as const;
+
+export const programItemInputSchema = z
+  .object({
+    exerciseId: z.string().regex(/^[a-f\d]{24}$/i, "Pick an exercise from the library"),
+    ...doseSchema,
+    timesPerWeek: z.number().int().min(1, "At least once a week").max(14, "Twice a day at most"),
+  })
+  .refine(hasDose, { path: ["reps"], message: "Give reps or a hold time" });
+
+const programFields = z.object({
+  patientId: z.string().regex(/^[a-f\d]{24}$/i, "Pick a patient"),
+  title: z.string().trim().min(2, "Name the program").max(100),
+  note: z.string().trim().max(1000).optional(),
+  startsOn: isoDateSchema,
+  weeks: z.number().int().min(1, "At least a week").max(26, "26 weeks at most"),
+  items: z
+    .array(programItemInputSchema)
+    .min(1, "Add at least one exercise")
+    .max(20, "20 exercises at most")
+    .refine((items) => new Set(items.map((i) => i.exerciseId)).size === items.length, "Each exercise once"),
+});
+export const programInputSchema = programFields;
+export type ProgramInput = z.infer<typeof programInputSchema>;
+export const programUpdateSchema = programFields
+  .omit({ patientId: true })
+  .partial()
+  .extend({ status: z.enum(PROGRAM_STATUSES).optional() })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change");
+export type ProgramUpdate = z.infer<typeof programUpdateSchema>;
+
+export const programSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  note: z.string(),
+  startsOn: z.string(),
+  weeks: z.number().int(),
+  status: z.enum(PROGRAM_STATUSES),
+  endedAt: z.string().nullable(),
+  patient: z.object({ id: z.string(), name: z.string() }),
+  therapist: z.object({ id: z.string(), name: z.string() }),
+  items: z.array(
+    z.object({
+      exercise: exerciseSchema,
+      sets: z.number().int(),
+      reps: z.number().int().nullable(),
+      holdSeconds: z.number().int().nullable(),
+      timesPerWeek: z.number().int(),
+    }),
+  ),
+  /** Each exercise done, by day (the patient's own date), with pain 0–10 if they gave it. */
+  logs: z.array(z.object({ exerciseId: z.string(), day: z.string(), pain: z.number().int().nullable() })),
+});
+export type Program = z.infer<typeof programSchema>;
+
+export const programsResponseSchema = z.object({ programs: z.array(programSchema) });
+export type ProgramsResponse = z.infer<typeof programsResponseSchema>;
+export const programResponseSchema = z.object({ program: programSchema });
+export type ProgramResponse = z.infer<typeof programResponseSchema>;
+
+/** Ticking an exercise off for a day, or untick it; ticking again just updates the pain score. */
+export const progressInputSchema = z.object({
+  exerciseId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid exercise"),
+  day: isoDateSchema,
+  done: z.boolean(),
+  pain: z.number().int().min(0).max(10).nullable().optional(),
+});
+export type ProgressInput = z.infer<typeof progressInputSchema>;
+
 /** For the bell, polled: a number only, so it's cheap and carries nothing about anyone. */
 export const notificationsUnreadResponseSchema = z.object({ unread: z.number().int().nonnegative() });
 export type NotificationsUnreadResponse = z.infer<typeof notificationsUnreadResponseSchema>;
@@ -770,6 +900,8 @@ export const adminUserExportSchema = z.object({
    * for a therapist, whose notes are their patients' records, not theirs.
    */
   clinicalNotes: z.array(clinicalNoteSchema.extend({ therapist: z.object({ id: z.string(), name: z.string() }) })),
+  /** A patient's: the home programs they were given, with what they logged. Empty for a therapist. */
+  programs: z.array(programSchema),
   /** A patient's: their messages with each therapist, oldest first. Empty for a therapist, as notes are. */
   messages: z.array(
     z.object({

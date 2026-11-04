@@ -1,5 +1,5 @@
 import { DateTime } from "luxon";
-import { Appointment, TherapistProfile, User, hashPassword } from "@owalter/db";
+import { Appointment, Exercise, TherapistProfile, User, hashPassword } from "@owalter/db";
 import { cellsFor } from "../appointments/slots.js";
 import type { SecretBox } from "../lib/secret-box.js";
 
@@ -113,6 +113,19 @@ export async function seedDevData(dataBox: SecretBox) {
     { $set: { discipline: "Physical Therapy", registrationNumber: "PT-DEMO-3003", title: "Physical Therapist" } },
     { upsert: true },
   );
+
+  // A small sample library, so a therapist can build a program in development.
+  // Production starts empty: the practice adds its own (plan §6.5).
+  if (!(await Exercise.exists({}))) {
+    const sample = "Sample library entry for development, not the practice's guidance.";
+    await Exercise.create([
+      { name: "Sit-to-stand", category: "Strength", bodyArea: "Knee & hip", difficulty: "Easy", equipment: "Chair", instructions: `${sample} Stand up from a chair without using your hands, then sit back down slowly.`, sets: 3, reps: 10 },
+      { name: "Glute bridge hold", category: "Strength", bodyArea: "Hip & lower back", difficulty: "Easy", equipment: "Mat", instructions: `${sample} Lying on your back, knees bent, lift your hips and hold.`, sets: 3, holdSeconds: 20 },
+      { name: "Heel raises", category: "Strength", bodyArea: "Ankle & calf", difficulty: "Easy", equipment: "Wall for balance", instructions: `${sample} Rise onto your toes, then lower slowly.`, sets: 3, reps: 12 },
+      { name: "Single-leg stand", category: "Balance", bodyArea: "Ankle & knee", difficulty: "Moderate", equipment: "", instructions: `${sample} Stand on one leg near a counter and hold.`, sets: 3, holdSeconds: 30 },
+      { name: "Hamstring stretch", category: "Stretch", bodyArea: "Back of the thigh", difficulty: "Easy", equipment: "Strap or towel", instructions: `${sample} Lying down, lift one straight leg with a strap until you feel a gentle stretch.`, sets: 2, holdSeconds: 30 },
+    ]);
+  }
 
   if (await Appointment.exists({ patientId })) return;
   const book = (startsAt: Date, status: "confirmed" | "requested" | "completed", reason: string) => ({

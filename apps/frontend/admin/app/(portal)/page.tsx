@@ -36,7 +36,7 @@ const MODULES: { title: string; body: string; icon: LucideIcon; href?: string }[
   { title: "Blog", body: "Create, edit, schedule, publish and unpublish articles", icon: FileText },
   { title: "Videos", body: "Videos and video categories", icon: Video },
   { title: "Podcasts", body: "Podcasts and episodes", icon: Mic },
-  { title: "Programs & exercises", body: "Shared with the patient portal", icon: Dumbbell },
+  { title: "Programs & exercises", body: "The exercise library therapists build home programs from", icon: Dumbbell, href: "/exercises" },
   { title: "Providers", body: "Therapist and doctor profiles", icon: Stethoscope },
   { title: "Testimonials & FAQs", body: "Social proof and common questions", icon: MessageSquareQuote },
   { title: "Resource Hub", body: "Curate the combined resources area", icon: Library },

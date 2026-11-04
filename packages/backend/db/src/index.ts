@@ -13,3 +13,6 @@ export { Notification, NOTIFICATION_RETENTION_DAYS, type NotificationDoc } from 
 export { ClinicalNote, type ClinicalNoteDoc } from "./models/clinical-note.js";
 export { Conversation, type ConversationDoc } from "./models/conversation.js";
 export { Message, type MessageDoc } from "./models/message.js";
+export { Exercise, type ExerciseDoc } from "./models/exercise.js";
+export { Program, type ProgramDoc } from "./models/program.js";
+export { ProgressLog, type ProgressLogDoc } from "./models/progress-log.js";

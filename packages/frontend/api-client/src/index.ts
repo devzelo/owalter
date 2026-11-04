@@ -14,6 +14,8 @@ import {
   auditExportResponseSchema,
   auditResponseSchema,
   authResponseSchema,
+  exerciseResponseSchema,
+  exercisesResponseSchema,
   clinicalNoteResponseSchema,
   messageThreadsResponseSchema,
   messagesUnreadResponseSchema,
@@ -22,6 +24,8 @@ import {
   notificationsResponseSchema,
   notificationsUnreadResponseSchema,
   okResponseSchema,
+  programResponseSchema,
+  programsResponseSchema,
   publicBookingResponseSchema,
   revokeSessionsResponseSchema,
   sendMessageResponseSchema,
@@ -48,10 +52,15 @@ import {
   type ConfirmAppointmentInput,
   type ContactInput,
   type CreateAppointmentInput,
+  type ExerciseInput,
+  type ExerciseUpdate,
   type ForgotPasswordInput,
   type LoginInput,
   type MfaChangeInput,
   type NotificationsQuery,
+  type ProgramInput,
+  type ProgramUpdate,
+  type ProgressInput,
   type PublicSlotsQuery,
   type ResendVerificationInput,
   type SendMessageInput,
@@ -210,6 +219,17 @@ export function createApiClient(baseUrl: string) {
     updateClinicalNote: (noteId: string, input: ClinicalNoteUpdate) =>
       request(`/therapist/notes/${noteId}`, clinicalNoteResponseSchema, { method: "PUT", body: input }),
 
+    /** Home programs (plan §6.5). A therapist's own, built from the library; a patient's, with their ticks. */
+    exercises: () => request("/exercises", exercisesResponseSchema),
+    therapistPrograms: () => request("/therapist/programs", programsResponseSchema),
+    createProgram: (input: ProgramInput) => request("/therapist/programs", programResponseSchema, { method: "POST", body: input }),
+    updateProgram: (id: string, input: ProgramUpdate) =>
+      request(`/therapist/programs/${id}`, programResponseSchema, { method: "PUT", body: input }),
+    myPrograms: () => request("/programs", programsResponseSchema),
+    /** Ticks an exercise off for a day, or unticks it. */
+    logProgress: (programId: string, input: ProgressInput) =>
+      request(`/programs/${programId}/progress`, okResponseSchema, { method: "POST", body: input }),
+
     /** Messages with the people in your care, or your therapists. Contains patient information. */
     messageThreads: () => request("/messages/threads", messageThreadsResponseSchema),
     /** `after` for what's new since a message (polling); `before` for an older page. */
@@ -247,6 +267,12 @@ export function createApiClient(baseUrl: string) {
     /** The audit log, newest first; pass `olderCursor` as `before` for the next page. */
     adminAudit: (q: AuditQuery = {}) => request(`/admin/audit${query(q)}`, auditResponseSchema),
     adminAuditExport: (q: AuditExportQuery) => request(`/admin/audit/export${query(q)}`, auditExportResponseSchema),
+
+    /** The practice's exercise library (admins), retired ones included. */
+    adminExercises: () => request("/admin/exercises", exercisesResponseSchema),
+    adminCreateExercise: (input: ExerciseInput) => request("/admin/exercises", exerciseResponseSchema, { method: "POST", body: input }),
+    adminUpdateExercise: (id: string, input: ExerciseUpdate) =>
+      request(`/admin/exercises/${id}`, exerciseResponseSchema, { method: "PUT", body: input }),
 
     /** Messages from the website's contact form, newest first; pass `nextBefore` as `before` for more. */
     adminContactRequests: (q: AdminContactRequestsQuery = {}) =>

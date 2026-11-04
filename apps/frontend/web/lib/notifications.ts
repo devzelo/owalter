@@ -56,6 +56,8 @@ export function describeNotification(n: PortalNotification, role: "patient" | "t
       return account("Two-step sign-in is off", "If this wasn't you, reset your password and contact the practice.");
     case "account.mfa_removed":
       return account("The practice removed your authenticator", "Set up two-step sign-in again in Settings.");
+    case "program.assigned":
+      return { kind: "account", title: "You have a new home program", body: "Your therapist set you exercises to do at home. Open Programs to see them.", href: `/${role}/programs` };
     case "account.approved":
       return { kind: "account", title: "Your account is approved", body: "Finish your hours and services in Profile to start taking bookings.", href: `/${role}/profile` };
   }
