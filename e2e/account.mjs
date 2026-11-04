@@ -164,7 +164,7 @@ await fill(here, 'input[name="confirm"]', NEW_PASSWORD);
 let mark = logMark();
 await clickText(here, "Change password");
 check("password: changed", await waitText(here, "Password changed"));
-check("password: a notice is emailed, without the password", Boolean(await mailSince(mark, /\[mail\] to: patient\.demo@example\.com\n\[mail\] subject: Your Owalter password was changed/)) && !fs.readFileSync(LOG, "utf8").slice(mark).includes(NEW_PASSWORD));
+check("password: a notice is emailed, without the password", Boolean(await mailSince(mark, /\[mail\] to: patient\.demo@example\.com\n[^\n]*\[mail\] subject: Your Owalter password was changed/)) && !fs.readFileSync(LOG, "utf8").slice(mark).includes(NEW_PASSWORD));
 await other.goto(`${WEB}/patient`, { waitUntil: "networkidle2" });
 check("password: the other browser is signed out", await waitUrl(other, (u) => u.includes("/login")), other.url());
 const fresh = await session();

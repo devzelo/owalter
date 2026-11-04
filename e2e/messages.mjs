@@ -80,7 +80,7 @@ let mark = logMark();
 await fill(patient, "#message-draft", first);
 await patient.keyboard.press("Enter");
 check("patient: sent, and shown in the thread", (await waitText(patient, first)) && (await patient.$eval("#message-draft", (t) => t.value === "")));
-check("therapist emailed a notice, without the message", Boolean(await mailSince(mark, /\[mail\] to: therapist\.demo@example\.com\n\[mail\] subject: You have a new message/)) && !fs.readFileSync(LOG, "utf8").slice(mark).includes("knee clicks"));
+check("therapist emailed a notice, without the message", Boolean(await mailSince(mark, /\[mail\] to: therapist\.demo@example\.com\n[^\n]*\[mail\] subject: You have a new message/)) && !fs.readFileSync(LOG, "utf8").slice(mark).includes("knee clicks"));
 await axe(patient, "patient messages");
 await shot(patient, "messages-patient");
 
