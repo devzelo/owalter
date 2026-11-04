@@ -32,6 +32,14 @@ export const NOTICES = {
       "If it wasn't you, you can ignore this email. Your account hasn't changed.",
     ].join("\n"),
   }),
+  websiteMessage: () => ({
+    subject: "New message from the Owalter website",
+    text: [
+      "Someone sent a message through the contact form on the Owalter website.",
+      "",
+      "Sign in to the admin portal and open Website messages to read it and reply.",
+    ].join("\n"),
+  }),
   appointmentUpdate: () => ({
     subject: "You have an appointment update",
     text: "You have an appointment update on Owalter. Sign in to see the details.",

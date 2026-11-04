@@ -79,6 +79,11 @@ const envSchema = z
     /** `console` prints mail to the terminal (development only); `ses` sends via Amazon SES. */
     MAIL_TRANSPORT: z.enum(["console", "ses"]).default("console"),
     MAIL_FROM: z.string().min(3).optional(),
+    /**
+     * Where "a website message is waiting" notices go (plan §5.2): the
+     * practice's inbox. Notice only; the message itself stays in the admin portal.
+     */
+    PRACTICE_INBOX: z.string().email().optional(),
     /** SES region. Schedule A pins AWS to us-east-1. */
     AWS_REGION: z.string().default("us-east-1"),
     /**
@@ -146,6 +151,10 @@ const envSchema = z
   .refine((e) => e.NODE_ENV !== "production" || (e.MAIL_TRANSPORT === "ses" && Boolean(e.MAIL_FROM)), {
     message: "Production mail must use MAIL_TRANSPORT=ses with MAIL_FROM set",
     path: ["MAIL_TRANSPORT"],
+  })
+  .refine((e) => e.NODE_ENV !== "production" || e.PATIENT_DATA_ENABLED !== "true" || Boolean(e.PRACTICE_INBOX), {
+    message: "Set PRACTICE_INBOX in production once patient data is on, or website messages arrive with no one told",
+    path: ["PRACTICE_INBOX"],
   })
   .refine((e) => e.NODE_ENV !== "production" || e.TRUST_PROXY_HOPS !== undefined, {
     message: "Set TRUST_PROXY_HOPS in production (1 for Cloud Run on its own URL)",

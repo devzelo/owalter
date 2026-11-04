@@ -75,8 +75,13 @@ describe("environment", () => {
 
   it("keeps patient-data functions off in production until authorized", () => {
     expect(loadEnv(PROD).patientDataEnabled).toBe(false);
-    expect(loadEnv({ ...PROD, PATIENT_DATA_ENABLED: "true" }).patientDataEnabled).toBe(true);
+    expect(loadEnv({ ...PROD, PATIENT_DATA_ENABLED: "true", PRACTICE_INBOX: "practice@example.com" }).patientDataEnabled).toBe(true);
     expect(loadEnv({ NODE_ENV: "test" }).patientDataEnabled).toBe(true);
+  });
+
+  it("won't open the website contact form in production with no one to tell", () => {
+    expect(() => loadEnv({ ...PROD, PATIENT_DATA_ENABLED: "true" })).toThrow(/PRACTICE_INBOX/);
+    expect(() => loadEnv({ ...PROD, PRACTICE_INBOX: "not-an-email" })).toThrow(/PRACTICE_INBOX/);
   });
 });
 

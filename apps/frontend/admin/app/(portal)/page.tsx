@@ -8,6 +8,7 @@ import {
   FileText,
   Hourglass,
   Image as ImageIcon,
+  Inbox,
   Info,
   LayoutTemplate,
   Library,
@@ -29,6 +30,7 @@ import { api } from "@/lib/api";
    Those with an href are built; the rest get their own screen as they are. */
 const MODULES: { title: string; body: string; icon: LucideIcon; href?: string }[] = [
   { title: "Users", body: "Approve therapists, suspend and reactivate accounts", icon: Users, href: "/users" },
+  { title: "Website messages", body: "Read and handle messages from the contact form", icon: Inbox, href: "/messages" },
   { title: "Pages", body: "Website pages and page content", icon: LayoutTemplate },
   { title: "Blog", body: "Create, edit, schedule, publish and unpublish articles", icon: FileText },
   { title: "Videos", body: "Videos and video categories", icon: Video },
@@ -44,6 +46,7 @@ const MODULES: { title: string; body: string; icon: LucideIcon; href?: string }[
 export default function AdminHome() {
   const { user } = useAdminSession();
   const [pending, setPending] = useState(0);
+  const [messages, setMessages] = useState(0);
 
   useEffect(() => {
     if (!user || !api) return;
@@ -51,6 +54,10 @@ export default function AdminHome() {
       .adminUsers({ role: "therapist", status: "pending" })
       .then((res) => setPending(res.pendingTherapists))
       .catch(() => setPending(0));
+    api
+      .adminContactRequests({ status: "new" })
+      .then((res) => setMessages(res.unhandled))
+      .catch(() => setMessages(0));
   }, [user]);
 
   return (
@@ -78,6 +85,19 @@ export default function AdminHome() {
           <Hourglass size={16} className="shrink-0" aria-hidden />
           <span className="flex-1">
             {pending} therapist{pending === 1 ? " is" : "s are"} waiting for approval
+          </span>
+          <ArrowRight size={16} className="shrink-0" aria-hidden />
+        </Link>
+      )}
+
+      {messages > 0 && (
+        <Link
+          href="/messages"
+          className={`${pending > 0 ? "mt-3" : "mt-5"} flex max-w-2xl items-center gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-[0.8125rem] font-semibold text-blue-900 transition-colors hover:border-blue-500`}
+        >
+          <Inbox size={16} className="shrink-0" aria-hidden />
+          <span className="flex-1">
+            {messages} website message{messages === 1 ? " is" : "s are"} waiting
           </span>
           <ArrowRight size={16} className="shrink-0" aria-hidden />
         </Link>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -8,6 +8,7 @@ import {
   Clock,
   Facebook,
   Instagram,
+  Loader2,
   Mail,
   MapPin,
   MessageSquare,
@@ -16,6 +17,7 @@ import {
   User,
   Youtube,
 } from "lucide-react";
+import { ApiError } from "@owalter/api-client";
 import { Button } from "@owalter/ui/components/Button";
 import { Checkbox, SelectInput, TextArea, TextInput } from "@owalter/ui/components/Field";
 import { useToast } from "@owalter/ui/components/Toast";
@@ -24,9 +26,10 @@ import { CONDITIONS, PRACTICE } from "@/lib/data/site";
 import { Reveal } from "./Reveal";
 
 /**
- * Until the contact endpoint exists, the live site hands the message to the
- * visitor's own email app, addressed to the practice: nothing claims to have
- * been sent when it hasn't.
+ * When online messages are closed (until patient data is authorised, BAA §9.4)
+ * or the API can't be reached, the message goes to the visitor's own email
+ * app instead, addressed to the practice: nothing claims to have been sent
+ * when it hasn't.
  */
 function emailTo(form: { name: string; email: string; phone: string; area: string; message: string }) {
   const lines = [form.message.trim(), "", `Name: ${form.name.trim()}`, `Email: ${form.email.trim()}`];
@@ -43,16 +46,29 @@ const SOCIAL = [
   { icon: Youtube, href: PRACTICE.social.youtube, label: "YouTube" },
 ];
 
+/** Sent: stored for the practice. Email: handed to the visitor's email app. Demo: nothing left the browser. */
+type Outcome = "sent" | "email" | "demo";
+
+const EMPTY = { name: "", email: "", phone: "", area: "", message: "" };
+
 /** The message form and the practice's details, side by side (docs/design/MASTER.md §4). */
 export function ContactForm() {
   const { toast } = useToast();
-  const [sent, setSent] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [form, setForm] = useState({ name: "", email: "", phone: "", area: "", message: "" });
+  const [form, setForm] = useState(EMPTY);
+  // Spam checks the API makes (plan §5.2): a field people never see, and how
+  // long the form was open before it was sent.
+  const [trap, setTrap] = useState("");
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
 
-  const submit = () => {
+  const submit = async () => {
     const next: Record<string, string> = {};
-    if (!form.name.trim()) next.name = "Please tell us your name";
+    if (form.name.trim().length < 2) next.name = "Please tell us your name";
     if (!form.email.trim()) next.email = "We need an email to reply to";
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)) next.email = "That doesn't look like a valid email";
     if (form.message.trim().length < 12) next.message = "A little more detail helps us help you";
@@ -61,12 +77,35 @@ export function ContactForm() {
       toast({ title: "Check the highlighted fields", body: "A couple of things need fixing before this can send.", tone: "warning" });
       return;
     }
-    setSent(true);
-    if (api) {
-      window.location.href = emailTo(form);
+    if (!api) {
+      setOutcome("demo");
+      toast({ title: "Message ready to send", body: "This is a frontend demo — nothing left your browser.", tone: "success" });
       return;
     }
-    toast({ title: "Message ready to send", body: "This is a frontend demo — nothing left your browser.", tone: "success" });
+    setBusy(true);
+    try {
+      await api.sendContact({ ...form, website: trap, ...(openedAt.current ? { startedAt: openedAt.current } : {}) });
+      setOutcome("sent");
+    } catch (err) {
+      if (err instanceof ApiError && (err.code === "patient_data_disabled" || err.code === "network" || err.status >= 500)) {
+        setOutcome("email");
+        window.location.href = emailTo(form);
+      } else {
+        toast({
+          title: "That didn't send",
+          body: err instanceof ApiError ? err.message : `Please try again, or call ${PRACTICE.phone}.`,
+          tone: "error",
+        });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const again = () => {
+    setOutcome(null);
+    setForm(EMPTY);
+    openedAt.current = Date.now();
   };
 
   return (
@@ -74,16 +113,22 @@ export function ContactForm() {
       <div className="mx-auto grid max-w-[84rem] gap-8 px-5 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10">
         <Reveal className="min-w-0">
           <div className="rounded-[1.75rem] border border-ink-100 bg-white p-7 shadow-[var(--shadow-soft)] sm:p-10">
-            {sent ? (
+            {outcome ? (
               <div className="flex flex-col items-center py-12 text-center">
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-mint-50 text-mint-600 motion-safe:animate-scale-in">
                   <CheckCircle2 size={30} aria-hidden />
                 </span>
                 <h2 className="mt-5 font-display text-2xl font-bold">
-                  {api ? "Your message is ready in your email app" : "Thanks — that's everything we need"}
+                  {outcome === "sent"
+                    ? "Thanks, your message is with the practice"
+                    : outcome === "email"
+                      ? "Your message is ready in your email app"
+                      : "Thanks — that's everything we need"}
                 </h2>
                 <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-600">
-                  {api ? (
+                  {outcome === "sent" ? (
+                    <>You&apos;ll get a reply within one business day, by email or phone.</>
+                  ) : outcome === "email" ? (
                     <>
                       Press send there and it goes straight to {PRACTICE.email}. If no email app opened, write to that
                       address directly.
@@ -97,7 +142,7 @@ export function ContactForm() {
                 </p>
                 <p className="mt-4 text-sm font-semibold text-ink-700">Need an answer sooner? Call {PRACTICE.phone}.</p>
                 <div className="mt-7 flex flex-wrap justify-center gap-3">
-                  <Button onClick={() => setSent(false)} variant="outline" size="md" pill>
+                  <Button onClick={again} variant="outline" size="md" pill>
                     Send another
                   </Button>
                   <Button href="/physical-therapy" size="md" pill>
@@ -116,6 +161,7 @@ export function ContactForm() {
                       label="Your name *"
                       placeholder="Full name"
                       autoComplete="name"
+                      maxLength={120}
                       icon={<User size={19} />}
                       value={form.name}
                       error={errors.name}
@@ -138,6 +184,7 @@ export function ContactForm() {
                       type="tel"
                       placeholder="(000) 000-0000"
                       autoComplete="tel"
+                      maxLength={30}
                       icon={<Phone size={19} />}
                       value={form.phone}
                       onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -158,20 +205,29 @@ export function ContactForm() {
                   <TextArea
                     label="Message *"
                     rows={6}
-                    placeholder="Tell us what's going on — how long it's been there, what makes it worse, and what you'd like to get back to doing."
+                    maxLength={4000}
+                    placeholder="Ask us anything, like whether we can help, when we're free, or what a first visit is like."
+                    hint="No need for medical details here. We'll go through those with you in person."
                     value={form.message}
                     error={errors.message}
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
                   />
+                  {/* People never see this; bots fill it in, and the API quietly drops their message. */}
+                  <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+                    <label>
+                      Website
+                      <input name="website" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
+                    </label>
+                  </div>
                   {/* There's no mailing list yet, so the live site doesn't offer one. */}
                   {!api && <Checkbox label="I'd like to hear about new articles, episodes and videos." className="pt-1" />}
-                  <Button onClick={submit} size="lg" pill fullWidth className="mt-2">
-                    <Send size={17} aria-hidden />
-                    {api ? "Send by email" : "Send message"}
+                  <Button onClick={submit} size="lg" pill fullWidth className="mt-2" disabled={busy}>
+                    {busy ? <Loader2 size={17} className="animate-spin" aria-hidden /> : <Send size={17} aria-hidden />}
+                    {busy ? "Sending…" : "Send message"}
                   </Button>
                   <p className="text-center text-xs text-ink-600">
                     {api
-                      ? `Opens your email app with this message addressed to ${PRACTICE.email}.`
+                      ? `Goes to the practice, encrypted. For anything urgent, call ${PRACTICE.phone}.`
                       : "Frontend demonstration — no data is transmitted or stored."}
                   </p>
                 </div>

@@ -23,6 +23,8 @@ import { createHasher } from "./lib/identifiers.js";
 import { createMailer, type Mailer } from "./lib/mailer.js";
 import { createSecretBox } from "./lib/secret-box.js";
 import { publicRoutes } from "./public/routes.js";
+import { contactRoutes } from "./contact/routes.js";
+import { adminContactRoutes } from "./admin/contact.js";
 import { therapistRoutes } from "./therapists/routes.js";
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -43,6 +45,8 @@ const PUBLIC_ROUTES = new Set([
   "POST /auth/signup/resend",
   "POST /auth/admin/login",
   "POST /auth/admin/logout",
+  // The website's contact form (src/contact/routes.ts): rate-limited and spam-checked.
+  "POST /contact",
 ]);
 
 /**
@@ -167,9 +171,11 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));
   app.route("/", therapistRoutes());
   app.route("/public", publicRoutes(env));
+  app.route("/contact", contactRoutes(env, mailer, hasher, dataBox));
   app.route("/appointments", appointmentRoutes(env, mailer, dataBox));
   app.route("/admin/users", adminUserRoutes(env, mailer, hasher, dataBox));
   app.route("/admin/audit", adminAuditRoutes());
+  app.route("/admin/contact-requests", adminContactRoutes(dataBox));
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Not found." } }, 404));
 

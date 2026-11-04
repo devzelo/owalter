@@ -1,4 +1,6 @@
 import {
+  adminContactRequestResponseSchema,
+  adminContactRequestsResponseSchema,
   adminDeleteUserResponseSchema,
   adminUserExportSchema,
   adminUserResponseSchema,
@@ -16,6 +18,7 @@ import {
   slotsResponseSchema,
   therapistProfileResponseSchema,
   therapistsResponseSchema,
+  type AdminContactRequestsQuery,
   type AdminDeleteUserInput,
   type AdminLoginInput,
   type AdminSetUserStatusInput,
@@ -25,6 +28,7 @@ import {
   type AuditQuery,
   type AuthResponse,
   type ConfirmAppointmentInput,
+  type ContactInput,
   type CreateAppointmentInput,
   type ForgotPasswordInput,
   type LoginInput,
@@ -138,6 +142,8 @@ export function createApiClient(baseUrl: string) {
     publicBooking: () => request("/public/booking", publicBookingResponseSchema),
     publicSlots: (therapistId: string, q: PublicSlotsQuery) =>
       request(`/public/therapists/${therapistId}/slots${query(q)}`, slotsResponseSchema),
+    /** The website's contact form. Answers "sent" even when it quietly drops spam. */
+    sendContact: (input: ContactInput) => request("/contact", okResponseSchema, { method: "POST", body: input }),
     therapists: () => request("/therapists", therapistsResponseSchema),
     therapistSlots: (therapistId: string, q: SlotsQuery) =>
       request(`/therapists/${therapistId}/slots${query(q)}`, slotsResponseSchema),
@@ -181,6 +187,12 @@ export function createApiClient(baseUrl: string) {
     /** The audit log, newest first; pass `olderCursor` as `before` for the next page. */
     adminAudit: (q: AuditQuery = {}) => request(`/admin/audit${query(q)}`, auditResponseSchema),
     adminAuditExport: (q: AuditExportQuery) => request(`/admin/audit/export${query(q)}`, auditExportResponseSchema),
+
+    /** Messages from the website's contact form, newest first; pass `nextBefore` as `before` for more. */
+    adminContactRequests: (q: AdminContactRequestsQuery = {}) =>
+      request(`/admin/contact-requests${query(q)}`, adminContactRequestsResponseSchema),
+    adminMarkContactHandled: (id: string) =>
+      request(`/admin/contact-requests/${id}/handled`, adminContactRequestResponseSchema, { method: "POST" }),
   };
 }
 
