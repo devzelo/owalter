@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarCheck, CheckCircle2, Phone, StretchHorizontal, Thermometer } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
@@ -12,9 +13,11 @@ import { serviceHrefFor } from "@/lib/data/services";
 import { BACK_PAIN_DETAIL, CONDITIONS, PRACTICE, SERVICES } from "@/lib/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/physical-therapy" },
   title: "Physical Therapy",
   description: `Physical therapy evaluation, treatment, movement analysis, biomechanical realignment, home health and chronic pain care with ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}, in ${PRACTICE.serviceAreas.join(" and ")}.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "Physical Therapy · Owalter",
     description: "Six services delivered one-to-one, built around a thorough assessment of what is actually causing your pain.",
     type: "website",

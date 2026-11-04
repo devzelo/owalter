@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarCheck, Clock, FileText, MapPin, Mic, Phone, PlayCircle } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
@@ -15,9 +16,11 @@ import { POSTS } from "@/lib/data/blog";
 import { EPISODES, VIDEO_CATEGORIES } from "@/lib/data/media";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "About",
   description: `Meet ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — a licensed practicing health care provider for more than 15 years, treating patients in Pembroke Pines and Fort Lauderdale, FL.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "About · Owalter",
     description: PRACTICE.mission,
     type: "profile",

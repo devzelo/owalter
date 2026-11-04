@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { JsonLd, breadcrumbLd } from "@/components/marketing/JsonLd";
+import { SITE_URL } from "@/lib/site-url";
+import { OG_IMAGES } from "@/lib/og";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, Headphones, Mic, Play } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
@@ -22,9 +25,11 @@ export async function generateMetadata({
   const ep = getEpisode(slug);
   if (!ep) return { title: "Episode not found" };
   return {
+    alternates: { canonical: `/podcasts/${ep.slug}` },
     title: `${ep.title} — ${PODCAST.name}`,
     description: `Season ${ep.season}, Episode ${ep.episode} of ${PODCAST.name}, hosted by ${PODCAST.host}. Published ${ep.date}.`,
     openGraph: {
+    images: OG_IMAGES,
       title: ep.title,
       description: `${PODCAST.name} · S${ep.season} E${ep.episode}`,
       type: "article",
@@ -49,6 +54,7 @@ export default async function EpisodePage({
 
   return (
     <>
+      <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Podcast", path: "/podcasts" }, { name: ep.title }], SITE_URL)} />
       <DarkBand>
         <div className="relative mx-auto max-w-5xl px-5 pt-10 pb-14 sm:px-8 lg:pt-14 lg:pb-20">
           <DarkBreadcrumbs

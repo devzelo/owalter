@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -19,6 +20,7 @@ import {
 import { Button } from "@owalter/ui/components/Button";
 import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { FAQ } from "@/components/marketing/FAQ";
+import { JsonLd } from "@/components/marketing/JsonLd";
 import { GoogleReviewsBadge } from "@/components/marketing/GoogleReviews";
 import { HeroBooking } from "@/components/marketing/HeroBooking";
 import { HeroDepth } from "@/components/marketing/HeroDepth";
@@ -40,6 +42,8 @@ import { EPISODES, PODCAST, VIDEO_CATEGORIES } from "@/lib/data/media";
 /* Layout follows docs/design/MASTER.md §4. Copy is the practice's own
    (orlandowalters.com); nothing here is invented: no statistics, ratings or
    reviewer photos the practice hasn't published. */
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const FAQ_ITEMS = [
   {
@@ -552,6 +556,13 @@ export default function HomePage() {
           </Reveal>
           <Reveal delay={100}>
             <FAQ items={FAQ_ITEMS} />
+            <JsonLd
+              data={{
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: FAQ_ITEMS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+              }}
+            />
           </Reveal>
         </div>
       </Section>

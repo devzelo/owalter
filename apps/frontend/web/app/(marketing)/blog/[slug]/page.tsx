@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays, Clock } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
@@ -11,6 +12,8 @@ import { DarkBand, DarkBreadcrumbs, PortraitAvatar, PostCard } from "@/component
 import { POSTS, getPost, relatedPosts } from "@/lib/data/blog";
 import { getPostBody } from "@/lib/data/blog-body";
 import { PRACTICE } from "@/lib/data/site";
+import { absoluteUrl, SITE_URL } from "@/lib/site-url";
+import { JsonLd, breadcrumbLd } from "@/components/marketing/JsonLd";
 
 export function generateStaticParams() {
   return POSTS.map((p) => ({ slug: p.slug }));
@@ -25,6 +28,7 @@ export async function generateMetadata({
   const post = getPost(slug);
   if (!post) return { title: "Article not found" };
   return {
+    alternates: { canonical: `/blog/${post.slug}` },
     title: post.title,
     description: post.excerpt,
     authors: [{ name: post.author }],
@@ -34,7 +38,7 @@ export async function generateMetadata({
       type: "article",
       publishedTime: post.isoDate,
       authors: [post.author],
-      ...(post.image ? { images: [{ url: post.image }] } : {}),
+      images: post.image ? [{ url: post.image }] : OG_IMAGES,
     },
   };
 }
@@ -53,6 +57,20 @@ export default async function ArticlePage({
 
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: post.title,
+          description: post.excerpt,
+          datePublished: post.isoDate,
+          author: { "@type": "Person", name: post.author, jobTitle: PRACTICE.practitioner.title },
+          publisher: { "@type": "MedicalBusiness", name: "Owalter — Orlando Walters, DPT", url: SITE_URL },
+          mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
+          ...(post.image ? { image: absoluteUrl(post.image) } : {}),
+        }}
+      />
+      <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Blog", path: "/blog" }, { name: post.title }], SITE_URL)} />
       <ReadingProgress targetId="article-body" />
       <article>
         <DarkBand>

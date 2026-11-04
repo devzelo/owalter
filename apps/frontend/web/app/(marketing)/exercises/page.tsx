@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, Dumbbell, FileText, PlayCircle } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
@@ -14,9 +15,11 @@ import { getPost } from "@/lib/data/blog";
 import { VIDEO_CATEGORIES } from "@/lib/data/media";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/exercises" },
   title: "Exercises",
   description: `Follow-along exercises from ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — including five simple core exercises you can do at home with no equipment.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "Exercises · Owalter",
     description:
       "Follow-along exercises you can do at home, taught by Dr. Orlando Walters, DPT.",

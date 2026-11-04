@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, Youtube } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
@@ -13,9 +14,11 @@ import { VIDEO_CATEGORIES, YOUTUBE_CHANNEL } from "@/lib/data/media";
 import { PRACTICE } from "@/lib/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/videos" },
   title: "Videos",
   description: `Video series from ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — guided stretches, clinic clips, Pilates, and interviews on movement and recovery.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "Videos · Owalter",
     description:
       "Guided stretches, clinic clips, Pilates and interviews on movement and recovery.",

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import { CalendarCheck, Info, Phone } from "lucide-react";
 import { Avatar } from "@owalter/ui/components/Avatar";
 import { Button } from "@owalter/ui/components/Button";
@@ -11,9 +12,11 @@ import { Headline, Section } from "@/components/marketing/Section";
 import { PRACTICE, TESTIMONIALS } from "@/lib/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/reviews" },
   title: "Reviews",
   description: `What patients say about working with ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "Reviews · Owalter",
     description: `Patient reviews for ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}.`,
     type: "website",

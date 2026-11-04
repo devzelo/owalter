@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import { ArrowRight, CalendarCheck, CheckCircle2, ClipboardCheck, FileText, Hand, ListChecks, Mic, Route } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
 import { ClosingCta } from "@/components/marketing/ClosingCta";
@@ -14,9 +15,11 @@ import { POSTS } from "@/lib/data/blog";
 import { EPISODES } from "@/lib/data/media";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/programs" },
   title: "Programs",
   description: `Care programs organized around the five areas ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} treats — head and neck, upper limb, back and sciatica, knee and hip, and foot and ankle.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "Programs · Owalter",
     description:
       "Care programs organized by condition, each starting with a thorough assessment.",

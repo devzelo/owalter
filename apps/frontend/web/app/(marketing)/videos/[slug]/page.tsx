@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { JsonLd, breadcrumbLd } from "@/components/marketing/JsonLd";
+import { SITE_URL } from "@/lib/site-url";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft, ArrowRight, ChevronRight, ExternalLink, Youtube } from "lucide-react";
@@ -24,9 +27,11 @@ export async function generateMetadata({
   const cat = getVideoCategory(slug);
   if (!cat) return { title: "Series not found" };
   return {
+    alternates: { canonical: `/videos/${cat.slug}` },
     title: `${cat.name} — Videos`,
     description: cat.blurb,
-    openGraph: { title: cat.name, description: cat.blurb, type: "video.other" },
+    openGraph: {
+    images: OG_IMAGES, title: cat.name, description: cat.blurb, type: "video.other" },
   };
 }
 
@@ -44,6 +49,7 @@ export default async function VideoCategoryPage({
 
   return (
     <>
+      <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Videos", path: "/videos" }, { name: cat.name }], SITE_URL)} />
       {/* Same band as PageHero, with the extra "Videos" step in the breadcrumb. */}
       <section className="relative isolate overflow-hidden bg-blue-950 text-white">
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_75%_at_90%_0%,rgb(43_91_169/0.5),transparent_60%),radial-gradient(40%_55%_at_0%_100%,rgb(232_81_31/0.16),transparent_70%)]" />

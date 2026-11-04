@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, CalendarCheck, Phone } from "lucide-react";
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: { params: Promise<{ area: str
     title: seoTitle(page.seoTitle) || page.title,
     description: page.excerpt,
     alternates: { canonical: `/services/${area}` },
-    openGraph: { title: seoTitle(page.seoTitle) || page.title, description: page.excerpt, type: "website" },
+    openGraph: {
+    images: OG_IMAGES, title: seoTitle(page.seoTitle) || page.title, description: page.excerpt, type: "website" },
   };
 }
 

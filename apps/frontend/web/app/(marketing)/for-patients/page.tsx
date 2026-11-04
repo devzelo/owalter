@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -26,9 +27,11 @@ import { api } from "@/lib/api";
 import { PRACTICE, TESTIMONIALS } from "@/lib/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/for-patients" },
   title: "For Patients",
   description: `What to expect as a patient of ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — how appointments work, and what the Owalter patient portal gives you between visits.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "For Patients · Owalter",
     description: "How appointments work, and what the patient portal gives you between visits.",
     type: "website",
