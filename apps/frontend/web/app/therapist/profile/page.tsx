@@ -108,7 +108,7 @@ function DemoTherapistProfile() {
 
       {/* Banner */}
       <Card className="mb-6 overflow-hidden">
-        <div className="relative h-32 bg-gradient-to-br from-magenta-500 via-magenta-600 to-blue-700 sm:h-36">
+        <div className="relative h-32 bg-blue-950 bg-[radial-gradient(60%_120%_at_90%_0%,rgb(206_30_134/0.35),transparent_70%),radial-gradient(45%_110%_at_0%_100%,rgb(43_91_169/0.4),transparent_70%)] sm:h-36">
           <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-15" />
         </div>
         <CardBody className="pt-0">
@@ -125,7 +125,7 @@ function DemoTherapistProfile() {
               )}
             </div>
             <div className="min-w-[11rem] flex-1">
-              <h2 className="flex items-center gap-2 font-display text-2xl font-extrabold">
+              <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
                 {CURRENT_THERAPIST.name}
                 <BadgeCheck size={20} className="text-mint-500" />
               </h2>
@@ -145,7 +145,7 @@ function DemoTherapistProfile() {
                 { v: `$${t.rate}`, l: "Per session" },
               ].map((s) => (
                 <div key={s.l} className="text-center">
-                  <p className="font-display text-2xl font-extrabold">{s.v}</p>
+                  <p className="font-display text-2xl font-bold">{s.v}</p>
                   <p className="text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
                 </div>
               ))}
@@ -236,7 +236,7 @@ function DemoTherapistProfile() {
               <CardHeader title="Profile strength" icon={<Award size={17} />} />
               <CardBody>
                 <div className="flex items-end justify-between">
-                  <span className="font-display text-3xl font-extrabold text-magenta-600">94%</span>
+                  <span className="font-display text-3xl font-bold text-magenta-600">94%</span>
                   <span className="text-xs text-ink-500">Excellent</span>
                 </div>
                 <Progress value={94} tone="magenta" className="mt-2.5" />
@@ -360,7 +360,7 @@ function DemoTherapistProfile() {
                     <p className="text-xs text-ink-500">{s.dur}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-display text-lg font-extrabold">${s.rate}</p>
+                    <p className="font-display text-lg font-bold">${s.rate}</p>
                   </div>
                   <Toggle defaultOn={s.on} />
                 </div>
@@ -458,7 +458,7 @@ function DemoTherapistProfile() {
             <CardHeader title="Rating breakdown" icon={<Star size={17} />} />
             <CardBody>
               <div className="text-center">
-                <p className="font-display text-5xl font-extrabold">{t.rating}</p>
+                <p className="font-display text-5xl font-bold">{t.rating}</p>
                 <div className="mt-2 flex justify-center">
                   <Rating value={t.rating} size={16} />
                 </div>

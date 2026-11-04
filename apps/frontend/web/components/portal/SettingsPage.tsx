@@ -389,7 +389,7 @@ export function SettingsPage({
                   key={c.last4}
                   className={cn(
                     "flex items-center gap-4 rounded-2xl border p-4",
-                    c.primary ? "border-flame-200 bg-flame-50/50" : "border-ink-100",
+                    c.primary ? "border-accent-line bg-accent-soft/50" : "border-ink-100",
                   )}
                 >
                   <span className="flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-ink-900 text-[0.6875rem] font-bold text-white">
@@ -503,7 +503,7 @@ export function SettingsPage({
                 ].map((t, i) => (
                   <label
                     key={t.k}
-                    className="group cursor-pointer rounded-2xl border-2 border-ink-100 p-3 text-center transition-all has-[:checked]:border-flame-500 has-[:checked]:bg-flame-50"
+                    className="group cursor-pointer rounded-2xl border-2 border-ink-100 p-3 text-center transition-all has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
                   >
                     <input type="radio" name="theme" defaultChecked={i === 0} className="sr-only" />
                     <span className={cn("mx-auto block h-12 w-full rounded-lg border", t.cls)} />
@@ -515,7 +515,7 @@ export function SettingsPage({
               </div>
 
               <div className="mt-5 divide-y divide-ink-100">
-                <Toggle label="Reduce motion" description="Minimise animations and transitions throughout." />
+                <Toggle label="Reduce motion" description="Minimize animations and transitions throughout." />
                 <Toggle label="Larger text" description="Increase base font size across the interface." />
                 <Toggle label="High contrast" description="Stronger borders and text contrast." />
               </div>

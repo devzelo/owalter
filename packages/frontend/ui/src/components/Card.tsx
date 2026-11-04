@@ -20,7 +20,7 @@ export function Card({
         // floor the track can't shrink below and blow the page out sideways.
         "min-w-0 rounded-2xl border border-ink-100 bg-white shadow-[var(--shadow-soft)]",
         hover &&
-          "transition-all duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1 hover:border-flame-200 hover:shadow-[var(--shadow-lift)]",
+          "transition-all duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1 hover:border-accent-line hover:shadow-[var(--shadow-lift)]",
         className,
       )}
     >
@@ -51,7 +51,7 @@ export function CardHeader({
     >
       <div className="flex min-w-0 items-center gap-3">
         {icon && (
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-flame-50 text-flame-500">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
             {icon}
           </span>
         )}

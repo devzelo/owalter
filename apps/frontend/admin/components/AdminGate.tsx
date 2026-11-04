@@ -109,7 +109,7 @@ function LiveAdminGate({ children }: { children: ReactNode }) {
     <main
       id="main"
       tabIndex={-1}
-      className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-ink-50 px-6 text-center"
+      className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-cream-50 px-6 text-center"
     >
       <LogoMark className="h-12 w-auto" idSuffix="-admin-gate" />
       {state.kind === "error" ? (

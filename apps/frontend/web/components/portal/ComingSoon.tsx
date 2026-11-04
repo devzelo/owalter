@@ -23,7 +23,7 @@ export function ComingSoon({
         <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-ink-100 text-ink-500">
           <Hammer size={26} aria-hidden />
         </span>
-        <h1 className="mt-5 font-display text-2xl font-extrabold text-balance">
+        <h1 className="mt-5 font-display text-2xl font-bold text-balance">
           {/* Menu labels like "Messages" and "Reports" are plural */}
           {feature} {feature.endsWith("s") ? "are" : "is"} coming soon
         </h1>

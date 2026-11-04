@@ -52,7 +52,7 @@ const QUICK = [
   { label: "New appointment", icon: CalendarPlus, href: "/therapist/appointments", tone: "bg-magenta-500" },
   { label: "Add patient", icon: Users, href: "/therapist/patients", tone: "bg-blue-500" },
   { label: "Build a program", icon: FileText, href: "/therapist/programs", tone: "bg-violet-500" },
-  { label: "Open messages", icon: MessageSquare, href: "/therapist/messages", tone: "bg-flame-500" },
+  { label: "Open messages", icon: MessageSquare, href: "/therapist/messages", tone: "bg-accent" },
 ];
 
 export default function TherapistDashboard() {
@@ -98,9 +98,9 @@ export default function TherapistDashboard() {
           <p className="text-sm font-medium text-ink-500">
             {api
               ? new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })
-              : "Saturday, 7 February 2026"}
+              : "Saturday, February 7, 2026"}
           </p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-[1.875rem]">
+          <h1 className="mt-1 font-display text-2xl font-bold sm:text-[1.875rem]">
             {api ? timeGreeting() : "Good morning"}, {greetingName}
           </h1>
           <p className="mt-1 text-sm text-ink-500">
@@ -142,7 +142,6 @@ export default function TherapistDashboard() {
           trend="up"
           icon={Wallet}
           tone="magenta"
-          spark={REVENUE_SERIES.consultations}
         />
         <StatCard
           label="Active patients"
@@ -151,7 +150,6 @@ export default function TherapistDashboard() {
           trend="up"
           icon={Users}
           tone="blue"
-          spark={[118, 124, 129, 133, 140, 144, 148]}
         />
         <StatCard
           label="Sessions this week"
@@ -160,7 +158,6 @@ export default function TherapistDashboard() {
           trend="flat"
           icon={CalendarCheck}
           tone="violet"
-          spark={SESSION_SERIES.completed}
         />
         <StatCard
           label="Average rating"
@@ -214,7 +211,7 @@ export default function TherapistDashboard() {
                     )}
                   >
                     <div className="flex w-[4.75rem] shrink-0 flex-col items-center">
-                      <span className="font-display text-sm font-extrabold whitespace-nowrap">{s.time}</span>
+                      <span className="font-display text-sm font-bold whitespace-nowrap">{s.time}</span>
                       <span className="text-[0.6875rem] font-semibold text-ink-400">
                         {s.duration}m
                       </span>
@@ -430,7 +427,7 @@ export default function TherapistDashboard() {
                     <p className="truncate text-xs text-ink-500">{p.condition}</p>
                     <Progress value={p.adherence} tone="flame" size="sm" className="mt-1.5" />
                   </div>
-                  <span className="shrink-0 font-display text-sm font-extrabold text-amber-600">
+                  <span className="shrink-0 font-display text-sm font-bold text-amber-600">
                     {p.adherence}%
                   </span>
                 </Link>
@@ -462,13 +459,13 @@ export default function TherapistDashboard() {
 
           {/* Payout */}
           <Card className="overflow-hidden">
-            <div className="bg-gradient-to-br from-magenta-500 to-magenta-600 p-5 text-white">
+            <div className="bg-blue-950 bg-[radial-gradient(60%_120%_at_90%_0%,rgb(206_30_134/0.35),transparent_70%),radial-gradient(45%_110%_at_0%_100%,rgb(43_91_169/0.4),transparent_70%)] p-5 text-white">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-[0.6875rem] font-bold tracking-wider text-magenta-100 uppercase">
                     Next payout
                   </p>
-                  <p className="mt-1.5 font-display text-3xl font-extrabold text-white">
+                  <p className="mt-1.5 font-display text-3xl font-bold text-white">
                     $2,840
                   </p>
                   <p className="mt-1 text-xs text-magenta-100">

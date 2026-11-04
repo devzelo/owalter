@@ -14,36 +14,49 @@ type Variant =
   | "ghost"
   | "soft"
   | "dark"
-  | "danger";
+  | "danger"
+  /** For dark surfaces: white text on a faint glass fill. */
+  | "glass";
 
 type Size = "sm" | "md" | "lg" | "xl" | "icon";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-flame-550 text-white shadow-[var(--shadow-glow-flame)] hover:bg-flame-600 hover:shadow-[0_16px_38px_-10px_rgba(232,81,31,0.55)] active:bg-flame-700",
+    "bg-flame-550 text-white hover:bg-flame-600 hover:shadow-[0_12px_28px_-12px_rgba(232,81,31,0.55)] active:bg-flame-700",
   coral:
-    "bg-coral-400 text-ink-900 shadow-[0_10px_28px_-10px_rgba(239,144,120,0.9)] hover:bg-coral-300 active:bg-coral-500",
-  blue: "bg-blue-500 text-white shadow-[var(--shadow-glow-blue)] hover:bg-blue-600 active:bg-blue-700",
+    "bg-coral-400 text-ink-900 hover:bg-coral-300 active:bg-coral-500",
+  blue: "bg-blue-500 text-white hover:bg-blue-600 hover:shadow-[0_12px_28px_-12px_rgba(43,91,169,0.55)] active:bg-blue-700",
   magenta:
-    "bg-magenta-500 text-white shadow-[0_12px_32px_-10px_rgba(206,30,134,0.5)] hover:bg-magenta-600 active:bg-magenta-700",
+    "bg-magenta-500 text-white hover:bg-magenta-600 hover:shadow-[0_12px_28px_-12px_rgba(206,30,134,0.5)] active:bg-magenta-700",
   violet:
-    "bg-violet-500 text-white shadow-[0_12px_32px_-10px_rgba(115,85,214,0.5)] hover:bg-violet-600 active:bg-violet-600",
+    "bg-violet-500 text-white hover:bg-violet-600 active:bg-violet-600",
   outline:
     "border border-ink-200 bg-white text-ink-800 hover:border-flame-300 hover:bg-flame-50 hover:text-flame-700",
   ghost: "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
   soft: "bg-flame-50 text-flame-700 hover:bg-flame-100",
   dark: "bg-ink-900 text-white hover:bg-ink-800",
   danger: "bg-rose-500 text-white hover:bg-rose-600",
+  glass: "border border-white/25 bg-white/10 text-white hover:border-white/50 hover:bg-white/20",
 };
 
 /* Compact sizes grow to the 44px touch minimum on touch screens only, so the
    dense desktop layouts keep their rhythm. */
 const SIZES: Record<Size, string> = {
-  sm: "h-9 pointer-coarse:h-11 px-3.5 text-[0.8125rem] gap-1.5 rounded-xl",
-  md: "h-11 px-5 text-sm gap-2 rounded-xl",
-  lg: "h-13 px-7 text-[0.9375rem] gap-2.5 rounded-2xl",
-  xl: "h-15 px-9 text-base gap-3 rounded-2xl",
-  icon: "h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 rounded-xl",
+  sm: "h-9 pointer-coarse:h-11 px-3.5 text-[0.8125rem] gap-1.5",
+  md: "h-11 px-5 text-sm gap-2",
+  lg: "h-13 px-7 text-[0.9375rem] gap-2.5",
+  xl: "h-15 px-9 text-base gap-3",
+  icon: "h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11",
+};
+
+/* Rounding is separate from size, so `pill` can replace it outright. (`cn`
+   only joins classes; two radius classes would fight over CSS order.) */
+const ROUNDING: Record<Size, string> = {
+  sm: "rounded-xl",
+  md: "rounded-xl",
+  lg: "rounded-2xl",
+  xl: "rounded-2xl",
+  icon: "rounded-xl",
 };
 
 const BASE =
@@ -56,8 +69,12 @@ export type ButtonProps = {
   className?: string;
   children?: ReactNode;
   fullWidth?: boolean;
+  /** Fully rounded ends: the public site's button shape (docs/design/MASTER.md §6). */
+  pill?: boolean;
   /** Opens the link in a new tab; implies rel="noopener noreferrer". */
   external?: boolean;
+  /** The page's one glowing button (docs/plan §4.3); every other filled button rests flat. */
+  glow?: boolean;
 } & Omit<ComponentProps<"button">, "ref">;
 
 export function Button({
@@ -67,14 +84,18 @@ export function Button({
   className,
   children,
   fullWidth,
+  pill,
   external,
+  glow,
   ...props
 }: ButtonProps) {
   const classes = cn(
     BASE,
     VARIANTS[variant],
     SIZES[size],
+    pill ? "rounded-full" : ROUNDING[size],
     fullWidth && "w-full",
+    glow && (variant === "magenta" ? "shadow-[0_12px_32px_-10px_rgba(206,30,134,0.5)]" : "shadow-[var(--shadow-glow-flame)]"),
     className,
   );
 

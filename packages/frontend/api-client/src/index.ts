@@ -12,6 +12,7 @@ import {
   mfaSetupResponseSchema,
   mfaStatusResponseSchema,
   okResponseSchema,
+  publicBookingResponseSchema,
   slotsResponseSchema,
   therapistProfileResponseSchema,
   therapistsResponseSchema,
@@ -28,6 +29,7 @@ import {
   type ForgotPasswordInput,
   type LoginInput,
   type MfaChangeInput,
+  type PublicSlotsQuery,
   type ResendVerificationInput,
   type ResetPasswordInput,
   type RescheduleAppointmentInput,
@@ -132,6 +134,10 @@ export function createApiClient(baseUrl: string) {
     resendVerification: (input: ResendVerificationInput) =>
       request("/auth/signup/resend", okResponseSchema, { method: "POST", body: input }),
 
+    // Signed out: what the website's booking widget shows before anyone has an account.
+    publicBooking: () => request("/public/booking", publicBookingResponseSchema),
+    publicSlots: (therapistId: string, q: PublicSlotsQuery) =>
+      request(`/public/therapists/${therapistId}/slots${query(q)}`, slotsResponseSchema),
     therapists: () => request("/therapists", therapistsResponseSchema),
     therapistSlots: (therapistId: string, q: SlotsQuery) =>
       request(`/therapists/${therapistId}/slots${query(q)}`, slotsResponseSchema),

@@ -42,6 +42,8 @@ export type NavItem = {
   href: string;
   icon: ComponentType<{ size?: number | string; className?: string }>;
   badge?: number;
+  /** Label in the phone tab bar, where there's room for one short word. */
+  short?: string;
 };
 
 export type NavGroup = { title?: string; items: NavItem[] };
@@ -56,7 +58,7 @@ const KIND_ICON = {
 
 const KIND_TONE = {
   appointment: "bg-blue-50 text-blue-600",
-  message: "bg-flame-50 text-flame-600",
+  message: "bg-accent-soft text-accent-ink",
   program: "bg-violet-50 text-violet-600",
   billing: "bg-mint-50 text-mint-600",
   system: "bg-ink-100 text-ink-500",
@@ -130,11 +132,21 @@ export function AppShell({
     ? groups.flatMap((g) => g.items).find((i) => pathname.startsWith(i.href) && i.href !== `/${role}`)?.label ?? "This page"
     : null;
   const unread = notifications.filter((n) => n.unread && !seen.includes(n.id));
-  const accentBg = accent === "flame" ? "bg-flame-550" : "bg-magenta-500";
-  const accentSoft =
-    accent === "flame"
-      ? "bg-flame-50 text-flame-700"
-      : "bg-magenta-50 text-magenta-700";
+  // The portal's accent (flame or magenta) comes from data-accent (docs/plan §4.2).
+  const accentBg = "bg-accent";
+  const accentSoft = "bg-accent-soft text-accent-ink";
+
+  // Dialogs render outside the shell, so <html> carries the accent too.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.accent = accent;
+    return () => {
+      delete root.dataset.accent;
+    };
+  }, [accent]);
+
+  /** Phones: the first four screens as tabs, then "More" for the rest. */
+  const tabs = navGroups.flatMap((g) => g.items).slice(0, 4);
 
   const sidebar = (
     <div className="flex h-full flex-col">
@@ -180,7 +192,7 @@ export function AppShell({
                         collapsed ? "justify-center px-2" : "px-3",
                         active
                           ? `${accentSoft} shadow-sm`
-                          : "text-ink-500 hover:bg-ink-100 hover:text-ink-900",
+                          : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
                       )}
                     >
                       {active && (
@@ -218,36 +230,31 @@ export function AppShell({
             </ul>
           </div>
         ))}
+          {/* Demo only: these offers aren't real for a signed-in account */}
+          {!collapsed && mode === "demo" && (
+            <div
+              className="mt-6 rounded-2xl bg-accent p-4"
+            >
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20 text-white">
+                <Sparkles size={15} />
+              </span>
+              <p className="mt-2.5 text-[0.8125rem] font-bold text-white">
+                {role === "patient" ? "Invite your therapist" : "Refer a colleague"}
+              </p>
+              <p className="mt-1 text-[0.6875rem] leading-relaxed text-white">
+                {role === "patient"
+                  ? "Get your whole care team on one thread."
+                  : "Both of you get a month free."}
+              </p>
+              <button className="mt-3 w-full rounded-lg bg-white py-2 text-[0.6875rem] font-bold text-ink-900 transition-transform hover:scale-[1.02]">
+                Send invite
+              </button>
+            </div>
+          )}
       </nav>
 
       {/* Upsell + logout */}
       <div className="shrink-0 border-t border-ink-100 p-3">
-        {/* Demo only: these offers aren't real for a signed-in account */}
-        {!collapsed && mode === "demo" && (
-          <div
-            className={cn(
-              "mb-3 rounded-2xl p-4",
-              accent === "flame"
-                ? "bg-gradient-to-br from-flame-500 to-flame-600"
-                : "bg-gradient-to-br from-magenta-500 to-magenta-600",
-            )}
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/20 text-white">
-              <Sparkles size={15} />
-            </span>
-            <p className="mt-2.5 text-[0.8125rem] font-bold text-white">
-              {role === "patient" ? "Invite your therapist" : "Refer a colleague"}
-            </p>
-            <p className="mt-1 text-[0.6875rem] leading-relaxed text-white/80">
-              {role === "patient"
-                ? "Get your whole care team on one thread."
-                : "Both of you get a month free."}
-            </p>
-            <button className="mt-3 w-full rounded-lg bg-white py-2 text-[0.6875rem] font-bold text-ink-900 transition-transform hover:scale-[1.02]">
-              Send invite
-            </button>
-          </div>
-        )}
         {onSignOut ? (
           <button
             type="button"
@@ -280,7 +287,7 @@ export function AppShell({
   );
 
   return (
-    <div className="flex min-h-dvh bg-ink-50/60">
+    <div data-accent={accent} className="flex min-h-dvh bg-cream-50">
       {/* ---------------------------- Desktop rail --------------------------- */}
       <aside
         className={cn(
@@ -340,7 +347,7 @@ export function AppShell({
           {/* Search: demo only until it searches real records */}
           {mode === "demo" && (
             <div className="hidden min-w-0 flex-1 md:block">
-              <div className="group flex h-10 max-w-md items-center gap-2.5 rounded-xl border border-ink-200 bg-ink-50/70 px-3.5 transition-all focus-within:border-flame-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-flame-500/10">
+              <div className="group flex h-10 max-w-md items-center gap-2.5 rounded-xl border border-ink-200 bg-ink-50/70 px-3.5 transition-all focus-within:border-accent-line focus-within:bg-white focus-within:ring-4 focus-within:ring-accent/10">
                 <Search size={16} className="shrink-0 text-ink-400" />
                 <input
                   type="search"
@@ -404,7 +411,7 @@ export function AppShell({
                     </div>
                     <button
                       onClick={() => setSeen(notifications.map((n) => n.id))}
-                      className="flex items-center gap-1 text-[0.6875rem] font-bold text-ink-500 transition-colors hover:text-flame-600"
+                      className="flex items-center gap-1 text-[0.6875rem] font-bold text-ink-500 transition-colors hover:text-accent-ink"
                     >
                       <Check size={12} />
                       Mark all read
@@ -422,7 +429,7 @@ export function AppShell({
                           onClick={close}
                           className={cn(
                             "flex gap-3 border-b border-ink-100 px-4 py-3.5 transition-colors last:border-0 hover:bg-ink-50",
-                            isUnread && "bg-flame-50/40",
+                            isUnread && "bg-accent-soft/40",
                           )}
                         >
                           <span
@@ -545,7 +552,8 @@ export function AppShell({
         </header>
 
         {/* Page body */}
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        {/* Bottom padding on phones keeps content clear of the tab bar. */}
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 p-4 pb-28 sm:p-6 sm:pb-28 lg:p-8">
           <div className="mx-auto max-w-[86rem] animate-[var(--animate-fade-in)]">
             {notice}
             {/* Keeps sample data unmistakably separate from real records */}
@@ -565,6 +573,47 @@ export function AppShell({
           </div>
         </main>
       </div>
+
+      {/* ------------------------- Phones: bottom tab bar ------------------------- */}
+      <nav
+        aria-label="Portal sections"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-ink-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      >
+        <ul className="mx-auto grid max-w-lg grid-cols-5">
+          {tabs.map((item) => {
+            const active = item.href === `/${role}` ? pathname === item.href : pathname.startsWith(item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-[0.6875rem] font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500",
+                    active ? "text-accent-ink" : "text-ink-600 hover:text-ink-900",
+                  )}
+                >
+                  <span className={cn("flex h-8 w-12 items-center justify-center rounded-full transition-colors duration-200", active && "bg-accent-soft")}>
+                    <item.icon size={19} />
+                  </span>
+                  <span className="max-w-full truncate">{item.short ?? item.label}</span>
+                </Link>
+              </li>
+            );
+          })}
+          <li>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              className="flex min-h-16 w-full flex-col items-center justify-center gap-1 px-1 text-[0.6875rem] font-semibold text-ink-600 transition-colors hover:text-ink-900 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-500"
+            >
+              <span className="flex h-8 w-12 items-center justify-center rounded-full">
+                <Menu size={19} />
+              </span>
+              More
+            </button>
+          </li>
+        </ul>
+      </nav>
     </div>
   );
 }

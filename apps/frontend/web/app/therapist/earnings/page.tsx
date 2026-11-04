@@ -46,9 +46,9 @@ const SERVICE_MIX = [
 ];
 
 const PAYOUTS = [
-  { id: "PO-2026-03", period: "16 – 31 Jan 2026", amount: 6420, status: "paid", date: "1 Feb 2026" },
-  { id: "PO-2026-02", period: "1 – 15 Jan 2026", amount: 5980, status: "paid", date: "16 Jan 2026" },
-  { id: "PO-2026-04", period: "1 – 15 Feb 2026", amount: 2840, status: "processing", date: "13 Feb 2026" },
+  { id: "PO-2026-03", period: "16 – Jan 31, 2026", amount: 6420, status: "paid", date: "Feb 1, 2026" },
+  { id: "PO-2026-02", period: "1 – Jan 15, 2026", amount: 5980, status: "paid", date: "Jan 16, 2026" },
+  { id: "PO-2026-04", period: "1 – Feb 15, 2026", amount: 2840, status: "processing", date: "Feb 13, 2026" },
 ];
 
 export default function EarningsPage() {
@@ -120,12 +120,11 @@ export default function EarningsPage() {
           trend="up"
           icon={Wallet}
           tone="magenta"
-          spark={REVENUE_SERIES.consultations}
         />
         <StatCard
           label="Next payout"
           value="$2,840"
-          delta="Releases 13 February"
+          delta="Releases February 13"
           trend="flat"
           icon={Banknote}
           tone="mint"
@@ -145,7 +144,6 @@ export default function EarningsPage() {
           trend="up"
           icon={PiggyBank}
           tone="blue"
-          spark={[24, 27, 29, 31, 33, 36, 38]}
         />
       </div>
 
@@ -190,100 +188,18 @@ export default function EarningsPage() {
             </CardBody>
           </Card>
 
-          {/* Transactions */}
-          <Card>
-            <div className="flex flex-wrap items-center gap-3 border-b border-ink-100 p-4">
-              <div className="flex items-center gap-2">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-magenta-50 text-magenta-600">
-                  <Receipt size={17} />
-                </span>
-                <h3 className="text-[0.9375rem] font-bold">Transactions</h3>
-              </div>
-              <SearchInput
-                placeholder="Search by patient or reference…"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(1);
-                }}
-                wrapClassName="ml-auto w-full sm:w-60"
-              />
-            </div>
-
-            <div className="border-b border-ink-100 px-4 py-3">
-              <Tabs
-                tabs={[
-                  { key: "all", label: "All", count: TRANSACTIONS.length },
-                  { key: "paid", label: "Paid", count: TRANSACTIONS.filter((t) => t.status === "paid").length },
-                  { key: "processing", label: "Processing", count: TRANSACTIONS.filter((t) => t.status === "processing").length },
-                  { key: "pending", label: "Pending", count: TRANSACTIONS.filter((t) => t.status === "pending").length },
-                ]}
-                value={tab}
-                onChange={(k) => {
-                  setTab(k);
-                  setPage(1);
-                }}
-              />
-            </div>
-
-            {shown.length === 0 ? (
-              <EmptyState
-                icon={<Search size={26} />}
-                title="No transactions found"
-                body="Try a different filter or search term."
-              />
-            ) : (
-              <>
-                <Table head={["Reference", "Patient", "Service", "Date", "Method", "Amount", "Status"]}>
-                  {shown.map((t) => (
-                    <Tr key={t.id}>
-                      <Td className="font-mono text-xs font-semibold text-ink-500">{t.id}</Td>
-                      <Td>
-                        <div className="flex items-center gap-2.5">
-                          <Avatar name={t.patient} size="xs" />
-                          <span className="font-semibold whitespace-nowrap text-ink-900">
-                            {t.patient}
-                          </span>
-                        </div>
-                      </Td>
-                      <Td className="max-w-[13rem] truncate">{t.service}</Td>
-                      <Td className="whitespace-nowrap">{t.date}</Td>
-                      <Td>
-                        <Badge tone={t.method === "Insurance" ? "blue" : "neutral"}>
-                          {t.method}
-                        </Badge>
-                      </Td>
-                      <Td className="font-display font-extrabold text-ink-900">
-                        ${t.amount}
-                      </Td>
-                      <Td>
-                        <StatusBadge status={t.status} />
-                      </Td>
-                    </Tr>
-                  ))}
-                </Table>
-                <Pagination
-                  page={current}
-                  pages={pages}
-                  onChange={setPage}
-                  total={filtered.length}
-                  perPage={PER_PAGE}
-                />
-              </>
-            )}
-          </Card>
         </div>
 
         {/* Rail */}
         <div className="min-w-0 space-y-6">
           <Card className="overflow-hidden">
-            <div className="bg-gradient-to-br from-magenta-500 to-magenta-600 p-6 text-white">
+            <div className="bg-blue-950 bg-[radial-gradient(60%_120%_at_90%_0%,rgb(206_30_134/0.35),transparent_70%),radial-gradient(45%_110%_at_0%_100%,rgb(43_91_169/0.4),transparent_70%)] p-6 text-white">
               <div className="flex items-start justify-between">
                 <div>
                   <p className="text-[0.6875rem] font-bold tracking-wider text-magenta-100 uppercase">
                     Available balance
                   </p>
-                  <p className="mt-1.5 font-display text-4xl font-extrabold text-white">
+                  <p className="mt-1.5 font-display text-4xl font-bold text-white">
                     $2,840
                   </p>
                 </div>
@@ -302,7 +218,7 @@ export default function EarningsPage() {
                 </p>
                 <p className="flex justify-between text-magenta-100">
                   <span>Next release</span>
-                  <span className="font-bold text-white">Fri 13 Feb</span>
+                  <span className="font-bold text-white">Fri, Feb 13</span>
                 </p>
               </div>
               <Button
@@ -380,7 +296,7 @@ export default function EarningsPage() {
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-display text-sm font-extrabold">
+                    <p className="font-display text-sm font-bold">
                       ${p.amount.toLocaleString()}
                     </p>
                     <StatusBadge status={p.status} />
@@ -394,7 +310,7 @@ export default function EarningsPage() {
             <CardHeader title="Monthly target" icon={<TrendingUp size={17} />} />
             <CardBody>
               <div className="flex items-end justify-between">
-                <span className="font-display text-2xl font-extrabold">
+                <span className="font-display text-2xl font-bold">
                   {currency(monthTotal, { compact: true })}
                 </span>
                 <span className="text-xs text-ink-500">of $18k goal</span>
@@ -408,6 +324,88 @@ export default function EarningsPage() {
           </Card>
         </div>
       </div>
+        {/* Transactions: full width, so all seven columns fit (docs/plan §4.9). */}
+        <Card className="mt-6">
+          <div className="flex flex-wrap items-center gap-3 border-b border-ink-100 p-4">
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-magenta-50 text-magenta-600">
+                <Receipt size={17} />
+              </span>
+              <h3 className="text-[0.9375rem] font-bold">Transactions</h3>
+            </div>
+            <SearchInput
+              placeholder="Search by patient or reference…"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              wrapClassName="ml-auto w-full sm:w-60"
+            />
+          </div>
+
+          <div className="border-b border-ink-100 px-4 py-3">
+            <Tabs
+              tabs={[
+                { key: "all", label: "All", count: TRANSACTIONS.length },
+                { key: "paid", label: "Paid", count: TRANSACTIONS.filter((t) => t.status === "paid").length },
+                { key: "processing", label: "Processing", count: TRANSACTIONS.filter((t) => t.status === "processing").length },
+                { key: "pending", label: "Pending", count: TRANSACTIONS.filter((t) => t.status === "pending").length },
+              ]}
+              value={tab}
+              onChange={(k) => {
+                setTab(k);
+                setPage(1);
+              }}
+            />
+          </div>
+
+          {shown.length === 0 ? (
+            <EmptyState
+              icon={<Search size={26} />}
+              title="No transactions found"
+              body="Try a different filter or search term."
+            />
+          ) : (
+            <>
+              <Table head={["Reference", "Patient", "Service", "Date", "Method", "Amount", "Status"]}>
+                {shown.map((t) => (
+                  <Tr key={t.id}>
+                    <Td className="font-mono text-xs font-semibold text-ink-500">{t.id}</Td>
+                    <Td>
+                      <div className="flex items-center gap-2.5">
+                        <Avatar name={t.patient} size="xs" />
+                        <span className="font-semibold whitespace-nowrap text-ink-900">
+                          {t.patient}
+                        </span>
+                      </div>
+                    </Td>
+                    <Td className="max-w-[13rem] truncate">{t.service}</Td>
+                    <Td className="whitespace-nowrap">{t.date}</Td>
+                    <Td>
+                      <Badge tone={t.method === "Insurance" ? "blue" : "neutral"}>
+                        {t.method}
+                      </Badge>
+                    </Td>
+                    <Td className="font-display font-bold text-ink-900">
+                      ${t.amount}
+                    </Td>
+                    <Td>
+                      <StatusBadge status={t.status} />
+                    </Td>
+                  </Tr>
+                ))}
+              </Table>
+              <Pagination
+                page={current}
+                pages={pages}
+                onChange={setPage}
+                total={filtered.length}
+                perPage={PER_PAGE}
+              />
+            </>
+          )}
+        </Card>
     </>
   );
 }

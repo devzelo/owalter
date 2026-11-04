@@ -12,6 +12,7 @@ import {
   appointmentResponseSchema,
   appointmentsResponseSchema,
   authResponseSchema,
+  publicBookingResponseSchema,
   slotsResponseSchema,
   therapistProfileResponseSchema,
   therapistsResponseSchema,
@@ -34,6 +35,7 @@ import { createApp } from "../src/app.js";
 import { createAdminAccount } from "../src/admin/accounts.js";
 import { BOOKING_CHANGES_PER_HOUR } from "../src/appointments/routes.js";
 import { backgroundSettled } from "../src/lib/background.js";
+import { PUBLIC_READS_PER_IP } from "../src/public/routes.js";
 import { MIN_LEAD_MINUTES, cellsFor, slotsForDate } from "../src/appointments/slots.js";
 import { totp } from "../src/auth/totp.js";
 import { startMemoryDb } from "../src/dev/memory-db.js";
@@ -204,6 +206,53 @@ describe("directory", () => {
     expect(therapists.map((t) => t.id)).toEqual([therapistId]);
     await User.deleteMany({ email: { $in: ["pending@example.com", "empty@example.com"] } });
     await TherapistProfile.deleteMany({ userId: { $in: [pending._id, empty._id] } });
+  });
+});
+
+describe("public booking widget", () => {
+  const anon = (path: string, method = "GET") => app.request(path, { method, headers: { origin: ORIGIN } });
+
+  it("lists bookable therapists and services to anyone, without private fields", async () => {
+    const body = publicBookingResponseSchema.parse(await (await anon("/public/booking")).json());
+    expect(body.open).toBe(true);
+    expect(body.therapists.map((t) => t.id)).toEqual([therapistId]);
+    expect(body.therapists[0]!.services.map((s) => s.id)).toEqual(["in-person-45", "video-30"]); // not the retired one
+    expect(JSON.stringify(body)).not.toMatch(/SECRET-REG-1|availability|email/);
+  });
+
+  it("shows real open times, the same as signed-in patients see", async () => {
+    const date = DateTime.fromISO(clinicTime(10), { zone: ZONE }).toISODate();
+    const q = `serviceId=in-person-45&from=${date}&days=1`;
+    const pub = slotsResponseSchema.parse(await (await anon(`/public/therapists/${therapistId}/slots?${q}`)).json());
+    const signedIn = slotsResponseSchema.parse(await (await get(`/therapists/${therapistId}/slots?${q}`, patientCookie)).json());
+    expect(pub.days[0]!.slots.length).toBeGreaterThan(0);
+    expect(pub).toEqual(signedIn);
+    expect((await anon(`/public/therapists/${therapistId}/slots?serviceId=retired`)).status).toBe(404);
+  });
+
+  it("leaves out therapists who aren't taking new patients", async () => {
+    await TherapistProfile.updateOne({ userId: therapistId }, { acceptingPatients: false });
+    const body = publicBookingResponseSchema.parse(await (await anon("/public/booking")).json());
+    expect(body.therapists).toEqual([]);
+    expect((await anon(`/public/therapists/${therapistId}/slots?serviceId=in-person-45`)).status).toBe(404);
+    await TherapistProfile.updateOne({ userId: therapistId }, { acceptingPatients: true });
+  });
+
+  it("says when booking is closed (BAA §9.4), so the site offers a call instead", async () => {
+    const closed = createApp(loadEnv({ NODE_ENV: "test", WEB_ORIGINS: ORIGIN, PATIENT_DATA_ENABLED: "false" }));
+    const body = publicBookingResponseSchema.parse(await (await closed.request("/public/booking")).json());
+    expect(body.open).toBe(false);
+  });
+
+  it("opens reads only, and nothing outside the prefix", async () => {
+    expect((await anon("/public/booking", "POST")).status).toBe(401);
+    expect((await anon("/public/../appointments")).status).toBe(401);
+    expect((await anon("/publicity")).status).toBe(401);
+  });
+
+  it(`limits each IP to ${PUBLIC_READS_PER_IP} reads per 15 minutes`, async () => {
+    await RateLimit.create({ key: "public:ip:unknown", count: PUBLIC_READS_PER_IP, expiresAt: new Date(Date.now() + 60_000) });
+    expect((await anon("/public/booking")).status).toBe(429);
   });
 });
 

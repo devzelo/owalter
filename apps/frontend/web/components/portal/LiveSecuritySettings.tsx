@@ -236,7 +236,7 @@ export function LiveSecuritySettings() {
             <p className="text-sm leading-relaxed text-ink-600">
               Contact the practice. Once they&apos;ve checked it&apos;s you, they can remove the authenticator from
               your account, and you&apos;ll sign in with your password and set it up again. If you&apos;ve forgotten
-              your password, use &ldquo;Forgot Password&rdquo; on the sign-in page.
+              your password, use &ldquo;Forgot password&rdquo; on the sign-in page.
             </p>
           </CardBody>
         </Card>

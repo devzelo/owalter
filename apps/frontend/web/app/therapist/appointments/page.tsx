@@ -386,7 +386,7 @@ export default function TherapistAppointmentsPage() {
                     <Tr key={r.id}>
                       <Td>
                         <div>
-                          <p className="font-display text-sm font-extrabold whitespace-nowrap text-ink-900">
+                          <p className="font-display text-sm font-bold whitespace-nowrap text-ink-900">
                             {r.time}
                           </p>
                           <p className="text-[0.6875rem] whitespace-nowrap text-ink-400">
@@ -513,7 +513,7 @@ export default function TherapistAppointmentsPage() {
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-1.5 truncate text-[0.8125rem] font-bold">
                           {r.name}
-                          {r.new && <span className="h-1.5 w-1.5 rounded-full bg-flame-500" />}
+                          {r.new && <span className="h-1.5 w-1.5 rounded-full bg-accent" />}
                         </p>
                         <p className="mt-0.5 truncate text-xs text-ink-500">{r.reason}</p>
                         <div className="mt-1.5 flex flex-wrap items-center gap-2">

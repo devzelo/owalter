@@ -15,47 +15,11 @@ import { SelectInput, TextArea } from "@owalter/ui/components/Field";
 import { Modal } from "@owalter/ui/components/Modal";
 import { cn } from "@owalter/ui/lib/utils";
 import { api } from "@/lib/api";
-import { formatDay, formatTime, viewerTimeZoneName } from "@/lib/appointments";
+import { formatTime, viewerTimeZoneName } from "@/lib/appointments";
+import { addDays, dayLabel, daysFrom, DAYS_SHOWN, localDate, slotRange } from "@/lib/slot-days";
 import { apiErrorMessage, redirectIfSessionEnded } from "@/lib/use-api";
 
-const DAYS_SHOWN = 7;
-
-const addDays = (date: string, days: number) => {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-
-/** The label for a calendar date, whatever zone the browser is in. */
-const dayLabel = (date: string) => {
-  const d = new Date(`${date}T12:00:00`);
-  return formatDay(d).split(" ");
-};
-
 const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
-
-/** A date on the viewer's own calendar. */
-const localDate = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
-/** One day either side, because the viewer's week can overlap the therapist's by that much. */
-const slotRange = (start: string) => ({ from: addDays(start, -1), days: DAYS_SHOWN + 2 });
-
-/**
- * The API groups open times by the therapist's calendar, but people choose from
- * their own: 9 am in Florida is already tomorrow for someone further east.
- */
-function daysFrom(start: string, res: SlotsResponse) {
-  const byDate = new Map<string, string[]>();
-  for (const iso of res.days.flatMap((d) => d.slots)) {
-    const date = localDate(new Date(iso));
-    byDate.set(date, [...(byDate.get(date) ?? []), iso]);
-  }
-  return Array.from({ length: DAYS_SHOWN }, (_, i) => {
-    const date = addDays(start, i);
-    return { date, slots: byDate.get(date) ?? [] };
-  });
-}
 
 export type BookingModalProps = {
   open: boolean;
@@ -284,16 +248,16 @@ export function BookingModal({ open, onClose, onDone, therapist, reschedule }: B
                   className={cn(
                     "flex min-h-11 flex-col items-center rounded-xl border-2 px-1 py-2 text-center transition-colors",
                     day === d.date
-                      ? "border-flame-550 bg-flame-50 text-flame-700"
+                      ? "border-accent bg-accent-soft text-accent-ink"
                       : loadingSlots
                         ? "cursor-wait border-ink-100 text-ink-400"
                         : empty
                           ? "cursor-not-allowed border-ink-100 bg-ink-50 text-ink-400 line-through"
-                          : "border-ink-100 text-ink-700 hover:border-flame-300",
+                          : "border-ink-100 text-ink-700 hover:border-accent-line",
                   )}
                 >
                   <span className="text-[0.6875rem] font-semibold">{weekday}</span>
-                  <span className="font-display text-sm font-extrabold">{date}</span>
+                  <span className="font-display text-sm font-bold">{date}</span>
                   <span className="text-[0.6875rem]">{month}</span>
                 </button>
               );
@@ -319,7 +283,7 @@ export function BookingModal({ open, onClose, onDone, therapist, reschedule }: B
               {times.map((iso) => (
                 <label
                   key={iso}
-                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 border-ink-100 px-2 text-center text-[0.8125rem] font-bold transition-colors hover:border-flame-300 has-[:checked]:border-flame-550 has-[:checked]:bg-flame-550 has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-500"
+                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border-2 border-ink-100 px-2 text-center text-[0.8125rem] font-bold transition-colors hover:border-accent-line has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-blue-500"
                 >
                   <input
                     type="radio"

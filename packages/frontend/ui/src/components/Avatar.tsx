@@ -25,7 +25,8 @@ export function Avatar({
   ring?: boolean;
 }) {
   return (
-    <span className={cn("relative inline-flex shrink-0", className)}>
+    // Rounded too, so a ring passed in className follows the circle, not a square box.
+    <span className={cn("relative inline-flex shrink-0 rounded-full", className)}>
       <span
         className={cn(
           "inline-flex items-center justify-center rounded-full font-bold",

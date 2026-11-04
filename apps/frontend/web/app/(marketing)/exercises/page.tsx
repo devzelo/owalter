@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Dumbbell,
-  ArrowRight,
-  CalendarCheck,
-  AlertTriangle,
-  PlayCircle,
-  FileText,
-  Repeat,
-} from "lucide-react";
-import { PageHero } from "@/components/marketing/PageHero";
+import { AlertTriangle, ArrowRight, Dumbbell, FileText, PlayCircle } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
-import { Badge } from "@owalter/ui/components/Badge";
-import { Reveal, SectionLabel } from "@/components/marketing/Reveal";
+import { ClosingCta } from "@/components/marketing/ClosingCta";
+import { PageHero } from "@/components/marketing/PageHero";
+import { Reveal } from "@/components/marketing/Reveal";
+import { Headline, Section } from "@/components/marketing/Section";
+import { ExerciseSteps } from "@/components/resources/ExerciseSteps";
+import { HUB_CARD, Rings } from "@/components/resources/HubCover";
+import { VideoCover } from "@/components/resources/VideoCover";
 import { PRACTICE } from "@/lib/data/site";
 import { getPost } from "@/lib/data/blog";
 import { VIDEO_CATEGORIES } from "@/lib/data/media";
@@ -80,8 +76,9 @@ const CORE_EXERCISES = [
 
 export default function ExercisesPage() {
   const article = getPost(CORE_ARTICLE_SLUG);
-  const stretches = VIDEO_CATEGORIES.find((c) => c.slug === "stretches");
-  const pilates = VIDEO_CATEGORIES.find((c) => c.slug === "pilates-with-dorothy");
+  const series = ["stretches", "pilates-with-dorothy"]
+    .map((slug) => ({ c: VIDEO_CATEGORIES.find((c) => c.slug === slug), i: VIDEO_CATEGORIES.findIndex((c) => c.slug === slug) }))
+    .filter((x) => x.c);
 
   return (
     <>
@@ -93,11 +90,11 @@ export default function ExercisesPage() {
         actions={
           <>
             <Button href={`/blog/${CORE_ARTICLE_SLUG}`} size="lg">
-              <FileText size={18} />
+              <FileText size={18} aria-hidden />
               Read the full guide
             </Button>
-            <Button href="/videos" variant="blue" size="lg">
-              <PlayCircle size={18} />
+            <Button href="/videos" variant="outline" size="lg">
+              <PlayCircle size={18} aria-hidden />
               Watch the videos
             </Button>
           </>
@@ -105,153 +102,109 @@ export default function ExercisesPage() {
       />
 
       {/* Core routine */}
-      <section className="py-16 sm:py-20">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <SectionLabel>Core routine</SectionLabel>
-            <h2 className="mt-5 font-display text-[2rem] leading-[1.12] font-extrabold text-balance sm:text-[2.5rem]">
-              Strengthen a weak core at home
-            </h2>
-            <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink-500">
-              Five simple exercises, in order. Start with the contraction — it is
-              the foundation everything else is built on.
-            </p>
-          </Reveal>
-
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {CORE_EXERCISES.map((e, i) => (
-              <Reveal key={e.name} delay={(i % 3) * 70}>
-                <div className="flex h-full flex-col rounded-3xl border border-ink-100 bg-white p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-flame-200 hover:shadow-[var(--shadow-lift)]">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-flame-550 font-display text-lg font-extrabold text-white">
-                      {e.n}
-                    </span>
-                    <Badge tone="neutral">{e.equipment}</Badge>
-                  </div>
-                  <h3 className="mt-5 text-[1.0625rem] font-bold">{e.name}</h3>
-                  <p className="mt-2.5 flex-1 text-sm leading-relaxed text-ink-500">
-                    {e.summary}
-                  </p>
-                  <p className="mt-5 flex items-center gap-1.5 border-t border-ink-100 pt-4 text-[0.8125rem] font-bold text-ink-700">
-                    <Repeat size={14} className="text-flame-500" />
-                    {e.sets}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-
-            <Reveal delay={210}>
-              <Link
-                href={`/blog/${CORE_ARTICLE_SLUG}`}
-                className="group flex h-full flex-col justify-center rounded-3xl bg-gradient-to-br from-blue-600 to-ink-900 p-7 text-white"
-              >
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15">
-                  <FileText size={19} />
-                </span>
-                <h3 className="mt-5 font-display text-lg font-bold text-white">
-                  Full step-by-step guide
-                </h3>
-                <p className="mt-2 text-[0.8125rem] leading-relaxed text-blue-100">
-                  Dr. Walters walks through every cue, rep and common mistake in
-                  the complete article.
+      <Section>
+        <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+          <div>
+            <div className="lg:sticky lg:top-36">
+              <Reveal>
+                <Headline light="Strengthen a weak core" strong="at home" />
+                <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-ink-600">
+                  Five simple exercises, in order. Start with the contraction — it is the foundation everything else is
+                  built on.
                 </p>
-                <span className="mt-5 inline-flex items-center gap-1.5 text-[0.8125rem] font-bold text-flame-300">
-                  Read it
+              </Reveal>
+              <Reveal delay={120}>
+                <Link
+                  href={`/blog/${CORE_ARTICLE_SLUG}`}
+                  className="group/card relative isolate mt-10 flex max-w-md items-center gap-4 overflow-hidden rounded-[1.5rem] bg-blue-950 p-5 pr-6 text-white transition-transform duration-300 hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-blue-400 focus-visible:outline-none motion-reduce:hover:translate-y-0"
+                >
+                  <Rings className="-top-12 -right-10 h-40 w-40 text-white opacity-10" />
+                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-flame-550 text-white">
+                    <FileText size={20} aria-hidden />
+                  </span>
+                  <span className="relative min-w-0 flex-1">
+                    <span className="block font-display text-[1.0625rem] font-bold">Full step-by-step guide</span>
+                    <span className="mt-0.5 block text-sm leading-snug text-blue-100">
+                      Dr. Walters walks through every cue, rep and common mistake in the complete article.
+                    </span>
+                  </span>
                   <ArrowRight
-                    size={14}
-                    className="transition-transform group-hover:translate-x-1"
+                    size={18}
+                    aria-hidden
+                    className="relative shrink-0 transition-transform duration-200 group-hover/card:translate-x-1 motion-reduce:group-hover/card:translate-x-0"
                   />
-                </span>
-              </Link>
-            </Reveal>
-          </div>
-
-          {article && (
-            <Reveal delay={240}>
-              <p className="mt-8 text-center text-sm text-ink-400">
-                Source:{" "}
-                <Link
-                  href={`/blog/${article.slug}`}
-                  className="font-semibold text-flame-600 underline underline-offset-2"
-                >
-                  {article.title}
-                </Link>{" "}
-                · {article.date}
-              </p>
-            </Reveal>
-          )}
-        </div>
-      </section>
-
-      {/* Video series */}
-      <section className="bg-cream-100 py-16 sm:py-20">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <SectionLabel>On video</SectionLabel>
-            <h2 className="mt-5 font-display text-[2rem] leading-[1.12] font-extrabold text-balance sm:text-[2.4rem]">
-              Follow along instead
-            </h2>
-          </Reveal>
-
-          <div className="mt-12 grid gap-5 sm:grid-cols-2">
-            {[stretches, pilates].filter(Boolean).map((c, i) => (
-              <Reveal key={c!.slug} delay={i * 90}>
-                <Link
-                  href={`/videos/${c!.slug}`}
-                  className="group flex h-full items-start gap-5 rounded-3xl border border-ink-100 bg-white p-7 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-[var(--shadow-lift)]"
-                >
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 transition-colors group-hover:bg-blue-500 group-hover:text-white">
-                    <PlayCircle size={21} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-[1.0625rem] font-bold group-hover:text-blue-600">
-                      {c!.name}
-                    </span>
-                    <span className="mt-2 block text-sm leading-relaxed text-ink-500">
-                      {c!.blurb}
-                    </span>
-                  </span>
                 </Link>
               </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Safety + CTA */}
-      <section className="py-16 sm:py-20">
-        <div className="mx-auto max-w-3xl px-5 sm:px-8">
-          <Reveal>
-            <div className="flex gap-4 rounded-3xl border border-amber-100 bg-amber-50 p-6 sm:p-7">
-              <AlertTriangle size={20} className="mt-0.5 shrink-0 text-amber-600" />
-              <div>
-                <h2 className="text-[0.9375rem] font-bold text-amber-900">
-                  General education, not a treatment plan
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-amber-800">
-                  These routines are published for everyone, so they cannot
-                  account for your particular injury. Stop if a movement causes
-                  sharp pain. For pain that is not settling, book an assessment
-                  so the cause can be established first.
-                </p>
-              </div>
+              {article && (
+                <Reveal delay={160}>
+                  <p className="mt-5 max-w-md text-sm text-ink-600">
+                    Source:{" "}
+                    <Link href={`/blog/${article.slug}`} className="font-semibold text-blue-600 underline underline-offset-2">
+                      {article.title}
+                    </Link>{" "}
+                    · {article.date}
+                  </p>
+                </Reveal>
+              )}
             </div>
-          </Reveal>
+          </div>
 
-          <Reveal delay={100}>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Button href="/contact" size="lg">
-                <CalendarCheck size={18} />
-                Book an Appointment
-              </Button>
-              <Button href="/programs" variant="outline" size="lg">
-                <Dumbbell size={17} />
+          <ExerciseSteps steps={CORE_EXERCISES} />
+        </div>
+      </Section>
+
+      {/* Video series */}
+      <Section tone="cream">
+        <Reveal className="max-w-2xl">
+          <Headline light="Follow along" strong="instead" />
+        </Reveal>
+
+        <ul className="mt-12 grid gap-6 sm:grid-cols-2">
+          {series.map(({ c, i }, n) => (
+            <Reveal as="li" key={c!.slug} delay={n * 90}>
+              <Link
+                href={`/videos/${c!.slug}`}
+                className={`${HUB_CARD} focus-visible:ring-3 focus-visible:ring-blue-400 focus-visible:outline-none sm:flex-row`}
+              >
+                <VideoCover tone={n === 0 ? "navy" : "blue"} number={i + 1} className="aspect-video sm:aspect-auto sm:w-[42%] sm:shrink-0" />
+                <div className="flex flex-1 flex-col p-7">
+                  <h3 className="font-display text-xl font-bold text-ink-900 group-hover/card:text-blue-600">{c!.name}</h3>
+                  <p className="mt-2.5 flex-1 text-[0.9375rem] leading-relaxed text-ink-600">{c!.blurb}</p>
+                  <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-blue-600">
+                    Watch the series
+                    <ArrowRight
+                      size={15}
+                      aria-hidden
+                      className="transition-transform duration-200 group-hover/card:translate-x-1 motion-reduce:group-hover/card:translate-x-0"
+                    />
+                  </span>
+                </div>
+              </Link>
+            </Reveal>
+          ))}
+        </ul>
+
+        {/* Safety */}
+        <Reveal delay={120}>
+          <div className="mt-12 flex gap-4 rounded-[1.75rem] border border-amber-100 bg-amber-50 p-6 sm:gap-5 sm:p-8">
+            <AlertTriangle size={22} aria-hidden className="mt-0.5 shrink-0 text-amber-700" />
+            <div className="min-w-0">
+              <h2 className="font-display text-lg font-bold text-amber-900">General education, not a treatment plan</h2>
+              <p className="mt-2 text-[0.9375rem] leading-relaxed text-amber-900">
+                These routines are published for everyone, so they cannot account for your particular injury. Stop if a
+                movement causes sharp pain. For pain that is not settling, book an assessment so the cause can be
+                established first.
+              </p>
+              <Button href="/programs" variant="outline" size="md" pill className="mt-5">
+                <Dumbbell size={16} aria-hidden />
                 Browse programs
               </Button>
             </div>
-          </Reveal>
-        </div>
-      </section>
+          </div>
+        </Reveal>
+      </Section>
+
+      <ClosingCta />
     </>
   );
 }

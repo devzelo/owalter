@@ -38,7 +38,7 @@ import {
 } from "@/lib/data/clinical";
 import { CURRENT_PATIENT } from "@/lib/data/people";
 import { api } from "@/lib/api";
-import { startsIn, timeGreeting, toPortalAppointment, type PortalAppointment } from "@/lib/appointments";
+import { dayParts, startsIn, timeGreeting, toPortalAppointment, type PortalAppointment } from "@/lib/appointments";
 import { useSessionUser } from "@/lib/session";
 import { useApi } from "@/lib/use-api";
 import { cn, firstName } from "@owalter/ui/lib/utils";
@@ -56,7 +56,7 @@ const ACTIVITY_TONE: Record<string, string> = {
   blue: "bg-blue-50 text-blue-600",
   violet: "bg-violet-50 text-violet-600",
   amber: "bg-amber-50 text-amber-600",
-  flame: "bg-flame-50 text-flame-600",
+  flame: "bg-accent-soft text-accent-ink",
 };
 
 const QUICK_ACTIONS = [
@@ -67,7 +67,7 @@ const QUICK_ACTIONS = [
 ];
 
 const ACTION_TONE: Record<string, string> = {
-  flame: "bg-flame-500 shadow-[var(--shadow-glow-flame)]",
+  flame: "bg-accent shadow-[var(--shadow-glow-flame)]",
   blue: "bg-blue-500 shadow-[var(--shadow-glow-blue)]",
   violet: "bg-violet-500",
   magenta: "bg-magenta-500",
@@ -106,9 +106,9 @@ export default function PatientDashboard() {
           <p className="text-sm font-medium text-ink-500">
             {api
               ? today.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })
-              : "Saturday, 7 February 2026"}
+              : "Saturday, February 7, 2026"}
           </p>
-          <h1 className="mt-1 font-display text-2xl font-extrabold sm:text-[1.875rem]">
+          <h1 className="mt-1 font-display text-2xl font-bold sm:text-[1.875rem]">
             {api ? `${timeGreeting(today)}, ${greetingName}` : `Good morning, ${greetingName}`}
           </h1>
           <p className="mt-1 text-sm text-ink-500">
@@ -142,7 +142,6 @@ export default function PatientDashboard() {
             delta={m.delta}
             trend={m.trend}
             tone={m.tone}
-            spark={m.spark}
             icon={METRIC_ICON[m.label as keyof typeof METRIC_ICON]}
           />
         ))}
@@ -173,15 +172,15 @@ export default function PatientDashboard() {
               )}
             </Card>
           ) : (
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-ink-900 p-6 text-white shadow-[var(--shadow-lift)] sm:p-7">
-            <div className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 animate-[var(--animate-blob)] rounded-full bg-flame-500/25 blur-3xl" />
+          <div className="relative overflow-hidden rounded-[1.5rem] bg-blue-950 p-6 text-white shadow-[var(--shadow-lift)] sm:p-7">
+            <div className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 animate-[var(--animate-blob)] rounded-full bg-accent/25 blur-3xl" />
             <div className="relative">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[0.6875rem] font-bold tracking-wider uppercase">
                     <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inline-flex h-full w-full animate-[var(--animate-pulse-ring)] rounded-full bg-flame-400" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-flame-400" />
+                      <span className="absolute inline-flex h-full w-full animate-[var(--animate-pulse-ring)] rounded-full bg-accent" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
                     </span>
                     {next.live
                       ? next.live.status === "requested"
@@ -189,7 +188,7 @@ export default function PatientDashboard() {
                         : `Upcoming appointment · ${startsIn(new Date(next.live.startsAt))}`
                       : "Upcoming appointment · in 45 minutes"}
                   </span>
-                  <h2 className="mt-4 font-display text-2xl font-extrabold text-white">
+                  <h2 className="mt-4 font-display text-2xl font-bold text-white">
                     {next.reason}
                   </h2>
                   <div className="mt-4 flex items-center gap-3">
@@ -201,7 +200,7 @@ export default function PatientDashboard() {
                   </div>
                 </div>
                 <div className="rounded-2xl bg-white/12 px-5 py-4 text-center">
-                  <p className="font-display text-3xl font-extrabold text-white">
+                  <p className="font-display text-3xl font-bold text-white">
                     {next.time}
                   </p>
                   <p className="mt-0.5 text-[0.6875rem] font-semibold text-blue-200">
@@ -230,31 +229,17 @@ export default function PatientDashboard() {
                 {/* Demo only until video and messaging reach the real therapist */}
                 {!api && (
                   <>
-                    <Button href="/patient/video" variant="primary" size="md">
+                    <Button href="/patient/video" variant="primary" size="md" pill>
                       <Video size={16} />
                       Join session
                     </Button>
-                    <Button
-                      href="/patient/messages"
-                      variant="outline"
-                      size="md"
-                      className="border-white/25 bg-white/10 text-white hover:border-white/50 hover:bg-white/20 hover:text-white"
-                    >
+                    <Button href="/patient/messages" variant="glass" size="md" pill>
                       <MessageSquare size={16} />
                       Message therapist
                     </Button>
                   </>
                 )}
-                <Button
-                  href="/patient/appointments"
-                  variant={api ? "outline" : "ghost"}
-                  size="md"
-                  className={
-                    api
-                      ? "border-white/25 bg-white/10 text-white hover:border-white/50 hover:bg-white/20 hover:text-white"
-                      : "text-blue-100 hover:bg-white/10 hover:text-white"
-                  }
-                >
+                <Button href="/patient/appointments" variant="glass" size="md" pill>
                   {api ? "Manage appointment" : "Reschedule"}
                 </Button>
               </div>
@@ -336,14 +321,14 @@ export default function PatientDashboard() {
                 <Link
                   key={e.id}
                   href="/patient/exercises"
-                  className="group flex items-center gap-3.5 rounded-xl border border-ink-100 p-3.5 transition-all hover:border-flame-200 hover:bg-flame-50/40"
+                  className="group flex items-center gap-3.5 rounded-xl border border-ink-100 p-3.5 transition-all hover:border-accent-line hover:bg-accent-soft/40"
                 >
                   <span
                     className={cn(
                       "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
                       e.completed
                         ? "bg-mint-500 text-white"
-                        : "border-2 border-ink-200 text-transparent group-hover:border-flame-400",
+                        : "border-2 border-ink-200 text-transparent group-hover:border-accent",
                     )}
                   >
                     <CheckCircle2 size={16} />
@@ -393,7 +378,7 @@ export default function PatientDashboard() {
                 Assigned by {activeProgram.assignedBy}
               </p>
               <div className="mt-4 flex items-end justify-between">
-                <span className="font-display text-3xl font-extrabold text-flame-600">
+                <span className="font-display text-3xl font-bold text-accent-ink">
                   {activeProgram.progress}%
                 </span>
                 <span className="text-xs font-semibold text-ink-500">
@@ -408,7 +393,7 @@ export default function PatientDashboard() {
                   { v: `${activeProgram.exercises}`, l: "Exercises" },
                 ].map((s) => (
                   <div key={s.l} className="rounded-xl bg-ink-50 py-2.5">
-                    <p className="font-display text-base font-extrabold">{s.v}</p>
+                    <p className="font-display text-base font-bold">{s.v}</p>
                     <p className="text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
                   </div>
                 ))}
@@ -440,9 +425,9 @@ export default function PatientDashboard() {
                   className="group flex gap-3 rounded-xl border border-ink-100 p-3.5 transition-all hover:border-blue-200 hover:bg-blue-50/40"
                 >
                   <div className="flex w-[4.75rem] shrink-0 flex-col items-center justify-center rounded-lg bg-ink-50 py-2">
-                    <span className="font-display text-sm font-extrabold whitespace-nowrap">{a.time}</span>
+                    <span className="font-display text-sm font-bold whitespace-nowrap">{a.time}</span>
                     <span className="text-[0.6875rem] font-semibold text-ink-400">
-                      {a.day.split(" ").slice(0, 2).join(" ")}
+                      {dayParts(a.day).month} {dayParts(a.day).day}
                     </span>
                   </div>
                   <div className="min-w-0 flex-1">

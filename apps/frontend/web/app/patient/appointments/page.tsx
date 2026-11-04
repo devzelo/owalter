@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   Clock,
@@ -38,7 +38,7 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { BookingModal } from "@/components/portal/BookingModal";
 import { ErrorState, LoadingState } from "@/components/portal/DataState";
 import { api } from "@/lib/api";
-import { toPortalAppointment, type PortalAppointment } from "@/lib/appointments";
+import { dayParts, toPortalAppointment, type PortalAppointment } from "@/lib/appointments";
 import { APPOINTMENTS } from "@/lib/data/clinical";
 import { THERAPISTS } from "@/lib/data/people";
 import { useAppointments } from "@/lib/use-appointments";
@@ -83,6 +83,25 @@ export default function AppointmentsPage() {
     () => (api ? live.appointments.map((a) => toPortalAppointment(a)) : APPOINTMENTS),
     [live.appointments],
   );
+  // Arrived from a booking made on the website while signing up (lib/booking-draft.ts).
+  useEffect(() => {
+    if (!api) return;
+    const q = new URLSearchParams(window.location.search);
+    const outcome = q.has("booked") ? "booked" : q.get("book");
+    if (!outcome) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    if (outcome === "booked") {
+      toast({ title: "Appointment requested", body: "Your therapist will confirm it shortly.", tone: "success" });
+      return;
+    }
+    toast({
+      title: outcome === "retry" ? "That time was just taken" : "We couldn't request that time",
+      body: "Your account is ready. Pick another time below.",
+      tone: "warning",
+    });
+    setBooking(true);
+  }, [toast]);
+
   const loadOlder = () =>
     live.loadOlder().catch((err: unknown) => {
       if (!redirectIfSessionEnded(err)) {
@@ -181,7 +200,7 @@ export default function AppointmentsPage() {
             className={cn(
               "flex items-center gap-4 rounded-2xl border bg-white p-5 text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]",
               tab === s.label.toLowerCase()
-                ? "border-flame-300 ring-4 ring-flame-500/10"
+                ? "border-accent-line ring-4 ring-accent/10"
                 : "border-ink-100",
             )}
           >
@@ -189,7 +208,7 @@ export default function AppointmentsPage() {
               <s.icon size={20} />
             </span>
             <div>
-              <p className="font-display text-2xl font-extrabold">{s.value}</p>
+              <p className="font-display text-2xl font-bold">{s.value}</p>
               <p className="text-xs font-semibold text-ink-500">{s.label}</p>
             </div>
           </button>
@@ -263,11 +282,11 @@ export default function AppointmentsPage() {
                             : "bg-rose-50 text-rose-500",
                       )}
                     >
-                      <span className="font-display text-base leading-none font-extrabold">
-                        {a.day.split(" ")[1]}
+                      <span className="font-display text-base leading-none font-bold">
+                        {dayParts(a.day).day}
                       </span>
                       <span className="mt-0.5 text-[0.6875rem] font-bold uppercase">
-                        {a.day.split(" ")[2] ?? a.day.split(" ")[0]}
+                        {dayParts(a.day).month || dayParts(a.day).weekday}
                       </span>
                     </div>
 
@@ -307,7 +326,7 @@ export default function AppointmentsPage() {
                         squeezing the title to one word per line. */}
                     <div className="flex w-full shrink-0 items-center justify-between gap-2 sm:w-auto sm:justify-end">
                       <div className="text-right">
-                        <p className="font-display text-lg font-extrabold">${a.fee}</p>
+                        <p className="font-display text-lg font-bold">${a.fee}</p>
                         <p className="text-[0.6875rem] text-ink-400">session fee</p>
                       </div>
                       {!api && a.status === "upcoming" && a.type === "Video consultation" && (
@@ -513,7 +532,7 @@ export default function AppointmentsPage() {
               ].map((m, i) => (
                 <label
                   key={m.label}
-                  className="group flex cursor-pointer flex-col gap-2 rounded-2xl border-2 border-ink-100 p-4 transition-all has-[:checked]:border-flame-500 has-[:checked]:bg-flame-50"
+                  className="group flex cursor-pointer flex-col gap-2 rounded-2xl border-2 border-ink-100 p-4 transition-all has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
                 >
                   <input
                     type="radio"
@@ -521,7 +540,7 @@ export default function AppointmentsPage() {
                     defaultChecked={i === 0}
                     className="sr-only"
                   />
-                  <m.icon size={19} className="text-ink-500 group-has-[:checked]:text-flame-600" />
+                  <m.icon size={19} className="text-ink-500 group-has-[:checked]:text-accent-ink" />
                   <span className="text-[0.8125rem] font-bold">{m.label}</span>
                   <span className="text-[0.6875rem] text-ink-400">{m.note}</span>
                 </label>
@@ -539,7 +558,7 @@ export default function AppointmentsPage() {
                   <label
                     key={t}
                     className={cn(
-                      "cursor-pointer rounded-xl border-2 border-ink-100 py-2.5 text-center text-[0.8125rem] font-bold transition-all has-[:checked]:border-flame-550 has-[:checked]:bg-flame-550 has-[:checked]:text-white",
+                      "cursor-pointer rounded-xl border-2 border-ink-100 py-2.5 text-center text-[0.8125rem] font-bold transition-all has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white",
                       i === 3 && "pointer-events-none opacity-35 line-through",
                     )}
                   >

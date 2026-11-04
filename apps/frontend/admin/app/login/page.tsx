@@ -61,7 +61,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <main id="main" tabIndex={-1} className="flex min-h-dvh items-center justify-center bg-ink-50 px-4 py-10">
+    <main id="main" tabIndex={-1} className="flex min-h-dvh items-center justify-center bg-cream-50 px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-between gap-4">
           <Logo markClassName="h-8" />
@@ -72,7 +72,7 @@ export default function AdminLoginPage() {
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-magenta-50 text-magenta-600">
             <ShieldCheck size={22} aria-hidden />
           </span>
-          <h1 className="mt-5 font-display text-[1.75rem] leading-tight font-extrabold">Admin sign-in</h1>
+          <h1 className="mt-5 font-display text-[1.75rem] leading-tight font-bold">Admin sign-in</h1>
           <p className="mt-1.5 text-sm leading-relaxed text-ink-500">
             Every sign-in needs your password and the 6-digit code from your authenticator app.
           </p>

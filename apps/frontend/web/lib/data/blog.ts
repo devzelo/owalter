@@ -48,7 +48,7 @@ export const POSTS: Post[] = [
     subtitle: "Why Concierge Physical Therapy is Worth It",
     excerpt:
       "Investing in your health is one of the most important decisions you can make. Here is what concierge physical therapy actually offers, and why it is worth it.",
-    date: "3 September 2024",
+    date: "September 3, 2024",
     isoDate: "2024-09-03",
     category: "Concierge Care",
     author: "Dr. Orlando Walters",
@@ -148,7 +148,7 @@ export const POSTS: Post[] = [
       "Practical Advice to Enhance Your Healing Journey Outside the Therapy Room",
     excerpt:
       "Practical advice to enhance your healing journey outside the therapy room — what to do in the days between appointments.",
-    date: "15 August 2024",
+    date: "August 15, 2024",
     isoDate: "2024-08-15",
     category: "Wellness",
     author: "Dr. Orlando Walters",
@@ -162,7 +162,7 @@ export const POSTS: Post[] = [
     subtitle: "How do you add health practices to your schedule?",
     excerpt:
       "How do you add health practices to an already full schedule? A look at concierge physical therapy for people who cannot build their week around a clinic.",
-    date: "6 August 2024",
+    date: "August 6, 2024",
     isoDate: "2024-08-06",
     category: "Concierge Care",
     author: "Dr. Orlando Walters",
@@ -175,7 +175,7 @@ export const POSTS: Post[] = [
     title: "Causes of Lower Back Pain and Sciatica Part 1",
     excerpt:
       "Part one of a two-part look at what sits behind lower back pain and sciatica.",
-    date: "15 May 2024",
+    date: "May 15, 2024",
     isoDate: "2024-05-15",
     category: "Back & Sciatica",
     author: "Dr. Orlando Walters",
@@ -188,7 +188,7 @@ export const POSTS: Post[] = [
     title: "How to Handle Lower Back Pain & Sciatica",
     excerpt:
       "What to do about lower back pain and sciatica once you understand where it is coming from.",
-    date: "15 May 2024",
+    date: "May 15, 2024",
     isoDate: "2024-05-15",
     category: "Back & Sciatica",
     author: "Dr. Orlando Walters",
@@ -201,7 +201,7 @@ export const POSTS: Post[] = [
     title: "Know Your Pain: 4 Common Causes of Knee Pain Part 1",
     excerpt:
       "The knee problems that come through the door most often, and what is actually going on underneath them.",
-    date: "15 May 2024",
+    date: "May 15, 2024",
     isoDate: "2024-05-15",
     category: "Knee",
     author: "Dr. Orlando Walters",
@@ -213,7 +213,7 @@ export const POSTS: Post[] = [
     slug: "know-your-pain-4-common-causes-of-knee-pain-part-2",
     title: "Know Your Pain: 4 Common Causes of Knee Pain Part 2",
     excerpt: "Part two of the look at common causes of knee pain.",
-    date: "15 May 2024",
+    date: "May 15, 2024",
     isoDate: "2024-05-15",
     category: "Knee",
     author: "Dr. Orlando Walters",
@@ -226,7 +226,7 @@ export const POSTS: Post[] = [
     title: "Strengthen a Weak Core at Home: 5 Simple Exercises",
     excerpt:
       "Five simple exercises you can do just about anywhere. All you need is a little knowledge and a little effort.",
-    date: "15 May 2024",
+    date: "May 15, 2024",
     isoDate: "2024-05-15",
     category: "Core & Exercise",
     author: "Dr. Orlando Walters",
@@ -360,7 +360,7 @@ export const POSTS: Post[] = [
     slug: "4-ways-to-avoid-core-muscle-injury",
     title: "4 Ways to Avoid Core Muscle Injury",
     excerpt: "Four ways to keep the core strong and avoid injuring it in the first place.",
-    date: "15 May 2024",
+    date: "May 15, 2024",
     isoDate: "2024-05-15",
     category: "Core & Exercise",
     author: "Dr. Orlando Walters",
@@ -372,7 +372,7 @@ export const POSTS: Post[] = [
     title: "What Happens When You Have A Weak Core",
     excerpt:
       "What a weak core actually does to the rest of the body, and why it so often shows up as back pain.",
-    date: "15 May 2024",
+    date: "May 15, 2024",
     isoDate: "2024-05-15",
     category: "Core & Exercise",
     author: "Dr. Orlando Walters",
@@ -385,7 +385,7 @@ export const POSTS: Post[] = [
     title: "Why is Physical Therapy good for Neck pain?",
     excerpt:
       "How physical therapy compares with the alternatives when it comes to treating neck pain.",
-    date: "15 May 2024",
+    date: "May 15, 2024",
     isoDate: "2024-05-15",
     category: "Neck",
     author: "Dr. Orlando Walters",

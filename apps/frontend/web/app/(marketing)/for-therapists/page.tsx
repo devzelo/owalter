@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
 import {
   ArrowRight,
+  BarChart3,
   CalendarCheck,
-  Users,
   CalendarRange,
   ClipboardList,
-  BarChart3,
   MessageSquare,
-  Wallet,
-  Info,
   Phone,
+  ShieldCheck,
+  UserPlus,
+  Users,
 } from "lucide-react";
-import { PageHero } from "@/components/marketing/PageHero";
 import { Button } from "@owalter/ui/components/Button";
-import { Reveal, SectionLabel } from "@/components/marketing/Reveal";
+import { ClosingCta } from "@/components/marketing/ClosingCta";
+import { PageHero } from "@/components/marketing/PageHero";
+import { Reveal } from "@/components/marketing/Reveal";
+import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
+import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { api } from "@/lib/api";
 import { PRACTICE } from "@/lib/data/site";
 
@@ -38,104 +41,145 @@ const TOOLS = [
   { icon: BarChart3, name: "Reports", body: "Practice performance, outcome measures and retention, exportable for referrers." },
 ];
 
+/** Working today on real data; the rest are marked "On the way" in live mode. */
+const LIVE_TOOLS = new Set(["Appointments"]);
+
+const JOIN_STEPS = [
+  {
+    icon: <UserPlus size={26} aria-hidden />,
+    title: "Create a therapist account",
+    body: "Your name, discipline and professional registration number, then confirm your email with the code we send.",
+  },
+  {
+    icon: <ShieldCheck size={26} aria-hidden />,
+    title: "The practice reviews it",
+    body: "The practice checks your details before patients can book you. Therapists join by invitation and approval of the practice.",
+  },
+  {
+    icon: <CalendarCheck size={26} aria-hidden />,
+    title: "Set your hours and services",
+    body: "Weekly hours, session types, lengths and prices. Patients see your real open times and request them; you confirm.",
+  },
+];
+
 export default function ForTherapistsPage() {
   return (
     <>
       <PageHero
+        image="service-realignment"
+        imageRatio="4/3"
         label="For therapists"
         title="The clinician side"
         highlight="of Owalter"
-        body="Caseload, calendar, programs, messaging and reporting — the tooling that keeps admin out of the treatment room."
+        body="Caseload, calendar, programs, messaging and reporting: the tooling that keeps admin out of the treatment room."
         actions={
           <>
-            <Button href={api ? "/login?portal=therapist" : "/therapist"} variant="magenta" size="lg">
+            <Button href={api ? "/login?portal=therapist" : "/therapist"} variant="magenta" size="lg" pill>
               {api ? "Therapist log in" : "Open the therapist portal"}
-              <ArrowRight size={18} />
+              <ArrowRight size={18} aria-hidden />
             </Button>
-            <Button href="/contact" variant="outline" size="lg">
-              <Phone size={17} />
+            <Button href="/contact" variant="outline" size="lg" pill>
+              <Phone size={17} aria-hidden />
               Talk to the practice
             </Button>
           </>
         }
       />
 
-      {/* Scope note — honest about what this is */}
-      <section className="pt-4 pb-2">
-        <div className="mx-auto max-w-3xl px-5 sm:px-8">
-          <Reveal>
-            <div className="flex gap-4 rounded-3xl border border-blue-100 bg-blue-50 p-6">
-              <Info size={20} className="mt-0.5 shrink-0 text-blue-600" />
-              <p className="text-sm leading-relaxed text-blue-900">
-                Owalter is the practice of {PRACTICE.practitioner.name},{" "}
-                {PRACTICE.practitioner.credential}.{" "}
-                {api
-                  ? "Therapists who work with the practice use this portal to manage booking requests, weekly hours, services and prices. The other tools below are on the way."
-                  : "The therapist portal shown here is a working frontend demonstration built on sample data — it is the clinician-side tooling, not a directory of other providers."}
-              </p>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* Tools */}
-      <section className="py-16 sm:py-20">
-        <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <SectionLabel>The portal</SectionLabel>
-            <h2 className="mt-5 font-display text-[2rem] leading-[1.12] font-extrabold text-balance sm:text-[2.5rem]">
-              Everything on one screen
-            </h2>
-          </Reveal>
-
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {TOOLS.map((t, i) => (
-              <Reveal key={t.name} delay={(i % 3) * 60}>
-                <div className="group h-full rounded-3xl border border-ink-100 bg-white p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-magenta-200 hover:shadow-[var(--shadow-lift)]">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-magenta-50 text-magenta-600 transition-colors group-hover:bg-magenta-500 group-hover:text-white">
-                    <t.icon size={21} />
-                  </span>
-                  <h3 className="mt-5 text-[1.0625rem] font-bold">{t.name}</h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-ink-500">
-                    {t.body}
-                  </p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="bg-ink-900 py-20 text-white sm:py-24">
-        <div className="mx-auto max-w-3xl px-5 text-center sm:px-8">
-          <Reveal>
-            <Wallet size={30} className="mx-auto text-magenta-300" />
-            <h2 className="mt-6 font-display text-[2rem] leading-[1.12] font-extrabold text-balance text-white sm:text-[2.5rem]">
-              {api ? "Work with the practice" : "See it working"}
-            </h2>
-            <p className="mx-auto mt-5 max-w-xl text-[1.0625rem] leading-relaxed text-ink-300">
-              {api
-                ? "Already have an account? Log in to manage your requests and hours. New to the practice? Create a therapist account and the practice will review it."
-                : "The portal runs on sample data so you can click through every screen without an account."}
+      {/* ========================== JOIN THE PRACTICE ========================== */}
+      <Section>
+        <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+          <Reveal className="lg:sticky lg:top-36 lg:self-start">
+            <Eyebrow>Working with the practice</Eyebrow>
+            <Headline light="Join by" strong="invitation" className="mt-5" />
+            <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-ink-600">
+              Owalter is the practice of {PRACTICE.practitioner.name}, {PRACTICE.practitioner.credential}. Therapists who
+              work with the practice use this portal for their own patients, hours and services, under the
+              practice&apos;s name and standards.
             </p>
-            <div className="mt-9 flex flex-wrap justify-center gap-3">
-              <Button href={api ? "/login?portal=therapist" : "/therapist"} variant="magenta" size="lg">
-                {api ? "Therapist log in" : "Open the therapist portal"}
-                <ArrowRight size={18} />
-              </Button>
-              <Button
-                href={api ? "/signup" : "/patient"}
-                variant="outline"
-                size="lg"
-                className="border-white/25 bg-white/10 text-white hover:border-white/50 hover:bg-white/20 hover:text-white"
-              >
-                {api ? "Create an account" : "Patient portal"}
-              </Button>
-            </div>
+            {!api && (
+              <p className="mt-4 max-w-md text-sm leading-relaxed text-ink-600">
+                The portal shown here is a working demonstration on sample data, not a directory of other providers.
+              </p>
+            )}
+            <Button href={api ? "/signup" : "/therapist"} variant="magenta" size="lg" pill className="mt-8">
+              {api ? "Create a therapist account" : "Open the therapist portal"}
+              <ArrowRight size={18} aria-hidden />
+            </Button>
           </Reveal>
+          <StepTimeline steps={JOIN_STEPS} />
         </div>
-      </section>
+      </Section>
+
+      {/* ================================ TOOLS ================================ */}
+      <Section tone="cream">
+        <Reveal className="max-w-2xl">
+          <Headline light="Everything on" strong="one screen" />
+          <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
+            {api
+              ? "Booking requests, weekly hours, services and prices work today. The other tools are on the way, and marked as such."
+              : "Click through every screen of the therapist portal with sample data, no account needed."}
+          </p>
+        </Reveal>
+
+        <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {TOOLS.map((t, i) => (
+            <Reveal as="li" key={t.name} delay={(i % 3) * 70}>
+              <div className="group h-full rounded-[1.75rem] border border-ink-100 bg-white p-7 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-magenta-200 hover:shadow-[var(--shadow-lift)] motion-reduce:hover:translate-y-0">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-magenta-50 text-magenta-600 transition-colors duration-300 group-hover:bg-magenta-500 group-hover:text-white">
+                    <t.icon size={21} aria-hidden />
+                  </span>
+                  {api && (
+                    <span
+                      className={
+                        LIVE_TOOLS.has(t.name)
+                          ? "rounded-full bg-mint-50 px-2.5 py-1 text-xs font-semibold text-mint-700"
+                          : "rounded-full bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-600"
+                      }
+                    >
+                      {LIVE_TOOLS.has(t.name) ? "Available now" : "On the way"}
+                    </span>
+                  )}
+                </div>
+                <h3 className="mt-5 font-display text-lg font-bold text-ink-900">{t.name}</h3>
+                <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-ink-600">{t.body}</p>
+              </div>
+            </Reveal>
+          ))}
+        </ul>
+      </Section>
+
+      <ClosingCta
+        light="Work with"
+        strong="the practice"
+        slot="service-realignment"
+        body={
+          api
+            ? "Already have an account? Log in to manage your requests and hours. New to the practice? Create a therapist account and the practice will review it."
+            : "The portal runs on sample data so you can click through every screen without an account."
+        }
+        actions={
+          <>
+            <Button href={api ? "/login?portal=therapist" : "/therapist"} variant="magenta" size="lg" pill>
+              {api ? "Therapist log in" : "Open the therapist portal"}
+              <ArrowRight size={18} aria-hidden />
+            </Button>
+            <Button href={api ? "/signup" : "/patient"} variant="outline" size="lg" pill>
+              {api ? "Create an account" : "Patient portal"}
+            </Button>
+          </>
+        }
+        note={
+          <>
+            Questions first? Call the practice on{" "}
+            <a href={PRACTICE.phoneHref} className="font-semibold text-white underline underline-offset-2">
+              {PRACTICE.phone}
+            </a>
+            .
+          </>
+        }
+      />
     </>
   );
 }

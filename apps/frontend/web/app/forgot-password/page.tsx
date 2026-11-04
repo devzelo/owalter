@@ -101,10 +101,10 @@ export default function ForgotPasswordPage() {
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-mint-50 text-mint-600">
             <MailCheck size={22} />
           </span>
-          <h1 className="mt-5 font-display text-[1.75rem] leading-tight font-extrabold">
+          <h1 className="mt-5 font-display text-[1.75rem] leading-tight font-bold">
             Check your inbox
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-ink-500">
+          <p className="mt-2 text-sm leading-relaxed text-ink-600">
             If an account exists for <span className="font-bold text-ink-800">{email}</span>,
             we&apos;ve emailed a 6-digit code. Enter it below with your new password.
           </p>
@@ -153,24 +153,24 @@ export default function ForgotPasswordPage() {
             </p>
           )}
 
-          <Button type="submit" variant="coral" size="lg" fullWidth disabled={busy} className="mt-6">
+          <Button type="submit" size="lg" pill fullWidth disabled={busy} className="mt-6">
             {busy ? "Saving…" : "Set new password"}
             <ArrowRight size={18} />
           </Button>
 
           <div className="mt-6 rounded-2xl border border-ink-100 bg-ink-50/70 p-5">
             <p className="text-[0.8125rem] font-bold text-ink-800">Didn&apos;t get anything?</p>
-            <ul className="mt-2.5 space-y-1.5 text-[0.8125rem] text-ink-500">
+            <ul className="mt-2.5 space-y-1.5 text-[0.8125rem] text-ink-600">
               <li>· Check your spam or promotions folder</li>
               <li>· Confirm you typed the right address</li>
             </ul>
             <div className="mt-4 flex flex-wrap gap-2.5">
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => requestCode()}>
+              <Button size="sm" variant="outline" pill disabled={busy} onClick={() => requestCode()}>
                 Send a new code
               </Button>
               <Button
                 size="sm"
-                variant="ghost"
+                variant="ghost" pill
                 onClick={() => {
                   setStep("email");
                   setCode("");
@@ -187,20 +187,20 @@ export default function ForgotPasswordPage() {
         <>
           <Link
             href="/login"
-            className="mb-6 inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-ink-500 transition-colors hover:text-flame-600 pointer-coarse:-my-3 pointer-coarse:py-3"
+            className="mb-6 inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-ink-600 transition-colors hover:text-flame-600 pointer-coarse:-my-3 pointer-coarse:py-3"
           >
             <ArrowLeft size={15} />
-            Back to Log In
+            Back to log in
           </Link>
 
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-flame-50 text-flame-600">
             <KeyRound size={22} />
           </span>
 
-          <h1 className="mt-5 font-display text-[2rem] leading-tight font-extrabold">
-            Forgot Password
+          <h1 className="mt-5 font-display text-[2rem] leading-tight font-bold">
+            Forgot password
           </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-500">
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-600">
             Enter the email address on your account and we&apos;ll send you a code to
             set a new password.
           </p>
@@ -229,19 +229,19 @@ export default function ForgotPasswordPage() {
               </p>
             )}
 
-            <Button type="submit" variant="coral" size="lg" fullWidth disabled={busy} className="mt-5">
+            <Button type="submit" size="lg" pill fullWidth disabled={busy} className="mt-5">
               {busy ? "Sending…" : "Send code"}
               <ArrowRight size={18} />
             </Button>
           </form>
 
-          <p className="mt-8 text-center text-sm text-ink-500">
+          <p className="mt-8 text-center text-sm text-ink-600">
             Remembered it?{" "}
             <Link
               href="/login"
               className="font-bold text-flame-600 transition-colors hover:text-flame-700"
             >
-              Log In here
+              Log in here
             </Link>
           </p>
         </>

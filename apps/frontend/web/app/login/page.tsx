@@ -13,6 +13,7 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { LogoMark } from "@owalter/ui/brand/Logo";
 import { cn } from "@owalter/ui/lib/utils";
 import { api } from "@/lib/api";
+import { completeBookingDraft } from "@/lib/booking-draft";
 
 type Role = "patient" | "therapist";
 type Notice = { tone: "info" | "success"; text: string };
@@ -85,7 +86,9 @@ export default function LoginPage() {
 
     try {
       await api.login(parsed.data);
-      router.replace(destinationFor(role, new URLSearchParams(window.location.search).get("next")));
+      // A time picked on the website before signing in is requested now.
+      const booked = role === "patient" ? await completeBookingDraft(api) : null;
+      router.replace(booked ?? destinationFor(role, new URLSearchParams(window.location.search).get("next")));
     } catch (err) {
       setBusy(false);
       if (err instanceof ApiError && err.code === "mfa_required") {
@@ -140,8 +143,8 @@ export default function LoginPage() {
         <LogoMark className="h-16 w-auto" idSuffix="-login" />
       </div>
 
-      <h1 className="font-display text-[2rem] leading-tight font-extrabold">Log In</h1>
-      <p className="mt-1.5 text-sm text-ink-500">
+      <h1 className="font-display text-[2rem] leading-tight font-bold">Log in</h1>
+      <p className="mt-1.5 text-sm text-ink-600">
         Welcome back. Please enter your details.
       </p>
 
@@ -196,7 +199,7 @@ export default function LoginPage() {
                   ? r.key === "patient"
                     ? "bg-flame-550 text-white"
                     : "bg-magenta-500 text-white"
-                  : "bg-ink-100 text-ink-500",
+                  : "bg-ink-100 text-ink-600",
               )}
             >
               <r.icon size={17} />
@@ -213,7 +216,7 @@ export default function LoginPage() {
             >
               {r.label}
             </p>
-            <p className="mt-0.5 text-[0.6875rem] text-ink-400">{r.hint}</p>
+            <p className="mt-0.5 text-[0.6875rem] text-ink-500">{r.hint}</p>
           </button>
         ))}
       </div>
@@ -269,7 +272,7 @@ export default function LoginPage() {
             href="/forgot-password"
             className="text-[0.8125rem] font-bold text-flame-600 transition-colors hover:text-flame-700 pointer-coarse:-my-3 pointer-coarse:py-3"
           >
-            Forgot Password?
+            Forgot password?
           </Link>
         </div>
 
@@ -291,8 +294,8 @@ export default function LoginPage() {
           </div>
         )}
 
-        <Button type="submit" variant="coral" size="lg" fullWidth disabled={busy} className="mt-6">
-          {busy ? "Signing in…" : "Log In"}
+        <Button type="submit" size="lg" pill fullWidth disabled={busy} className="mt-6">
+          {busy ? "Signing in…" : "Log in"}
           <ArrowRight size={18} />
         </Button>
       </form>
@@ -302,7 +305,7 @@ export default function LoginPage() {
           {/* Demo shortcut — only in the sample-data prototype */}
           <div className="my-6 flex items-center gap-3">
             <span className="h-px flex-1 bg-ink-100" />
-            <span className="text-[0.6875rem] font-bold tracking-wider text-ink-400 uppercase">
+            <span className="text-[0.6875rem] font-bold tracking-wider text-ink-500 uppercase">
               or
             </span>
             <span className="h-px flex-1 bg-ink-100" />
@@ -333,13 +336,13 @@ export default function LoginPage() {
         </>
       )}
 
-      <p className="mt-8 text-center text-sm text-ink-500">
+      <p className="mt-8 text-center text-sm text-ink-600">
         Don&apos;t have an account?{" "}
         <Link
           href="/signup"
           className="font-bold text-flame-600 transition-colors hover:text-flame-700"
         >
-          Sign Up here
+          Sign up here
         </Link>
       </p>
     </AuthShell>

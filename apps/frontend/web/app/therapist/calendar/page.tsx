@@ -107,7 +107,7 @@ export default function CalendarPage() {
           >
             <ChevronLeft size={17} />
           </button>
-          <h2 className="min-w-[10rem] px-2 text-center font-display text-lg font-extrabold">
+          <h2 className="min-w-[10rem] px-2 text-center font-display text-lg font-bold">
             February 2026
           </h2>
           <button
@@ -150,7 +150,7 @@ export default function CalendarPage() {
             </div>
             <div className="grid grid-cols-7">
               {Array.from({ length: LEAD_BLANKS }).map((_, i) => (
-                <div key={`b${i}`} className="min-h-[5.5rem] border-r border-b border-ink-100 bg-ink-50/30 last:border-r-0" />
+                <div key={`b${i}`} className="min-h-[3.25rem] border-r border-b border-ink-100 bg-ink-50/30 last:border-r-0 sm:min-h-[5.5rem]" />
               ))}
               {Array.from({ length: DAYS_IN_MONTH }).map((_, i) => {
                 const date = i + 1;
@@ -162,7 +162,7 @@ export default function CalendarPage() {
                     key={date}
                     onClick={() => setSelected(date)}
                     className={cn(
-                      "min-h-[3.25rem] border-r border-b border-ink-100 p-1.5 text-left align-top transition-colors last:border-r-0 hover:bg-magenta-50/40 sm:min-h-[5.5rem] sm:p-2",
+                      "flex min-h-[3.25rem] flex-col items-start justify-start border-r border-b border-ink-100 p-1.5 text-left transition-colors last:border-r-0 hover:bg-magenta-50/40 sm:min-h-[5.5rem] sm:p-2",
                       isSelected && "bg-magenta-50/60 ring-2 ring-magenta-400 ring-inset",
                     )}
                   >
@@ -189,7 +189,7 @@ export default function CalendarPage() {
                       ))}
                     </div>
 
-                    <div className="mt-1 hidden space-y-0.5 sm:block">
+                    <div className="mt-1 hidden w-full min-w-0 space-y-0.5 sm:block">
                       {events.slice(0, 2).map((e, j) => (
                         <div
                           key={j}
@@ -202,7 +202,7 @@ export default function CalendarPage() {
                         </div>
                       ))}
                       {events.length > 2 && (
-                        <div className="px-1.5 text-[0.6875rem] font-bold text-ink-400">
+                        <div className="px-1.5 text-[0.6875rem] font-bold text-ink-600">
                           +{events.length - 2} more
                         </div>
                       )}
@@ -278,7 +278,7 @@ export default function CalendarPage() {
         {view === "day" && (
           <Card className="min-w-0">
             <CardHeader
-              title="Saturday, 7 February 2026"
+              title="Saturday, February 7, 2026"
               subtitle="6 sessions · 4h 30m of clinical time"
               icon={<CalendarRange size={17} />}
             />
@@ -296,7 +296,7 @@ export default function CalendarPage() {
                   )}
                 >
                   <div className="w-16 shrink-0">
-                    <p className="font-display text-sm font-extrabold">{s.time}</p>
+                    <p className="font-display text-sm font-bold">{s.time}</p>
                     <p className="text-[0.6875rem] font-semibold text-ink-400">
                       {s.duration} min
                     </p>
@@ -376,7 +376,7 @@ export default function CalendarPage() {
                     className="flex items-center gap-3 rounded-xl border border-ink-100 p-3.5"
                   >
                     <div className="w-12 shrink-0 text-center">
-                      <p className="font-display text-[0.8125rem] font-extrabold">{e.time}</p>
+                      <p className="font-display text-[0.8125rem] font-bold">{e.time}</p>
                     </div>
                     <Avatar name={e.patient} size="xs" />
                     <div className="min-w-0 flex-1">
@@ -396,11 +396,11 @@ export default function CalendarPage() {
                 {[
                   { v: "38", l: "Sessions" },
                   { v: "31", l: "Patients" },
-                  { v: "82%", l: "Utilisation" },
+                  { v: "82%", l: "Utilization" },
                   { v: "4", l: "Cancellations" },
                 ].map((s) => (
                   <div key={s.l} className="rounded-xl bg-ink-50 p-3.5 text-center">
-                    <p className="font-display text-xl font-extrabold">{s.v}</p>
+                    <p className="font-display text-xl font-bold">{s.v}</p>
                     <p className="text-[0.6875rem] font-semibold text-ink-400">{s.l}</p>
                   </div>
                 ))}

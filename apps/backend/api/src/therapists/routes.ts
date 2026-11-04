@@ -111,6 +111,40 @@ export function toDto(user: { _id: unknown; name?: string | null }, p: PlainProf
   };
 }
 
+/**
+ * Open start times for one service over `days` days from `from` (the
+ * therapist's calendar date; today by default), grouped by that calendar.
+ * Shared by the signed-in pickers and the public booking widget.
+ */
+export async function openSlots(
+  therapistId: mongoose.Types.ObjectId,
+  profile: PlainProfile,
+  durationMinutes: number,
+  from: string | undefined,
+  days: number,
+  excludeId?: string,
+): Promise<SlotsResponse> {
+  const start = from ?? today(profile.timeZone);
+  const now = new Date();
+  const busy = await busyBetween(
+    therapistId,
+    new Date(Math.min(now.getTime(), Date.parse(`${start}T00:00:00Z`)) - 86_400_000),
+    new Date(Date.parse(`${start}T00:00:00Z`) + (days + 2) * 86_400_000),
+    excludeId,
+  );
+
+  const result: SlotsResponse = { timeZone: profile.timeZone, days: [] };
+  let date = start;
+  for (let i = 0; i < days; i++) {
+    result.days.push({
+      date,
+      slots: slotsForDate({ date, timeZone: profile.timeZone, availability: availabilityOf(profile), durationMinutes, busy, now }),
+    });
+    date = addDays(date, 1, profile.timeZone);
+  }
+  return result;
+}
+
 export function therapistRoutes() {
   const r = new Hono<AppEnv>();
 
@@ -169,31 +203,7 @@ export function therapistRoutes() {
       const service = profile.services.find((s) => s.id === serviceId && (s.active || own?.serviceId === serviceId));
       if (!service) fail(404, "not_found", "That service isn't available.");
 
-      const start = from ?? today(profile.timeZone);
-      const now = new Date();
-      const busy = await busyBetween(
-        user._id,
-        new Date(Math.min(now.getTime(), Date.parse(`${start}T00:00:00Z`)) - 86_400_000),
-        new Date(Date.parse(`${start}T00:00:00Z`) + (days + 2) * 86_400_000),
-        excludeId,
-      );
-
-      const result: SlotsResponse = { timeZone: profile.timeZone, days: [] };
-      let date = start;
-      for (let i = 0; i < days; i++) {
-        result.days.push({
-          date,
-          slots: slotsForDate({
-            date,
-            timeZone: profile.timeZone,
-            availability: availabilityOf(profile),
-            durationMinutes: service.durationMinutes,
-            busy,
-            now,
-          }),
-        });
-        date = addDays(date, 1, profile.timeZone);
-      }
+      const result = await openSlots(user._id, profile, service.durationMinutes, from, days, excludeId);
       return c.json(result);
     },
   );

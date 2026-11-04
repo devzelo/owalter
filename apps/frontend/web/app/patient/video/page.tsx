@@ -83,11 +83,11 @@ export default function VideoConsultationPage() {
         <div className="grid gap-4 xl:grid-cols-[1fr_19rem]">
           <div className="overflow-hidden rounded-2xl bg-ink-900 shadow-[var(--shadow-lift)]">
             {/* Stage */}
-            <div className="relative aspect-video w-full bg-gradient-to-br from-ink-800 via-ink-900 to-blue-950">
+            <div className="relative min-h-[23rem] w-full bg-blue-950 bg-[radial-gradient(70%_80%_at_85%_10%,rgb(43_91_169/0.45),transparent_70%)] sm:aspect-video sm:min-h-0">
               <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-[0.06]" />
 
               {/* Remote participant */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-4 pt-6 pb-24 text-center sm:pb-20">
                 <Avatar name={session.therapist} size="2xl" className="ring-4 ring-white/10" />
                 <p className="mt-4 font-display text-lg font-bold text-white">
                   {session.therapist}
@@ -295,9 +295,9 @@ export default function VideoConsultationPage() {
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         {/* Camera preview */}
         <Card className="overflow-hidden">
-          <div className="relative aspect-video w-full bg-gradient-to-br from-ink-800 via-ink-900 to-blue-950">
+          <div className="relative min-h-[23rem] w-full bg-blue-950 bg-[radial-gradient(70%_80%_at_85%_10%,rgb(43_91_169/0.45),transparent_70%)] sm:aspect-video sm:min-h-0">
             <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-[0.06]" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <div className="absolute inset-0 flex flex-col items-center justify-center px-4 pt-6 pb-24 text-center sm:pb-20">
               {cam ? (
                 <>
                   <Avatar name="Jordan Meyer" size="2xl" className="ring-4 ring-white/10" />

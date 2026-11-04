@@ -19,7 +19,7 @@ const COLUMNS = [
       { label: "Physical Therapy", href: "/physical-therapy" },
       { label: "For Patients", href: "/for-patients" },
       { label: "For Therapists", href: "/for-therapists" },
-      { label: "Book an Appointment", href: "/contact" },
+      { label: "Book an evaluation", href: "/#book" },
     ],
   },
   {
@@ -61,7 +61,7 @@ const SOCIAL = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-ink-100 bg-ink-900 text-ink-300">
+    <footer className="overflow-hidden bg-blue-950 text-ink-300">
       <div className="mx-auto max-w-[84rem] px-5 pt-16 pb-10 sm:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2.7fr]">
           <div className="min-w-0">
@@ -115,7 +115,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={s.label}
-                  className="flex h-9 w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-xl bg-white/8 text-ink-300 transition-colors hover:bg-flame-500 hover:text-white"
+                  className="flex h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-full border border-white/15 text-ink-300 transition-colors hover:border-flame-550 hover:bg-flame-550 hover:text-white"
                 >
                   <s.icon size={16} />
                 </a>
@@ -156,6 +156,22 @@ export function Footer() {
           </p>
         </div>
       </div>
+
+      {/* Oversized wordmark (docs/design/MASTER.md §4.12): decoration only,
+          drawn as SVG so it's never read out or treated as low-contrast text. */}
+      <svg aria-hidden viewBox="0 0 1000 120" className="pointer-events-none mx-auto block w-full max-w-[84rem] px-5 select-none sm:px-8">
+        <text
+          x="500"
+          y="118"
+          textAnchor="middle"
+          textLength="990"
+          lengthAdjust="spacingAndGlyphs"
+          fontSize="150"
+          className="fill-white/[0.07] font-display font-light"
+        >
+          {PRACTICE.practitioner.firstName} Walters
+        </text>
+      </svg>
     </footer>
   );
 }

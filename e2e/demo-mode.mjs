@@ -1,8 +1,8 @@
 // Production build with no API: the client-approved demo must look and behave as it did.
 import puppeteer from "puppeteer-core";
 const SHOTS = process.argv[2];
-const WEB = "http://localhost:3000";
-const ADMIN = "http://localhost:3001";
+const WEB = process.env.E2E_WEB ?? "http://localhost:3000";
+const ADMIN = process.env.E2E_ADMIN ?? "http://localhost:3001";
 const results = [];
 const check = (name, ok, detail = "") => { results.push({ ok }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  — " + detail : ""}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
