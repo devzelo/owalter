@@ -8,3 +8,4 @@ export { OneTimeCode, type OneTimeCodeDoc } from "./models/one-time-code.js";
 export { TherapistProfile, type TherapistProfileDoc } from "./models/therapist-profile.js";
 export { Appointment, type AppointmentDoc } from "./models/appointment.js";
 export { AdminUser, type AdminUserDoc } from "./models/admin-user.js";
+export { ContactRequest, CONTACT_RETENTION_DAYS, type ContactRequestDoc } from "./models/contact-request.js";

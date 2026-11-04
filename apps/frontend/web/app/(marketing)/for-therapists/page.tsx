@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import {
   ArrowRight,
   BarChart3,
@@ -21,10 +22,12 @@ import { api } from "@/lib/api";
 import { PRACTICE } from "@/lib/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/for-therapists" },
   title: "For Therapists",
   description:
     `The Owalter therapist portal — caseload, calendar, programs, messaging and practice reporting in one place.${api ? "" : " A frontend demonstration of the clinician-side tooling."}`,
   openGraph: {
+    images: OG_IMAGES,
     title: "For Therapists · Owalter",
     description:
       "The clinician side of Owalter: caseload, calendar, programs, messaging and reporting.",

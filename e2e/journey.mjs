@@ -321,6 +321,35 @@ await fill(patient, 'input[name="password"]', "Riley-Synthetic-2026");
 await patient.click('button[type="submit"]');
 check("suspended patient can't sign back in", await waitText(patient, "This account can't sign in"));
 
+// Website messages (plan §5.2): the practice is told one is waiting, and reads it only in the admin portal.
+const writer = await session();
+await writer.goto(`${WEB}/contact`, { waitUntil: "networkidle2" });
+await fill(writer, 'input[autocomplete="name"]', "Jordan Synthetic");
+await fill(writer, 'input[autocomplete="email"]', "jordan.synthetic@example.com");
+await fill(writer, "textarea", "Synthetic: is there parking near the practice?");
+await sleep(3200); // past the API's minimum fill time, or it's dropped as a bot
+mark = logMark();
+await clickText(writer, "Send message");
+check("contact: a visitor's message is sent", await waitText(writer, "your message is with the practice"));
+const notice = await mailSince(mark, /\[mail\] to: (.+)[\s\S]*?open Website messages/);
+check("contact: the practice gets a notice with nothing from the message", Boolean(notice) && !/Jordan|parking/i.test(notice[0]), notice?.[1]);
+await admin.goto(`${ADMIN}/`, { waitUntil: "networkidle2" });
+check("admin: flags website messages waiting", await waitText(admin, "website message"));
+await admin.goto(`${ADMIN}/messages`, { waitUntil: "networkidle2" });
+check("admin messages: shows the message", await waitText(admin, "is there parking near the practice?"));
+await axe(admin, "admin messages");
+await shot(admin, "admin-messages");
+await admin.setViewport({ width: 375, height: 812 });
+await sleep(300);
+check("admin messages: no sideways scroll on a phone", await admin.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+await shot(admin, "admin-messages-phone");
+await admin.setViewport({ width: 1280, height: 900 });
+await clickWithin(admin, "is there parking", "Mark handled");
+check("admin messages: marks one handled", await waitText(admin, "Marked as handled"));
+check("admin messages: it leaves the New list", !(await hasText(admin, "is there parking")));
+await clickText(admin, "All");
+check("admin messages: All keeps it, marked handled", (await waitText(admin, "is there parking")) && (await hasText(admin, "Handled")));
+
 // ---------- 8. Phones ----------
 const phone = await session(375);
 await phone.setViewport({ width: 375, height: 800, isMobile: true, hasTouch: true });

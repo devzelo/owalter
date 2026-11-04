@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import { ArrowRight, ClipboardList, Dumbbell, FileText, Mic, PlayCircle } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
@@ -13,9 +14,11 @@ import { EPISODES, VIDEO_CATEGORIES, PODCAST } from "@/lib/data/media";
 import { PRACTICE } from "@/lib/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/resources" },
   title: "Resources",
   description: `Everything Dr. Orlando Walters publishes in one place — ${POSTS.length} articles, ${EPISODES.length} podcast episodes, ${VIDEO_CATEGORIES.length} video series, plus exercises and programs.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "Resources · Owalter",
     description:
       "Articles, podcast episodes, video series, exercises and programs from Dr. Orlando Walters, DPT.",

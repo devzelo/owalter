@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import { ToastProvider } from "@owalter/ui/components/Toast";
 import { PRACTICE } from "@/lib/data/site";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 /* Self-hosted at build time: no request to Google from the browser (which
@@ -22,6 +23,8 @@ const TITLE = `Owalter — ${PRACTICE.practitioner.name}, ${PRACTICE.practitione
 const DESCRIPTION = `${PRACTICE.tagline}. One-to-one physical therapy led by ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.title}, serving ${PRACTICE.serviceAreas.join(" and ")}. ${PRACTICE.mission}`;
 
 export const metadata: Metadata = {
+  // Relative canonicals and share images resolve against the real domain. Each page sets its own canonical.
+  metadataBase: new URL(SITE_URL),
   title: { default: TITLE, template: "%s · Owalter" },
   description: DESCRIPTION,
   applicationName: "Owalter",
@@ -52,6 +55,9 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
   robots: { index: true, follow: true },
+  // Search Console ownership (plan §5.8): set GOOGLE_SITE_VERIFICATION to the token
+  // from the HTML-tag method, or verify by DNS and leave it unset.
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -65,6 +71,7 @@ const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "MedicalBusiness",
   name: "Owalter — Orlando Walters, DPT",
+  url: SITE_URL,
   description: PRACTICE.mission,
   telephone: PRACTICE.phone,
   email: PRACTICE.email,

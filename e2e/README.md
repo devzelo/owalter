@@ -32,6 +32,16 @@ and point the suites at it with `E2E_WEB`, `E2E_ADMIN` and `E2E_API`, for
 example `E2E_WEB=http://localhost:3100 E2E_API=http://localhost:4100`. The
 API must allow those origins (`WEB_ORIGINS`, `ADMIN_ORIGINS`).
 
+## Analytics
+
+Build the web app with a test GA4 ID and serve it, then run the check. It loads
+Google's real gtag.js but records and aborts every hit, so nothing reaches Google.
+
+```bash
+NEXT_PUBLIC_GA_ID=G-TEST12345 npm run build -w @owalter/web && npm start -w @owalter/web
+cd e2e && node analytics.mjs          # public pages only; nothing sent from sign-in or the portals
+```
+
 ## Demo mode
 
 Stop the dev stack, then from the repo root:

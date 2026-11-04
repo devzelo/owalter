@@ -88,6 +88,16 @@ The web and admin apps read `NEXT_PUBLIC_API_URL`:
   no sign-in, the "Continue with demo account" shortcut. A plain `npm run build`
   (and `npm run dist` in `apps/frontend/web`) produces this.
 
+**Analytics and Search Console** (web, both optional, off when unset):
+
+- `NEXT_PUBLIC_GA_ID`: a GA4 measurement ID (`G-…`) from the client's account.
+  It loads on public pages only: sign-in, sign-up and the portals never load it,
+  and nothing is sent from them after an in-app move there either
+  (`components/marketing/Analytics.tsx`, checked by `e2e/analytics.mjs`). A new
+  public route is tracked only once it's added to that file's allowlist.
+- `GOOGLE_SITE_VERIFICATION`: the token from Search Console's HTML-tag method.
+  Verifying by DNS instead needs nothing here.
+
 **What's live.** Sign-up, sign-in and password reset; the patient dashboard,
 appointments and find-a-therapist; the therapist dashboard, appointments and
 profile (hours, services, prices); admin sign-in and Users. These screens show
@@ -149,7 +159,8 @@ in-memory database. Synthetic data only, and never the production cluster.
 | `MFA_ENCRYPTION_KEY_PREVIOUS` | unset | Only while rotating the key: see "Rotating the MFA key" below |
 | `HMAC_KEY` | public dev key | 32 random bytes, base64, different from `MFA_ENCRYPTION_KEY`; keys the hashes of emailed codes and of email handles in rate limits and audit rows. **Production refuses the default** |
 | `MAIL_TRANSPORT` / `MAIL_FROM` / `AWS_REGION` | `console` / unset / `us-east-1` | Production requires `ses` + `MAIL_FROM` (Amazon SES, BAA Schedule A) |
-| `PATIENT_DATA_ENABLED` | `true`, except `false` in production | Patient sign-up and booking. Stays off in production until the client authorizes it in writing (BAA §9.4) |
+| `PRACTICE_INBOX` | `practice.inbox@example.com` in development, otherwise unset | Where "a website message is waiting" notices go (notice only; the message is read in the admin portal). **Required in production** once `PATIENT_DATA_ENABLED=true` |
+| `PATIENT_DATA_ENABLED` | `true`, except `false` in production | Patient sign-up, booking and the website contact form. Stays off in production until the client authorizes it in writing (BAA §9.4) |
 
 Session cookies are host-only: they belong to the API's own host and are never
 set for a parent domain (the old `COOKIE_DOMAIN` and `TRUST_PROXY` variables
@@ -169,6 +180,8 @@ were removed, and the API refuses to start if either is set).
 | Therapist profile | `GET /therapist/profile` · `PUT /therapist/profile` |
 | Appointments | `GET /appointments?before` (upcoming plus history, paged) · `POST /appointments` · `POST /appointments/:id/confirm` (with the `startsAt` shown) · `/decline` · `/cancel` · `/complete` · `/reschedule` |
 | Admin users | `GET /admin/users` · `POST /admin/users/:id/status` · `/password-reset` · `/mfa-reset` |
+| Website contact form | `POST /contact` (signed out; closes with `PATIENT_DATA_ENABLED`) |
+| Admin website messages | `GET /admin/contact-requests?status&before` · `POST /admin/contact-requests/:id/handled` |
 
 Portal and admin sessions use separate cookies (`ow_session`,
 `ow_admin_session`) and can't stand in for each other.

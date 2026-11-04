@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CalendarCheck, Clock, FileText, MapPin, Mic, Phone, PlayCircle } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
@@ -15,9 +16,11 @@ import { POSTS } from "@/lib/data/blog";
 import { EPISODES, VIDEO_CATEGORIES } from "@/lib/data/media";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "About",
   description: `Meet ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — a licensed practicing health care provider for more than 15 years, treating patients in Pembroke Pines and Fort Lauderdale, FL.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "About · Owalter",
     description: PRACTICE.mission,
     type: "profile",
@@ -69,10 +72,10 @@ export default function AboutPage() {
           {/* Two real sessions: the small one sits on the big one's lower corner, away from every face. */}
           <Reveal className="relative pr-12 pb-14 sm:pr-20 sm:pb-16">
             {/* No parallax here: its overhang would crop the top of his head. */}
-            <MediaFrame slot="session-assessment" ratio="4/5" rounded="rounded-[2rem]" className="max-w-[28rem] shadow-[0_40px_80px_-40px_rgba(8,19,42,0.45)]" />
+            <MediaFrame slot="session-assessment" ratio="4/5" sizes="(min-width: 480px) 28rem, 100vw" rounded="rounded-[2rem]" className="max-w-[28rem] shadow-[0_40px_80px_-40px_rgba(8,19,42,0.45)]" />
             <Parallax speed={0.08} className="absolute right-0 bottom-0 w-[48%] max-w-[15rem]">
               <div className="rounded-[1.5rem] border-[6px] border-white bg-white shadow-[var(--shadow-lift)]">
-                <MediaFrame slot="session-treatment" ratio="1/1" rounded="rounded-[1.1rem]" />
+                <MediaFrame slot="session-treatment" ratio="1/1" sizes="15rem" rounded="rounded-[1.1rem]" />
               </div>
             </Parallax>
           </Reveal>

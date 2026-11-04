@@ -15,6 +15,9 @@ export const DEV_HMAC_KEY = "b3dhbHRlci1kZXYtb25seS1obWFjLWtleS0zMmJ5dGU=";
 /** Public, dev-only key for sealing patients' free text. Refused in production. */
 export const DEV_DATA_ENCRYPTION_KEY = "b3dhbHRlci1kZXYtb25seS1kYXRhLWtleS0zMmJ5dGU=";
 
+/** Where website-message notices go in development: a synthetic address, logged, never mailed. */
+export const DEV_PRACTICE_INBOX = "practice.inbox@example.com";
+
 const isBase64Key = (value: string) => Buffer.from(value, "base64").length === 32;
 
 /**
@@ -79,6 +82,11 @@ const envSchema = z
     /** `console` prints mail to the terminal (development only); `ses` sends via Amazon SES. */
     MAIL_TRANSPORT: z.enum(["console", "ses"]).default("console"),
     MAIL_FROM: z.string().min(3).optional(),
+    /**
+     * Where "a website message is waiting" notices go (plan §5.2): the
+     * practice's inbox. Notice only; the message itself stays in the admin portal.
+     */
+    PRACTICE_INBOX: z.string().email().optional(),
     /** SES region. Schedule A pins AWS to us-east-1. */
     AWS_REGION: z.string().default("us-east-1"),
     /**
@@ -147,12 +155,20 @@ const envSchema = z
     message: "Production mail must use MAIL_TRANSPORT=ses with MAIL_FROM set",
     path: ["MAIL_TRANSPORT"],
   })
+  .refine((e) => e.NODE_ENV !== "production" || e.PATIENT_DATA_ENABLED !== "true" || Boolean(e.PRACTICE_INBOX), {
+    message: "Set PRACTICE_INBOX in production once patient data is on, or website messages arrive with no one told",
+    path: ["PRACTICE_INBOX"],
+  })
   .refine((e) => e.NODE_ENV !== "production" || e.TRUST_PROXY_HOPS !== undefined, {
     message: "Set TRUST_PROXY_HOPS in production (1 for Cloud Run on its own URL)",
     path: ["TRUST_PROXY_HOPS"],
   })
   .transform(({ PATIENT_DATA_ENABLED, TRUST_PROXY_HOPS, DELETED_ACCOUNT_APPOINTMENTS, ...e }) => ({
     ...e,
+    // On a developer's machine (and CI) a synthetic inbox, so the "a website
+    // message is waiting" notice shows in the dev log. Production must name
+    // the practice's own (checked above); tests say which they want.
+    PRACTICE_INBOX: e.PRACTICE_INBOX ?? (e.NODE_ENV === "development" ? DEV_PRACTICE_INBOX : undefined),
     TRUST_PROXY_HOPS: TRUST_PROXY_HOPS ?? 0,
     patientDataEnabled: PATIENT_DATA_ENABLED ? PATIENT_DATA_ENABLED === "true" : e.NODE_ENV !== "production",
     /** Null in production until the client's retention rule is set: deletion stays closed. */

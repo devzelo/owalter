@@ -76,7 +76,10 @@ export function Section({
     <section
       id={id}
       className={cn(
-        "py-16 sm:py-24 lg:py-28",
+        // Off-screen sections skip layout and paint until they're near the viewport
+        // (plan §5.7): most of a long page's first layout, and its relayout when the
+        // web fonts arrive. `auto` remembers each section's real height once seen.
+        "py-16 [contain-intrinsic-size:auto_56rem] [content-visibility:auto] sm:py-24 lg:py-28",
         tone === "cream" && "bg-cream-100",
         tone === "dark" && "bg-blue-950 text-white",
         className,

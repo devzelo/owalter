@@ -101,7 +101,9 @@ const far = await session(1280, "America/New_York");
 await signIn(far, "patient", "patient.demo@example.com", "Demo-Patient-2026");
 await openBooking(far);
 let steps = 0;
-while (steps < 20 && !(await far.$eval('button[aria-label="Later dates"]', (b) => b.disabled))) { await far.click('button[aria-label="Later dates"]'); await sleep(450); steps++; }
+// The arrow is also disabled while open times load: only a disabled arrow that stays so is the end of the window.
+const laterOpen = async () => { for (let i = 0; i < 20; i++) { if (!(await far.$eval('button[aria-label="Later dates"]', (b) => b.disabled))) return true; await sleep(150); } return false; };
+while (steps < 20 && (await laterOpen())) { await far.click('button[aria-label="Later dates"]'); await sleep(450); steps++; }
 check("later arrow stops at the 90-day window", steps >= 12 && steps <= 14, `${steps} weeks`);
 await far.close();
 
@@ -287,10 +289,44 @@ for (const path of ["/contact", "/for-patients", "/for-therapists"]) {
   check(`${path}: no demo copy`, hits.length === 0, hits.join(", "));
 }
 await visitor.goto(`${WEB}/contact`, { waitUntil: "networkidle2" });
-check("contact: honest send button", await visitor.evaluate(() => [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Send by email")));
+check("contact: says no medical details are needed", await hasText(visitor, "No need for medical details"));
+check("contact: the spam trap can't be reached by keyboard", await visitor.$eval('input[name="website"]', (el) => el.tabIndex === -1 && el.getBoundingClientRect().right < 0));
+// A real send (plan §5.2). Waits past the API's minimum fill time so it's stored, not dropped as a bot.
+await fill(visitor, 'input[autocomplete="name"]', "Casey Synthetic");
+await fill(visitor, 'input[autocomplete="email"]', "casey.e2e@example.com");
+await fill(visitor, "textarea", "Synthetic: do you see people on Saturdays?");
+await sleep(3200);
+await visitor.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Send message").click());
+check("contact: sends to the practice", await waitText(visitor, "your message is with the practice"));
 check("contact: no newsletter that doesn't exist", !(await hasText(visitor, "hear about new articles")));
+// Legal pages (plan §5.1): linked from the footer and sign-up, and kept out of search until the practice's text is in.
+for (const path of ["/privacy", "/terms", "/notice-of-privacy-practices"]) {
+  const res = await visitor.goto(`${WEB}${path}`, { waitUntil: "networkidle2" });
+  const robots = await visitor.$eval('meta[name="robots"]', (m) => m.content).catch(() => "");
+  const pending = await hasText(visitor, "being finalized");
+  check(`${path}: loads, and is noindex while its text is pending`, res.status() === 200 && (!pending || robots.includes("noindex")), `${res.status()} ${robots}`);
+}
+check("footer links all three legal pages", await visitor.evaluate(() => ["/privacy", "/terms", "/notice-of-privacy-practices"].every((h) => document.querySelector(`footer a[href="${h}"]`))));
+await visitor.goto(`${WEB}/signup`, { waitUntil: "networkidle2" });
+await visitor.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Patient"))?.click());
+await visitor.waitForSelector('[role="checkbox"]');
+check("sign-up links the terms and privacy policy", await visitor.evaluate(() => Boolean(document.querySelector('a[href="/terms"]') && document.querySelector('a[href="/privacy"]'))));
 await visitor.goto(`${WEB}/no-such-page`, { waitUntil: "networkidle2" });
 check("404: plain words, site header", (await hasText(visitor, "We can't find that page")) && (await visitor.$("header")) !== null && (await demoHits(visitor)).length === 0);
+
+// Old orlandowalters.com URLs keep working (plan §5.4): one 301, to the right place.
+for (const [from, to] of [
+  ["/blogs/prp-vs-hyaluronic-acid-for-knee-pain-expert-comparison", "/blog/prp-vs-hyaluronic-acid-for-knee-pain-expert-comparison"],
+  ["/4-ways-to-avoid-core-muscle-injury", "/blog/4-ways-to-avoid-core-muscle-injury"],
+  ["/book-now", "/#book"],
+  ["/es/contact", "/contact"],
+]) {
+  const res = await fetch(`${WEB}${from}`, { redirect: "manual" });
+  const location = new URL(res.headers.get("location") ?? "", WEB);
+  check(`old URL ${from} redirects`, res.status === 301 && location.pathname + location.hash === to, `${res.status} ${location.pathname}${location.hash}`);
+}
+const condition = await fetch(`${WEB}/services/back-pain`);
+check("old condition page kept at /services/back-pain", condition.status === 200);
 
 // Directory: no "Verified" claim without a recorded check
 await pat.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });

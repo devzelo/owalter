@@ -1,15 +1,19 @@
 import type { Metadata } from "next";
+import { JsonLd, breadcrumbLd } from "@/components/marketing/JsonLd";
+import { SITE_URL } from "@/lib/site-url";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, ArrowRight, ChevronRight, ExternalLink, Youtube } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, ChevronRight, Play } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
 import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { Reveal } from "@/components/marketing/Reveal";
 import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { HUB_CARD, hubTone } from "@/components/resources/HubCover";
 import { VideoCover } from "@/components/resources/VideoCover";
+import { YouTubeEmbed } from "@/components/resources/YouTubeEmbed";
 import { VideoPresenter } from "@/components/resources/VideoPresenter";
-import { VIDEO_CATEGORIES, getVideoCategory, YOUTUBE_CHANNEL } from "@/lib/data/media";
+import { VIDEO_CATEGORIES, getVideoCategory } from "@/lib/data/media";
 
 export function generateStaticParams() {
   return VIDEO_CATEGORIES.map((c) => ({ slug: c.slug }));
@@ -24,9 +28,11 @@ export async function generateMetadata({
   const cat = getVideoCategory(slug);
   if (!cat) return { title: "Series not found" };
   return {
+    alternates: { canonical: `/videos/${cat.slug}` },
     title: `${cat.name} — Videos`,
     description: cat.blurb,
-    openGraph: { title: cat.name, description: cat.blurb, type: "video.other" },
+    openGraph: {
+    images: OG_IMAGES, title: cat.name, description: cat.blurb, type: "video.other" },
   };
 }
 
@@ -40,10 +46,12 @@ export default async function VideoCategoryPage({
   if (!cat) notFound();
 
   const index = VIDEO_CATEGORIES.findIndex((c) => c.slug === slug);
+  const first = cat.videos[0];
   const others = VIDEO_CATEGORIES.map((c, i) => ({ c, i })).filter(({ c }) => c.slug !== slug).slice(0, 3);
 
   return (
     <>
+      <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: "Videos", path: "/videos" }, { name: cat.name }], SITE_URL)} />
       {/* Same band as PageHero, with the extra "Videos" step in the breadcrumb. */}
       <section className="relative isolate overflow-hidden bg-blue-950 text-white">
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_75%_at_90%_0%,rgb(43_91_169/0.5),transparent_60%),radial-gradient(40%_55%_at_0%_100%,rgb(232_81_31/0.16),transparent_70%)]" />
@@ -71,17 +79,15 @@ export default async function VideoCategoryPage({
             <Reveal instant delay={140}>
               <p className="mt-6 max-w-2xl text-lg leading-relaxed text-blue-100">{cat.blurb}</p>
               <VideoPresenter tone="white" className="mt-6" />
-              <p className="mt-4 max-w-xl text-sm leading-relaxed text-blue-100">
-                Individual episodes in this series are published on the Owalter YouTube channel — open it to watch the
-                full playlist.
+              <p className="mt-4 text-sm font-semibold text-blue-100">
+                {cat.videos.length} {cat.videos.length === 1 ? "video" : "videos"} · play them right here
               </p>
             </Reveal>
             <Reveal instant delay={200}>
               <div className="mt-9 flex flex-wrap gap-3">
-                <Button href={YOUTUBE_CHANNEL} size="lg" pill>
-                  <Youtube size={18} aria-hidden />
-                  Open playlist
-                  <ExternalLink size={14} aria-hidden />
+                <Button href="#videos" size="lg" pill>
+                  <Play size={17} aria-hidden className="fill-current" />
+                  Watch the series
                 </Button>
                 <Button href="/videos" variant="outline" size="lg" pill>
                   <ArrowLeft size={17} aria-hidden />
@@ -92,18 +98,31 @@ export default async function VideoCategoryPage({
           </div>
 
           <Reveal instant delay={120}>
-            <a
-              href={YOUTUBE_CHANNEL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Watch ${cat.name} on YouTube (opens in a new tab)`}
-              className="group/card block overflow-hidden rounded-[2rem] shadow-[0_40px_80px_-32px_rgba(0,0,0,0.6)] ring-1 ring-white/10 focus-visible:ring-3 focus-visible:ring-white focus-visible:outline-none"
-            >
-              <VideoCover tone={index % 3 === 1 ? "blue" : hubTone(index)} number={index + 1} size="lg" className="aspect-video" />
-            </a>
+            {/* The first video, ready to play; the rest are below. */}
+            {first ? (
+              <YouTubeEmbed id={first.id} title={first.title} thumbnail={first.thumbnail} className="shadow-[0_40px_80px_-32px_rgba(0,0,0,0.6)] ring-1 ring-white/10" />
+            ) : (
+              <VideoCover tone={index % 3 === 1 ? "blue" : hubTone(index)} number={index + 1} size="lg" className="aspect-video rounded-[2rem]" />
+            )}
           </Reveal>
         </div>
       </section>
+
+      {cat.videos.length > 1 && (
+        <Section id="videos" tone="cream" className="scroll-mt-24">
+          <Reveal>
+            <Headline light="Every video in" strong={cat.name} />
+          </Reveal>
+          <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {cat.videos.map((v, i) => (
+              <Reveal as="li" key={v.id} delay={(i % 3) * 60}>
+                <YouTubeEmbed id={v.id} title={v.title} thumbnail={v.thumbnail} compact />
+                <h3 className="mt-3 line-clamp-2 font-display text-[1rem] leading-snug font-bold text-ink-900">{v.title || "Untitled video"}</h3>
+              </Reveal>
+            ))}
+          </ul>
+        </Section>
+      )}
 
       <Section>
         {/* Safety note: this is exercise content */}

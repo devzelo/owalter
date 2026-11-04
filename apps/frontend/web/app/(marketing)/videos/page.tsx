@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import Link from "next/link";
 import { ArrowRight, ExternalLink, Youtube } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
@@ -13,9 +14,11 @@ import { VIDEO_CATEGORIES, YOUTUBE_CHANNEL } from "@/lib/data/media";
 import { PRACTICE } from "@/lib/data/site";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/videos" },
   title: "Videos",
   description: `Video series from ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — guided stretches, clinic clips, Pilates, and interviews on movement and recovery.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "Videos · Owalter",
     description:
       "Guided stretches, clinic clips, Pilates and interviews on movement and recovery.",
@@ -59,6 +62,7 @@ export default function VideosPage() {
                 <div className="flex flex-1 flex-col p-7 pt-6">
                   <h2 className="font-display text-xl font-bold text-ink-900 group-hover/card:text-blue-600">{c.name}</h2>
                   <p className="mt-2.5 flex-1 text-[0.9375rem] leading-relaxed text-ink-600">{c.blurb}</p>
+                  <p className="mt-4 text-sm font-semibold text-ink-700">{c.videos.length} {c.videos.length === 1 ? "video" : "videos"}</p>
                   <div className="mt-6 flex items-center justify-between gap-4 border-t border-ink-100 pt-5">
                     <VideoPresenter />
                     <ArrowRight
@@ -82,10 +86,10 @@ export default function VideosPage() {
                 <Youtube size={22} aria-hidden />
               </span>
               <div className="min-w-0">
-                <h2 className="font-display text-2xl font-bold text-ink-900">Every video lives on YouTube</h2>
+                <h2 className="font-display text-2xl font-bold text-ink-900">New videos land on YouTube first</h2>
                 <p className="mt-2 max-w-xl text-[0.9375rem] leading-relaxed text-ink-600">
-                  Dr. Walters publishes the full library on his channel — new stretches, clips and interviews are posted
-                  there first.
+                  Every series above plays right here. Subscribe to the channel to catch new stretches, clips and interviews
+                  as they're posted.
                 </p>
               </div>
             </div>

@@ -1,6 +1,7 @@
 import { Navbar } from "@/components/marketing/Navbar";
 import { Footer } from "@/components/marketing/Footer";
 import { MobileActionBar } from "@/components/marketing/MobileActionBar";
+import { Analytics } from "@/components/marketing/Analytics";
 
 export default function MarketingLayout({
   children,
@@ -16,6 +17,8 @@ export default function MarketingLayout({
       <main id="main" tabIndex={-1} className="flex-1 pt-18 lg:pt-27">{children}</main>
       <Footer />
       <MobileActionBar />
+      {/* Public pages only: this layout is the only place it's rendered. */}
+      <Analytics />
     </div>
   );
 }

@@ -1,0 +1,822 @@
+{
+ "title": "The OW Podcast",
+ "feedUrl": "https://media.rss.com/theowpodcast/feed.xml",
+ "episodes": [
+  {
+   "slug": "s2e7-the-real-reason-your-shoulder",
+   "season": 2,
+   "episode": 7,
+   "title": "The Real Reason Your Shoulder Hurts When You Sleep",
+   "date": "August 11, 2025",
+   "isoDate": "2025-08-11",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/2087879/",
+   "rssId": "2087879",
+   "durationSeconds": 288,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Exploring shoulder mechanics, nighttime pain, and impingement."
+    }
+   ]
+  },
+  {
+   "slug": "s2e6-couch-to-5k-how-to",
+   "season": 2,
+   "episode": 6,
+   "title": "Couch to 5K? How to Prevent the Top 3 Running Injuries",
+   "date": "August 4, 2025",
+   "isoDate": "2025-08-04",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/2087873/",
+   "rssId": "2087873",
+   "durationSeconds": 296,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Preventing runner's knee, Achilles pain, and plantar fasciitis."
+    }
+   ]
+  },
+  {
+   "slug": "s2e5-desk-job-bad-back",
+   "season": 2,
+   "episode": 5,
+   "title": "Desk Job, Bad Back? 3 Things You Can Do Today",
+   "date": "July 28, 2025",
+   "isoDate": "2025-07-28",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/2087871/",
+   "rssId": "2087871",
+   "durationSeconds": 282,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Easy mobility and activation strategies to combat prolonged sitting."
+    }
+   ]
+  },
+  {
+   "slug": "s2e4-balance-over-60",
+   "season": 2,
+   "episode": 4,
+   "title": "Balance Over 60: The One Muscle Group You’re Ignoring",
+   "date": "July 21, 2025",
+   "isoDate": "2025-07-21",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/2087865/",
+   "rssId": "2087865",
+   "durationSeconds": 286,
+   "notes": [
+    {
+     "type": "p",
+     "text": "The role of the glute medius in balance and fall prevention."
+    }
+   ]
+  },
+  {
+   "slug": "s2e3-stretching-before-a-workout",
+   "season": 2,
+   "episode": 3,
+   "title": "Stretching Before a Workout? The Truth You Didn’t Expect",
+   "date": "July 14, 2025",
+   "isoDate": "2025-07-14",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/2087861/",
+   "rssId": "2087861",
+   "durationSeconds": 287,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Static vs. dynamic stretching and what really preps your body to move."
+    }
+   ]
+  },
+  {
+   "slug": "s2e2-knee-pain-isnt-age",
+   "season": 2,
+   "episode": 2,
+   "title": "Your Knee Pain Isn't Age, It's Movement",
+   "date": "July 7, 2025",
+   "isoDate": "2025-07-07",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/2087854/",
+   "rssId": "2087854",
+   "durationSeconds": 283,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Debunking age-related knee pain and focusing on glute and ankle-driven Solutions."
+    }
+   ]
+  },
+  {
+   "slug": "s2e1-hamstrings-always-tight",
+   "season": 2,
+   "episode": 1,
+   "title": "Why Your Hamstrings Always Feel Tight (Even When You Stretch)",
+   "date": "June 30, 2025",
+   "isoDate": "2025-06-30",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/2087851/",
+   "rssId": "2087851",
+   "durationSeconds": 344,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Understanding tightness vs. length and what actually causes hamstring tension."
+    }
+   ]
+  },
+  {
+   "slug": "s1e11-vegan-athletes-road-to-recovery",
+   "season": 1,
+   "episode": 11,
+   "title": "Triumph Over Trials: A Vegan Athlete's Road to Recovery",
+   "date": "November 3, 2024",
+   "isoDate": "2024-11-03",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1734194/",
+   "rssId": "1734194",
+   "durationSeconds": 2677,
+   "notes": [
+    {
+     "type": "p",
+     "text": "In this captivating episode, we sit down with Ahmed Martin, a dedicated triathlete whose passion for health, fitness, and veganism propels him forward even in the face of setbacks. Join us as he opens up about his journey from injury to recovery, his plant-powered lifestyle, and the mental resilience that has helped him navigate life's challenges. Whether you're an athlete, a vegan, or simply someone seeking inspiration, you won't want to miss this engaging conversation."
+    },
+    {
+     "type": "p",
+     "text": "Key Discussion Points:"
+    },
+    {
+     "type": "p",
+     "text": "- Ahmed’s introduction to triathlons and what fueled his initial passion for the sport."
+    },
+    {
+     "type": "p",
+     "text": "- The pivotal moment of injury and the lessons learned during recovery."
+    },
+    {
+     "type": "p",
+     "text": "- How veganism supports his athletic performance and aids in healing."
+    },
+    {
+     "type": "p",
+     "text": "- The role of mental strength and determination in overcoming obstacles."
+    },
+    {
+     "type": "p",
+     "text": "- Practical tips for balancing training with a health-conscious vegan diet."
+    },
+    {
+     "type": "p",
+     "text": "- Insights into the future goals and aspirations of a resilient athlete."
+    },
+    {
+     "type": "p",
+     "text": "Ahmed Martin is an accomplished triathlete and advocate for a plant-based lifestyle. After facing a significant injury, he has dedicated himself to not only returning stronger but sharing his journey to inspire others. With a commitment to health and sustainability, he represents a multidimensional approach to athletic excellence."
+    },
+    {
+     "type": "p",
+     "text": "Be sure to subscribe, rate, and review the podcast on your preferred platform. We'd love to hear your thoughts on this episode, so join the conversation by reaching out to us on social media or in the comments section. If you know someone who would find Ahmed Martin’s journey inspiring, please share this episode with them!"
+    },
+    {
+     "type": "p",
+     "text": "[info@orlandowalters.com](mailto:info@orlandowalters.com)"
+    },
+    {
+     "type": "p",
+     "text": "Feel free to reach out to Ahmed Martin at [ILoveThickVegans.com](http://ILoveThickVegans.com)"
+    }
+   ]
+  },
+  {
+   "slug": "s1e10-stretching-borders",
+   "season": 1,
+   "episode": 10,
+   "title": "Stretching Borders: South African Athletics, Ocean Depths, and Cross-Cultural Insights",
+   "date": "October 28, 2024",
+   "isoDate": "2024-10-28",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1725182/",
+   "rssId": "1725182",
+   "durationSeconds": 2700,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Join us in this captivating episode as we sit down with Macnolia, a dynamic force in the world of sports and adventure. With her roots in South Africa, Macnolia brings a unique perspective to athletic training as a certified Rugby stretch practitioner, Golf TPI expert, and coach for discus and shot put athletes. Beyond the gym, she's a passionate shark diving instructor, guiding enthusiasts into thrilling encounters with great whites."
+    },
+    {
+     "type": "p",
+     "text": "Macnolia shares her experiences of transitioning between South Africa and America, highlighting the cultural nuances and challenges she encountered along the way. We discuss how cultural influences shape athletic performance and personal growth, weaving through stories from rugby fields to the ocean's depths. Tune in for insights that transcend borders and inspire movement, both on land and in the sea!"
+    },
+    {
+     "type": "p",
+     "text": "Contact Macnolia via Instagram: _Macnolia_"
+    },
+    {
+     "type": "p",
+     "text": "Email: [info@orlandowalters.com](mailto:info@orlandowalters.com)"
+    }
+   ]
+  },
+  {
+   "slug": "s1e9-flames-to-gains",
+   "season": 1,
+   "episode": 9,
+   "title": "Flames to Gains: A Firefighter's Path to Strength",
+   "date": "October 20, 2024",
+   "isoDate": "2024-10-20",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1700411/",
+   "rssId": "1700411",
+   "durationSeconds": 4232,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Welcome to The OW Podcast, where we dive deep into the incredible lives of firefighters who inspire with their dedication, strength, and courage. Join us as we interview a remarkable firefighter Lieutenant Reynald Chandler, bodybuilder, and motivational speaker who shares his journey of saving lives, overcoming injuries, and mastering the craft of firefighting. Get ready to be inspired and motivated as we explore the intersection of fitness, resilience, and community service."
+    },
+    {
+     "type": "p",
+     "text": "For inquiries or to share your thoughts, please contact us at: [info@orlandowalters.com](mailto:info@orlandowalters.com)."
+    },
+    {
+     "type": "p",
+     "text": "To reach Lieutenant Renald Chandler on his IG: Aquarius_negustitan1 or code1elevationfitness"
+    }
+   ]
+  },
+  {
+   "slug": "s1e8-movement-mastery",
+   "season": 1,
+   "episode": 8,
+   "title": "Movement Mastery: A PT Student's Perspective on CrossFit, Powerlifting, and Injury Prevention",
+   "date": "October 13, 2024",
+   "isoDate": "2024-10-13",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1681293/",
+   "rssId": "1681293",
+   "durationSeconds": 3232,
+   "notes": [
+    {
+     "type": "p",
+     "text": "In this Episode: Movement Mastery: A PT Student's Perspective on CrossFit, Powerlifting, and Injury Prevention"
+    },
+    {
+     "type": "p",
+     "text": "Join us as we sit down with Sebastian Kluger, a dedicated student currently pursuing their Doctorate in Physical Therapy (DPT). In this engaging episode, we dive into the intricacies of PT school life, exploring the challenges and rewards of this rigorous educational journey as well as training for competition."
+    },
+    {
+     "type": "p",
+     "text": "Key Topics Discussed:"
+    },
+    {
+     "type": "p",
+     "text": "- Overview of the Doctorate in Physical Therapy program"
+    },
+    {
+     "type": "p",
+     "text": "- Daily life and routines of a DPT student"
+    },
+    {
+     "type": "p",
+     "text": "- Balancing studies, clinical rotations, and personal life"
+    },
+    {
+     "type": "p",
+     "text": "- Insights on the physical therapy profession and its impact"
+    },
+    {
+     "type": "p",
+     "text": "- Tips for prospective students considering a career in PT"
+    },
+    {
+     "type": "p",
+     "text": "- Overcoming challenges and maintaining motivation to compete at a high level as well as master his doctorate studies"
+    },
+    {
+     "type": "p",
+     "text": "Fun Fact:"
+    },
+    {
+     "type": "p",
+     "text": "- Approximately 77% of the DPT curriculum is classroom (didactic) and lab study and the remaining 23% is dedicated to clinical education."
+    },
+    {
+     "type": "p",
+     "text": "Listen to learn:"
+    },
+    {
+     "type": "p",
+     "text": "- What it takes to excel in a DPT program"
+    },
+    {
+     "type": "p",
+     "text": "- How to build resilience and effective study habits"
+    },
+    {
+     "type": "p",
+     "text": "- The importance of mentorship and networking in the healthcare field"
+    },
+    {
+     "type": "p",
+     "text": "Tune in for an inspiring conversation that sheds light on the future of rehabilitation and the journey of those dedicated to healing!"
+    }
+   ]
+  },
+  {
+   "slug": "s1e7-child-dreamer-to-pro-boxer",
+   "season": 1,
+   "episode": 7,
+   "title": "From a Child Dreamer to a Pro Boxer: Abel Gonzalez's Journey in the Super Middleweight Division",
+   "date": "October 6, 2024",
+   "isoDate": "2024-10-06",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1681175/",
+   "rssId": "1681175",
+   "durationSeconds": 2968,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Join us in this inspiring episode as we sit down with Abel Gonzalez, a rising star in the super middleweight division."
+    },
+    {
+     "type": "p",
+     "text": "Abel shares his incredible journey from a young dreamer to a professional boxer, detailing the challenges, triumphs, and dedication required to reach the top."
+    },
+    {
+     "type": "p",
+     "text": "Discover the mindset and training regimen that propelled Abel to success and gain insight into the world of professional boxing through his eyes."
+    },
+    {
+     "type": "p",
+     "text": "Whether you're a boxing enthusiast or someone looking for motivation to chase your dreams, this episode is packed with valuable lessons and inspiration."
+    },
+    {
+     "type": "p",
+     "text": "Don't miss out on Abel's story – hit play and get ready to be inspired!"
+    },
+    {
+     "type": "p",
+     "text": "For inquiries or to share your thoughts, please contact us at: [info@orlandowalters.com](mailto:info@orlandowalters.com)."
+    },
+    {
+     "type": "p",
+     "text": "To reach Abel \"El Jefe\" Gonzalez on his IG: Abel_Gonzalez15"
+    }
+   ]
+  },
+  {
+   "slug": "s1e6-bbl-rehabilitation",
+   "season": 1,
+   "episode": 6,
+   "title": "Booty Bliss: The Ultimate Guide to BBL Rehabilitation with Kevaughn Anderson",
+   "date": "April 27, 2024",
+   "isoDate": "2024-04-27",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1455260/",
+   "rssId": "1455260",
+   "durationSeconds": 3576,
+   "notes": [
+    {
+     "type": "p",
+     "text": "The Healing Power of Physical Therapy after Brazilian Butt Lift Surgery"
+    },
+    {
+     "type": "p",
+     "text": "Outline:"
+    },
+    {
+     "type": "p",
+     "text": "1. Introduction"
+    },
+    {
+     "type": "p",
+     "text": "- Brief introduction of the podcast and the guest, a specialized physical therapist"
+    },
+    {
+     "type": "p",
+     "text": "focusing on post-operative care for Brazilian butt lift surgery patients."
+    },
+    {
+     "type": "p",
+     "text": "2. Understanding Brazilian Butt Lift Surgery"
+    },
+    {
+     "type": "p",
+     "text": "- Explanation of what Brazilian butt lift surgery entails and the importance of proper"
+    },
+    {
+     "type": "p",
+     "text": "post-operative care."
+    },
+    {
+     "type": "p",
+     "text": "- Discussion on common challenges and complications faced by patients during the"
+    },
+    {
+     "type": "p",
+     "text": "recovery process."
+    },
+    {
+     "type": "p",
+     "text": "3. The Role of Therapy in Recovery"
+    },
+    {
+     "type": "p",
+     "text": "- Insight into the specific techniques and exercises used by the therapists to"
+    },
+    {
+     "type": "p",
+     "text": "aid in the recovery and healing process."
+    },
+    {
+     "type": "p",
+     "text": "- Benefits of massage therapy in improving mobility, reducing pain, and enhancing"
+    },
+    {
+     "type": "p",
+     "text": "overall well-being post-surgery."
+    },
+    {
+     "type": "p",
+     "text": "4. Lymphatic Massage: Soft tissue techniques - Explanation of the Lymphatic massage technique used to promote circulation, reduce inflammation, and alleviate tissue tension in the buttocks, abdomen and chest area."
+    },
+    {
+     "type": "p",
+     "text": "5. Personal Stories and Successes"
+    },
+    {
+     "type": "p",
+     "text": "- Real-life stories from patients who have undergone Brazilian butt lift surgery and"
+    },
+    {
+     "type": "p",
+     "text": "benefited from the specialized care provided by the therapist."
+    },
+    {
+     "type": "p",
+     "text": "- Inspiring success stories of patients who have regained their beauty, strength, mobility, and"
+    },
+    {
+     "type": "p",
+     "text": "confidence through therapy."
+    },
+    {
+     "type": "p",
+     "text": "6. Common Concerns addressed about post-operative care, recovery timelines, and long-"
+    },
+    {
+     "type": "p",
+     "text": "term wellness."
+    },
+    {
+     "type": "p",
+     "text": "7. Closing Remarks"
+    },
+    {
+     "type": "p",
+     "text": "- Recap of key takeaways from the podcast episode."
+    },
+    {
+     "type": "p",
+     "text": "- Words of encouragement and advice for listeners who may be considering Brazilian"
+    },
+    {
+     "type": "p",
+     "text": "butt lift surgery or are currently in the recovery phase."
+    },
+    {
+     "type": "p",
+     "text": "8. Outro"
+    },
+    {
+     "type": "p",
+     "text": "- Thanking the guest physical therapist for sharing their expertise and insights."
+    }
+   ]
+  },
+  {
+   "slug": "s1e5-mental-health-in-physical-therapy",
+   "season": 1,
+   "episode": 5,
+   "title": "Integrating Mental Health in Physical Therapy",
+   "date": "March 3, 2024",
+   "isoDate": "2024-03-03",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1371786/",
+   "rssId": "1371786",
+   "durationSeconds": 2054,
+   "notes": [
+    {
+     "type": "ul",
+     "items": [
+      "Welcome to The OW Podcast! In this episode, I'll be exploring the critical intersection of mental health and physical therapy.",
+      "As a practicing physical therapist, I've witnessed firsthand the profound impact that mental well-being can have on physical recovery and rehabilitation."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Exploring the Connection:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "I delve into the interconnectedness of mental and physical health, highlighting the reciprocal relationship between the mind and body.",
+      "Drawing from my experiences working with patients, I discuss the ways in which psychological factors can influence pain perception, functional outcomes, and overall recovery.",
+      "We explore the importance of adopting a holistic approach to patient care, addressing both physical impairments and psychological barriers to progress."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Implementing Strategies:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "I emphasize the importance of empathy, active listening, and creating a supportive therapeutic environment to foster trust and collaboration with patients."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Challenges and Opportunities:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "I acknowledge the challenges and barriers that physical therapists may encounter when addressing mental health in clinical practice.Personal Reflections:"
+     ]
+    },
+    {
+     "type": "ul",
+     "items": [
+      "I share personal insights and reflections on my own journey as a physical therapist striving to integrate mental health principles into my practice.",
+      "From moments of success and connection with patients to moments of uncertainty and self-doubt,",
+      "Through ongoing learning, self-reflection, and collaboration with colleagues, I continue to deepen my understanding of the dynamic interplay between mental and physical health in rehabilitation."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Conclusion:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Thank you for joining me on this exploration of integrating mental health in physical therapy.",
+      "Remember, as physical therapists, we have a unique opportunity to positively impact not only our patients' physical well-being but also their mental and emotional health.",
+      "I encourage you to continue exploring ways to integrate mental health principles into your practice and to prioritize the holistic care of your patients.",
+      "Until next time, keep advocating for the integration of mental health in physical therapy and empowering your patients on their journey to recovery and wellness."
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "s1e4-mindful-connections",
+   "season": 1,
+   "episode": 4,
+   "title": "Mindful Connections: Exploring Social Dynamics with a Psychologist Eddy",
+   "date": "February 19, 2024",
+   "isoDate": "2024-02-19",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1342126/",
+   "rssId": "1342126",
+   "durationSeconds": 3540,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Title: \"Mindful Connections: Exploring Social Dynamics with a Psychologist"
+    },
+    {
+     "type": "p",
+     "text": "Episode Notes:"
+    },
+    {
+     "type": "p",
+     "text": "Introduction:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Welcome to The OW Podcast In this episode, we're joined by Eddy Ramirez, who brings valuable insights into the complexities of social dynamics and interpersonal relationships."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Discussion Highlights:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Eddy Ramirez shares insights into the importance of understanding social dynamics for maintaining healthy relationships.",
+      "We explore how different social contexts, such as work environments, family gatherings, and social events, can influence our behavior and interactions.",
+      "The discussion delves into common challenges people face in social situations, such as communication barriers, conflict resolution, and navigating social hierarchies.",
+      "Eddy Ramirez offers practical strategies for improving interpersonal relationships.",
+      "We examine the role of empathy, emotional intelligence, and self-awareness in fostering meaningful connections with others.",
+      "Eddy Ramirez provides examples and anecdotes from their clinical practice to illustrate key concepts and insights."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Key Takeaways:"
+    },
+    {
+     "type": "ol",
+     "items": [
+      "Social situations play a significant role in shaping our interactions and relationships.",
+      "Understanding social dynamics can help us navigate challenges and build stronger connections with others.",
+      "Practicing effective communication skills and emotional regulation is essential for healthy interpersonal relationships.",
+      "Developing empathy and self-awareness enhances our ability to connect with others on a deeper level.",
+      "Seeking support from a psychologist or therapist can provide valuable guidance and tools for improving social interactions and overall well-being."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Conclusion:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Thank you for joining us on this insightful journey into social dynamics with [Psychologist's Name].",
+      "Don't forget to subscribe to The OW Podcast for more episodes exploring personal development, and human connections.",
+      "If you enjoyed this episode, please consider leaving us a review and sharing it with your friends and family.",
+      "Until next time, remember to embrace the complexities of social situations and nurture meaningful relationships in your life."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "info@orlandowalters.com"
+    }
+   ]
+  },
+  {
+   "slug": "s1e3-beyond-the-summit",
+   "season": 1,
+   "episode": 3,
+   "title": "Beyond the Summit: A Rock Climber's Perspective",
+   "date": "February 16, 2024",
+   "isoDate": "2024-02-16",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1348785/",
+   "rssId": "1348785",
+   "durationSeconds": 4043,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Title: Beyond the Summit: A Rock Climber's Perspective"
+    },
+    {
+     "type": "p",
+     "text": "Episode Notes:"
+    },
+    {
+     "type": "p",
+     "text": "Introduction:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Welcome to \"Beyond the Summit,\" where we explore the transformative journey of an individual who had overcome obstacles to pursue their passions. In today's episode, we're joined by Eddy Ramirez, a former professional bodybuilder turned rock climber, as he shares his inspiring story of resilience and self-discovery."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Guest Introduction:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Eddy Ramirez is not just a rock climber; he's a testament to the power of perseverance and the human spirit. From his humble beginnings as a bodybuilder to his ascent in the world of rock climbing, his journey is nothing short of remarkable."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Journey from Bodybuilding to Rock Climbing:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Eddy Ramirez takes us back to his early days as a bodybuilder, where he found success but struggled otherwise.",
+      "He shares the pivotal moment when he discovered rock climbing and how it changed the trajectory of his life.",
+      "We delve into the parallels between bodybuilding and rock climbing, exploring the physical and mental challenges of both disciplines.",
+      "Eddy reflects on the transition from the competitive world of bodybuilding to the adventurous realm of rock climbing, highlighting the liberation he found in nature."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Battling Personal and Social Issues:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Despite his success as a bodybuilder, Eddy Ramirez faced internal battles and societal pressures that took a toll on his well-being.",
+      "He opens up about his struggles with self-confidence, identity, and acceptance, and how rock climbing became a source of healing and empowerment.",
+      "We discuss the importance of mental health awareness in the world of athletics and the stigma surrounding vulnerability and seeking help."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Embracing the Climb:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Through perseverance and determination, [Guest's Name] found solace and purpose in rock climbing, transcending his personal and social challenges.",
+      "He shares how the climbing community provided support and camaraderie during his journey of self-discovery.",
+      "Eddy reflects on the lessons learned from his experiences and offers words of encouragement to those facing similar struggles."
+     ]
+    },
+    {
+     "type": "p",
+     "text": "Conclusion:"
+    },
+    {
+     "type": "ul",
+     "items": [
+      "Thank you for joining us on this inspiring journey \"Beyond the Summit\" with Eddy Ramirez",
+      "Be sure to subscribe to our podcast for more stories of resilience, growth, and triumph.",
+      "If you enjoyed this episode, please consider leaving us a review and sharing it with your friends and family.",
+      "Remember, no matter the obstacles you face, you have the strength to overcome them and reach new heights in life. Keep climbing!"
+     ]
+    },
+    {
+     "type": "p",
+     "text": "These episode notes aim to capture the essence of the conversation while highlighting the guest's journey from bodybuilding to rock climbing and the personal and social issues he encountered along the way."
+    }
+   ]
+  },
+  {
+   "slug": "s1e2-power-of-transformation",
+   "season": 1,
+   "episode": 2,
+   "title": "The Power of Transformation: Journey with a Fitness Entrepreneur and Life Coach",
+   "date": "February 7, 2024",
+   "isoDate": "2024-02-07",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1336357/",
+   "rssId": "1336357",
+   "durationSeconds": 3526,
+   "notes": [
+    {
+     "type": "p",
+     "text": "Introduction: - Welcome to \"The Power of Transformation,\" a podcast that explores the incredible journey of personal growth, health, and fitness. - In this episode, we dive deep into the transformative experiences of a fitness entrepreneur and life coach, who have dedicated their lives to helping others unlock their full potential."
+    },
+    {
+     "type": "p",
+     "text": "Segment 1: Meet the Guests - Get to know our inspiring guests, the fitness entrepreneur and life coach, as they share their unique backgrounds and experiences. - Learn how their personal journeys led them to the world of health, fitness, and personal development."
+    },
+    {
+     "type": "p",
+     "text": "Segment 2: The Role of a Fitness Entrepreneur - Discover the challenges and rewards of being a fitness entrepreneur, from starting a business to creating innovative programs that empower others. - Explore the mindset and strategies required to succeed in the competitive fitness industry."
+    },
+    {
+     "type": "p",
+     "text": "Segment 3: The Life Coach's Perspective - Gain insights into the role of a life coach and how they support individuals in their personal growth and transformation. - Learn about the techniques and tools used by life coaches to help clients overcome obstacles and achieve their goals."
+    },
+    {
+     "type": "p",
+     "text": "Segment 4: The Power of Transformation - Dive into the stories of individuals who have undergone remarkable transformations under the guidance of our guests. - Hear inspiring success stories and learn about the impact that fitness and life coaching can have on one's overall well-being."
+    },
+    {
+     "type": "p",
+     "text": "Segment 5: Tips for Personal Growth and Wellness - Our guests share practical tips and advice for listeners who are seeking personal growth, improved health, and overall wellness. - Learn about mindset shifts, lifestyle changes, and actionable steps that can lead to transformative changes in your own life."
+    },
+    {
+     "type": "p",
+     "text": "Conclusion: - Reflect on the power of transformation and the incredible potential that lies within each of us. - Thank our guests for sharing their wisdom and experiences, and encourage listeners to take action towards their own personal growth journey."
+    },
+    {
+     "type": "p",
+     "text": "Outro: -"
+    },
+    {
+     "type": "p",
+     "text": "Thank you for joining us on this episode of \"The Power of Transformation.\" - Don't forget to subscribe to our podcast for more inspiring conversations and insights into personal growth, health, and fitness. - Remember, you have the power to transform your life and become the best version of yourself."
+    },
+    {
+     "type": "p",
+     "text": "info@orlandowalters.com"
+    }
+   ]
+  },
+  {
+   "slug": "s1e1-mending-the-miles",
+   "season": 1,
+   "episode": 1,
+   "title": "Mending the Miles: How a Physical Therapist Supports Marathon Runners",
+   "date": "February 7, 2024",
+   "isoDate": "2024-02-07",
+   "listenUrl": "https://rss.com/podcasts/theowpodcast/1335327/",
+   "rssId": "1335327",
+   "durationSeconds": 3126,
+   "notes": [
+    {
+     "type": "p",
+     "text": "In this episode of The OW Podcast we dive deep into the world of marathon running and the crucial role that physical therapists play in supporting and treating marathon runners. Our guest, Mariana, is not only a highly experienced physical therapist but also an avid marathon runner herself. Join us as we explore the common injuries faced by marathon runners and the thought process and frame of mind required to be successful in this demanding sport."
+    },
+    {
+     "type": "p",
+     "text": "Key Discussion Points:"
+    },
+    {
+     "type": "p",
+     "text": "1. Introduction to Mariana: Learn about Mariana's background as a physical therapist and her personal journey as a marathon runner."
+    },
+    {
+     "type": "p",
+     "text": "2. The Importance of Physical Therapy for Marathon Runners: Discover why physical therapy is essential for both injury prevention and rehabilitation in the world of marathon running."
+    },
+    {
+     "type": "p",
+     "text": "3. Common Injuries and Treatment: Explore the most prevalent injuries faced by marathon runners and the specific treatment methods employed by physical therapists. 4. Mindset and Mental Preparation: Gain insights into the mental aspects of marathon running, including the mindset required to overcome challenges and achieve success. 5. Tips for Successful Marathon Training: Mariana shares her expertise and offers practical tips for aspiring marathon runners, including training techniques and injury prevention strategies."
+    },
+    {
+     "type": "p",
+     "text": "Join us for an engaging conversation that combines Mariana's expertise as a physical therapist and her personal experiences as a marathon runner. Whether you're a seasoned marathoner or someone interested in the intersection of physical therapy and endurance sports, this episode is sure to provide valuable insights and inspiration. Tune in to The OW Podcast and get ready to mend the miles with Mariana!"
+    }
+   ]
+  }
+ ]
+}

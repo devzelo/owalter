@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/og";
 import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { PageHero } from "@/components/marketing/PageHero";
 import { Section } from "@/components/marketing/Section";
@@ -9,9 +10,11 @@ import { PRACTICE } from "@/lib/data/site";
 import { POSTS } from "@/lib/data/blog";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/blog" },
   title: "Blog",
   description: `Articles on pain, movement and recovery by ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — covering back pain and sciatica, knee and neck pain, core strength and concierge physical therapy.`,
   openGraph: {
+    images: OG_IMAGES,
     title: "Blog · Owalter",
     description: `Articles on pain, movement and recovery by ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}.`,
     type: "website",

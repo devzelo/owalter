@@ -261,6 +261,20 @@ Known gap: the tests run MongoDB 7.0 while Atlas runs 8.0. D: is too full to dow
 
 ## §5 Public site, content, SEO and migration, 7–9 days
 
+**Status (2026-11-04):** the engineering is done on branch `section-5/public-content`. Five client inputs are still open (below). Verified by 182 API tests, 132 regression checks, the 96-step journey, 40 follow-up checks, 61 demo-mode checks and 12 analytics checks. All 64 URLs of the current site resolve after at most one 301.
+
+- **5.1** The pages, footer and sign-up links are in. Each page says the document is being finalized, and stays noindex and out of the sitemap until the practice's text is added to `content/legal/`. The current site has no legal pages to migrate.
+- **5.2** Done. Messages are stored sealed and read in the admin portal under Website messages; the practice gets a notice-only email. Production won't start with patient data on and no `PRACTICE_INBOX`.
+- **5.3** Done: all 43 articles with full text and covers, and five `/services/<area>` pages, taken from the live site. They live in JSON files until §7's CMS imports them.
+- **5.4** Done. Spanish pages 301 to their English equivalents, per decision 3's recommendation, until the client decides. Share `docs/migration/URL_MAP_DRAFT.md` with the client before launch.
+- **5.5** Done.
+- **5.6** Done: 18 episodes with the rss.com player and show notes; 68 videos in 7 series. Players load on click, so no third-party request happens before play.
+- **5.7** Done as listed: `next/image` for photos, unused images deleted, off-screen sections skip layout, and the blog shows 12 articles at a time. Hero reveals were already CSS-only (§4), and condition detail moved to `/services` pages (5.3). Mobile Lighthouse measured locally is 68–88, varying by about ±8 between runs, so the ≥ 85 target isn't shown yet. Local runs are pessimistic: localhost runs every script before first paint, and Next.js's font preload doesn't work in Windows builds (a path-separator bug; Linux builds, such as Vercel's, have it). **Measure on the Vercel preview with PageSpeed Insights** before calling it.
+- **5.8** Built and off: it needs the client's GA4 ID (`NEXT_PUBLIC_GA_ID`) and Search Console (`GOOGLE_SITE_VERIFICATION`, or DNS). GA4 never runs on sign-in, sign-up or portal pages, including after an in-app move there. TikTok is linked, from the current site's footer.
+- **5.9** A public snapshot is taken (`tools/migrate-old-site/snapshot.sh`, kept git-ignored in `backups/`). The full backup needs hosting access.
+
+**Client inputs still open:** the legal text (Privacy Policy, Terms of Service, Notice of Privacy Practices); the Spanish-pages decision; GA4 and Search Console access; the inbox for website messages; hosting access for the backup. Also ask whether to keep the newer blog covers: they came from the current site, and several look AI-generated.
+
 | Task | Fixes |
 |---|---|
 | 5.1 Legal pages: Privacy Policy, Terms, Notice of Privacy Practices (client's text), linked in the footer and at sign-up | W3 |

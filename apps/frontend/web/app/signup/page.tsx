@@ -509,16 +509,22 @@ export default function SignUpPage() {
 
       <div className="mt-5">
         <Checkbox
-          label={
-            <>
-              I agree to the{" "}
-              <span className="font-bold text-flame-600">Terms of Service</span> and{" "}
-              <span className="font-bold text-flame-600">Privacy Policy</span>
-            </>
-          }
+          label="I agree to the Terms of Service and Privacy Policy"
           checked={termsAccepted}
           onChange={setTermsAccepted}
         />
+        {/* Links can't sit inside the checkbox (it's a button), so they follow it. */}
+        <p className="mt-1 pl-7 text-xs text-ink-500">
+          Read the{" "}
+          <Link href="/terms" target="_blank" className="font-semibold text-blue-700 underline underline-offset-2">
+            Terms of Service
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" target="_blank" className="font-semibold text-blue-700 underline underline-offset-2">
+            Privacy Policy
+          </Link>{" "}
+          (each opens in a new tab).
+        </p>
         {errors.acceptTerms && (
           <p role="alert" className="mt-1.5 text-xs text-rose-600">
             {errors.acceptTerms}

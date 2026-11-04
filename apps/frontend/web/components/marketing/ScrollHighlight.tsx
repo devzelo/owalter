@@ -32,13 +32,25 @@ export function ScrollHighlight({ text, accent, className }: { text: string; acc
         span.style.setProperty("--lit", Math.min(1, Math.max(0, lit - i)).toFixed(2));
       });
     };
+    let near = false;
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (near && !frame) frame = requestAnimationFrame(update);
     };
-    update();
+    // Measures only near the viewport (as useParallax does), with one last update on the way
+    // out so the words settle fully lit or unlit.
+    const watch = new IntersectionObserver(
+      ([entry]) => {
+        const was = near;
+        near = Boolean(entry?.isIntersecting);
+        if ((near || was) && !frame) frame = requestAnimationFrame(update);
+      },
+      { rootMargin: "25% 0px" },
+    );
+    watch.observe(el);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
+      watch.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(frame);

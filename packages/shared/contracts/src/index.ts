@@ -563,6 +563,56 @@ export const auditExportResponseSchema = z.object({
 });
 export type AuditExportResponse = z.infer<typeof auditExportResponseSchema>;
 
+/* ---- Website messages (contact form) ---- */
+
+/**
+ * A message from the website's contact form (plan §5.2). Nothing clinical is
+ * required: the area is optional, and the message can be a plain question.
+ * `website` is a field people never see (spam check); `startedAt` is when the
+ * form was opened, in ms.
+ */
+export const contactInputSchema = z.object({
+  name: z.string().trim().min(2, "Please tell us your name").max(120),
+  email: emailSchema,
+  phone: z.string().trim().max(30).default(""),
+  area: z.string().trim().max(80).default(""),
+  message: z.string().trim().min(12, "A little more detail helps us help you").max(4000, "Keep this to 4,000 characters"),
+  website: z.string().max(200).default(""),
+  startedAt: z.number().int().optional(),
+});
+export type ContactInput = z.input<typeof contactInputSchema>;
+
+export const CONTACT_STATUSES = ["new", "handled"] as const;
+
+export const adminContactRequestSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  area: z.string(),
+  message: z.string(),
+  status: z.enum(CONTACT_STATUSES),
+  createdAt: z.string(),
+  handledAt: z.string().nullable(),
+});
+export type AdminContactRequest = z.infer<typeof adminContactRequestSchema>;
+
+export const adminContactRequestsQuerySchema = z.object({
+  status: z.enum(CONTACT_STATUSES).optional(),
+  before: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+});
+export type AdminContactRequestsQuery = z.infer<typeof adminContactRequestsQuerySchema>;
+
+export const adminContactRequestsResponseSchema = z.object({
+  requests: z.array(adminContactRequestSchema),
+  /** Pass as `before` for the next page; null when there is none. */
+  nextBefore: z.string().nullable(),
+  unhandled: z.number().int(),
+});
+export type AdminContactRequestsResponse = z.infer<typeof adminContactRequestsResponseSchema>;
+
+export const adminContactRequestResponseSchema = z.object({ request: adminContactRequestSchema });
+
 /**
  * Machine-readable codes for every error the API returns. `message` beside it
  * is always safe to show to the user — never an internal detail.

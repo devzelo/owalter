@@ -13,6 +13,7 @@ import { useAdminSession } from "@/components/AdminGate";
 const NAV = [
   { href: "/", label: "Overview" },
   { href: "/users", label: "Users" },
+  { href: "/messages", label: "Messages" },
   { href: "/audit", label: "Audit log" },
 ];
 
@@ -29,7 +30,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Link href="/" aria-label="Owalter admin home">
               <Logo markClassName="h-8" />
             </Link>
-            <nav aria-label="Admin" className="flex items-center gap-1">
+            <nav aria-label="Admin" className="flex flex-wrap items-center gap-1">
               {NAV.map((item) => {
                 const active = pathname === item.href;
                 return (
@@ -38,7 +39,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold transition-colors",
+                      "flex min-h-11 items-center rounded-lg px-2.5 text-sm font-semibold transition-colors sm:px-3",
                       active ? "bg-accent-soft text-accent-ink" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
                     )}
                   >

@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { IMAGE_BRIEFS, type ImageBrief, type ImageSlot } from "@/lib/data/images";
+import { SITE_URL } from "@/lib/site-url";
 import { BlendedPortrait } from "./BlendedPortrait";
+import { JsonLd, breadcrumbLd } from "./JsonLd";
 import { MediaFrame } from "./MediaFrame";
 import { Parallax } from "./Parallax";
 import { Reveal } from "./Reveal";
@@ -55,6 +57,7 @@ export function PageHero({
       <div className={`relative mx-auto grid max-w-[84rem] items-center gap-12 px-5 pt-10 pb-16 sm:px-8 sm:pb-20 lg:pt-14 lg:pb-24 ${image || portrait ? "lg:grid-cols-[1.1fr_0.9fr] lg:gap-16" : ""}`}>
         <div className="min-w-0">
           <Reveal instant>
+            <JsonLd data={breadcrumbLd([{ name: "Home", path: "/" }, { name: label }], SITE_URL)} />
             <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-1.5 text-[0.8125rem] text-blue-100">
               <Link href="/" className="underline-offset-4 hover:text-white hover:underline">
                 Home

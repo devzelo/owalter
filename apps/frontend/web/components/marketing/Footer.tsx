@@ -10,6 +10,8 @@ import {
   Twitter,
 } from "lucide-react";
 import { Logo } from "@owalter/ui/brand/Logo";
+import { TikTok } from "@/components/brand/TikTokIcon";
+import { LEGAL_DOCS } from "@/lib/data/legal";
 import { PRACTICE } from "@/lib/data/site";
 
 const COLUMNS = [
@@ -52,16 +54,19 @@ const COLUMNS = [
   },
 ];
 
+const LEGAL = [LEGAL_DOCS.privacy, LEGAL_DOCS.terms, LEGAL_DOCS.notice];
+
 const SOCIAL = [
   { icon: Facebook, href: PRACTICE.social.facebook, label: "Facebook" },
   { icon: Instagram, href: PRACTICE.social.instagram, label: "Instagram" },
   { icon: Youtube, href: PRACTICE.social.youtube, label: "YouTube" },
   { icon: Twitter, href: PRACTICE.social.twitter, label: "X / Twitter" },
+  { icon: TikTok, href: PRACTICE.social.tiktok, label: "TikTok" },
 ];
 
 export function Footer() {
   return (
-    <footer className="overflow-hidden bg-blue-950 text-ink-300">
+    <footer className="overflow-hidden bg-blue-950 text-ink-300 [contain-intrinsic-size:auto_40rem] [content-visibility:auto]">
       <div className="mx-auto max-w-[84rem] px-5 pt-16 pb-10 sm:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_2.7fr]">
           <div className="min-w-0">
@@ -147,9 +152,21 @@ export function Footer() {
         </div>
 
         <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pt-7 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-white/60">
-            © 2026 {PRACTICE.legalName}. All rights reserved.
-          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5">
+            <p className="text-xs text-white/60">© 2026 {PRACTICE.legalName}. All rights reserved.</p>
+            <ul className="flex flex-wrap gap-x-5 gap-y-1">
+              {LEGAL.map((d) => (
+                <li key={d.path}>
+                  <Link
+                    href={d.path}
+                    className="text-xs text-white/60 underline-offset-2 transition-colors hover:text-white hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+                  >
+                    {d.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
           <p className="max-w-xl text-xs text-white/60">
             Information on this site is for general education and is not a
             substitute for individual medical advice.
