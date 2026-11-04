@@ -9,8 +9,11 @@ rendered page.
 tools/migrate-old-site/snapshot.sh backups/orlandowalters-public-$(date +%F)
 
 # 2. Articles, condition pages and images into the web app
-python -m pip install --user pillow        # once; converts PNGs with no WebP copy
+python -m pip install --user pillow defusedxml   # once: image conversion, safe feed parsing
 python tools/migrate-old-site/extract.py backups/orlandowalters-public-YYYY-MM-DD
+
+# 3. Podcast (rss.com feed) and videos (old /videos page, titles via YouTube oEmbed)
+python tools/migrate-old-site/media.py backups/orlandowalters-public-YYYY-MM-DD
 ```
 
 Writes:
@@ -19,6 +22,10 @@ Writes:
   one file per article, plus `index.json` with the listing metadata.
 - `apps/frontend/web/content/services/<area>.json`: the five `/services/`
   pages.
+- `apps/frontend/web/content/podcast.json`: every episode, with show notes,
+  duration and the rss.com id the player needs.
+- `apps/frontend/web/content/videos.json`: 68 videos in 7 series, with
+  thumbnails in `public/images/videos/`.
 - `apps/frontend/web/public/images/blog/` and `public/images/services/`:
   every image as WebP, at most 1200 px wide.
 

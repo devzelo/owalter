@@ -3,14 +3,15 @@ import { JsonLd, breadcrumbLd } from "@/components/marketing/JsonLd";
 import { SITE_URL } from "@/lib/site-url";
 import { OG_IMAGES } from "@/lib/og";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight, CalendarDays, ExternalLink, Headphones, Mic, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Headphones, Mic, Play } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
-import { cn } from "@owalter/ui/lib/utils";
 import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { Reveal } from "@/components/marketing/Reveal";
 import { Headline, Section } from "@/components/marketing/Section";
 import { DarkBand, DarkBreadcrumbs, EpisodeCard, PortraitAvatar, Rings } from "@/components/resources/ResourceParts";
 import { EPISODES, PODCAST, getEpisode, relatedEpisodes } from "@/lib/data/media";
+import { ArticleBody } from "@/components/resources/ArticleBody";
+import { EpisodePlayer } from "@/components/resources/EpisodePlayer";
 
 export function generateStaticParams() {
   return EPISODES.map((e) => ({ slug: e.slug }));
@@ -38,8 +39,6 @@ export async function generateMetadata({
   };
 }
 
-/** Bar heights for the decorative waveform: fixed, so every render matches. */
-const WAVE = Array.from({ length: 64 }, (_, i) => 20 + Math.abs(Math.sin(i * 0.7) * 70) + (i % 5) * 4);
 
 export default async function EpisodePage({
   params,
@@ -94,10 +93,9 @@ export default async function EpisodePage({
               </div>
 
               <div className="mt-8 flex flex-wrap gap-3">
-                <Button href={ep.listenUrl} size="lg" pill>
+                <Button href="#player" size="lg" pill>
                   <Play size={17} aria-hidden className="fill-current" />
-                  Listen to this episode<span className="sr-only"> on rss.com (opens in a new tab)</span>
-                  <ExternalLink size={14} aria-hidden />
+                  Listen to this episode
                 </Button>
                 <Button href={PODCAST.homeUrl} variant="outline" size="lg" pill>
                   <Headphones size={16} aria-hidden />
@@ -113,49 +111,30 @@ export default async function EpisodePage({
       <section className="bg-white py-14 sm:py-20">
         <div className="mx-auto grid max-w-5xl gap-6 px-5 sm:px-8 lg:grid-cols-[1.6fr_1fr]">
           <div className="min-w-0 space-y-6">
-            {/* The audio is hosted on rss.com, so this links out rather than
-                embedding a player we can't control. */}
-            <Reveal>
-              <div className="overflow-hidden rounded-[1.75rem] border border-ink-100 bg-white shadow-[var(--shadow-soft)]">
-                <div className="flex flex-wrap items-center gap-4 border-b border-ink-100 bg-cream-100 p-5">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-flame-550 text-white">
-                    <Play size={19} aria-hidden className="ml-0.5 fill-current" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-[0.9375rem] font-bold text-ink-900">{ep.title}</p>
-                    <p className="text-[0.8125rem] text-ink-600">
-                      {PODCAST.name} · S{ep.season} E{ep.episode}
-                    </p>
-                  </div>
-                  <Button href={ep.listenUrl} variant="dark" size="md" pill>
-                    Open player<span className="sr-only"> on rss.com (opens in a new tab)</span>
-                    <ExternalLink size={13} aria-hidden />
-                  </Button>
-                </div>
-                <div className="p-5 sm:p-6">
-                  <div aria-hidden className="flex h-16 items-end gap-[3px] overflow-hidden">
-                    {WAVE.map((h, i) => (
-                      <span key={i} className={cn("flex-1 rounded-full", i < 18 ? "bg-flame-300" : "bg-blue-100")} style={{ height: `${h}%` }} />
-                    ))}
-                  </div>
-                  <p className="mt-4 text-[0.8125rem] leading-relaxed text-ink-600">
-                    Playback is hosted on rss.com. Opening the player keeps your listening history with the podcast host.
-                  </p>
-                </div>
-              </div>
+            <Reveal className="scroll-mt-28">
+              <div id="player" />
+              <EpisodePlayer
+                rssId={ep.rssId}
+                title={ep.title}
+                meta={`${PODCAST.name} · S${ep.season} E${ep.episode}${ep.durationSeconds ? ` · ${Math.round(ep.durationSeconds / 60)} min` : ""}`}
+              />
             </Reveal>
 
             <Reveal delay={60}>
               <div className="rounded-[1.75rem] border border-ink-100 bg-white p-7">
                 <h2 className="font-display text-xl font-bold text-ink-900">About this episode</h2>
-                <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-600">
-                  Episode notes are published with the audio on rss.com. Open the player above for the full description,
-                  and subscribe there to get new episodes as they land.
-                </p>
-                <ul className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-ink-700">
+                {ep.notes.length > 0 ? (
+                  <div className="mt-4">
+                    <ArticleBody blocks={ep.notes} />
+                  </div>
+                ) : (
+                  <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-600">No show notes were published with this episode.</p>
+                )}
+                <ul className="mt-6 flex flex-wrap gap-2 text-xs font-semibold text-ink-700">
                   <li className="rounded-full bg-cream-100 px-3 py-1">Season {ep.season}</li>
                   <li className="rounded-full bg-cream-100 px-3 py-1">Episode {ep.episode}</li>
                   <li className="rounded-full bg-cream-100 px-3 py-1">{ep.date}</li>
+                  {ep.durationSeconds && <li className="rounded-full bg-cream-100 px-3 py-1">{Math.round(ep.durationSeconds / 60)} min</li>}
                 </ul>
               </div>
             </Reveal>

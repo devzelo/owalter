@@ -39,3 +39,7 @@ docs/contract/
 
 # Local source and docs backups (tar.gz), never committed
 backups/
+
+# Python bytecode (tools/)
+__pycache__/
+*.pyc
