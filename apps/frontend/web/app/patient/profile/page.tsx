@@ -34,8 +34,15 @@ import { TextInput, SelectInput, TextArea, Toggle } from "@owalter/ui/components
 import { useToast } from "@owalter/ui/components/Toast";
 import { CURRENT_PATIENT } from "@/lib/data/people";
 import { APPOINTMENTS } from "@/lib/data/clinical";
+import { LivePatientProfile } from "@/components/portal/LivePatientProfile";
+import { api } from "@/lib/api";
 
 export default function PatientProfilePage() {
+  return api ? <LivePatientProfile /> : <DemoPatientProfile />;
+}
+
+/** The client-approved prototype, on sample data. */
+function DemoPatientProfile() {
   const { toast } = useToast();
   const [tab, setTab] = useState("personal");
   const [editing, setEditing] = useState(false);

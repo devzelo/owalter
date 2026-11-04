@@ -8,6 +8,7 @@ import type { ErrorCode } from "@owalter/contracts";
 import { isDbReady } from "@owalter/db";
 import type { Env } from "./env.js";
 import type { AppEnv } from "./types.js";
+import { accountRoutes } from "./account/routes.js";
 import { adminAuditRoutes } from "./admin/audit.js";
 import { adminUserRoutes } from "./admin/users.js";
 import { appointmentRoutes } from "./appointments/routes.js";
@@ -166,6 +167,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   );
   app.route("/auth", authRoutes(env, hasher, box));
   app.route("/auth/mfa", mfaRoutes(box, mailer));
+  app.route("/account", accountRoutes(env, mailer));
   app.route("/auth/password", passwordRoutes(mailer, hasher));
   app.route("/auth/admin", adminAuthRoutes(env, box, hasher));
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));

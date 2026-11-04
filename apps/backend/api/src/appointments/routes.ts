@@ -23,7 +23,7 @@ import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
 import type { Mailer } from "../lib/mailer.js";
-import { NOTICES, sendNotice } from "../lib/notices.js";
+import { NOTICES, sendNotice, wantsAppointmentEmails } from "../lib/notices.js";
 import * as limiter from "../lib/rate-limit.js";
 import type { SecretBox } from "../lib/secret-box.js";
 import { availabilityOf, busyBetween, isListable, type PlainProfile } from "../therapists/routes.js";
@@ -125,9 +125,11 @@ export async function cancelFutureAppointments(
   );
   const otherSide = "patientId" in account ? "therapistId" : "patientId";
   const others = await User.find({ _id: { $in: [...new Set(affected.map((a) => String(a[otherSide])))] } })
-    .select("email")
+    .select("email notificationPrefs")
     .lean();
-  for (const other of others) if (other.email) sendNotice(mailer, other.email, NOTICES.appointmentUpdate());
+  for (const other of others) {
+    if (other.email && wantsAppointmentEmails(other)) sendNotice(mailer, other.email, NOTICES.appointmentUpdate());
+  }
   return affected.length;
 }
 
@@ -168,8 +170,8 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
 
   const notifyOther = async (c: Context<AppEnv>, doc: Lean) => {
     const otherId = c.get("user")!.role === "patient" ? doc.therapistId : doc.patientId;
-    const other = await User.findById(otherId).select("email").lean();
-    if (other?.email) sendNotice(mailer, other.email, NOTICES.appointmentUpdate());
+    const other = await User.findById(otherId).select("email notificationPrefs").lean();
+    if (other?.email && wantsAppointmentEmails(other)) sendNotice(mailer, other.email, NOTICES.appointmentUpdate());
   };
 
   /**
@@ -269,7 +271,7 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
       status: "approved",
       isVerified: true,
     })
-      .select("email")
+      .select("email notificationPrefs")
       .lean();
     const profile = therapist ? await TherapistProfile.findOne({ userId: therapist._id }).lean() : null;
     if (!therapist || !profile || !isListable(profile)) fail(404, "not_found", "Therapist not found.");
@@ -322,7 +324,7 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
 
     const doc = created.toObject() as Lean;
     await audit(c, { action: "appointment.create", outcome: "success", targetType: "appointment", targetId: String(doc._id) });
-    if (therapist.email) sendNotice(mailer, therapist.email, NOTICES.appointmentUpdate());
+    if (therapist.email && wantsAppointmentEmails(therapist)) sendNotice(mailer, therapist.email, NOTICES.appointmentUpdate());
     const [dto] = await toDtos([doc]);
     const body: AppointmentResponse = { appointment: dto! };
     return c.json(body, 201);

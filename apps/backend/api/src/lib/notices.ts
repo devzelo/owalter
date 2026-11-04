@@ -69,11 +69,26 @@ export const NOTICES = {
       "If you didn't ask for this, contact the practice straight away.",
     ].join("\n"),
   }),
+  passwordChanged: () => ({
+    subject: "Your Owalter password was changed",
+    text: [
+      "The password for your Owalter account was just changed. Any other browser signed in to it was signed out.",
+      "",
+      "If you didn't do this, reset your password with \"Forgot Password\" and contact the practice straight away.",
+    ].join("\n"),
+  }),
   therapistApproved: () => ({
     subject: "Your Owalter account is approved",
     text: "Your therapist account has been approved. Sign in to finish your schedule and start taking bookings.",
   }),
 };
+
+/**
+ * Whether to send someone "You have an appointment update" (plan §6.1). On
+ * unless they turned it off; load `notificationPrefs` with their email.
+ */
+export const wantsAppointmentEmails = (user: { notificationPrefs?: { appointmentEmails?: boolean | null } | null }) =>
+  user.notificationPrefs?.appointmentEmails !== false;
 
 /**
  * Sends without waiting. A slow or failed email mustn't delay or fail the

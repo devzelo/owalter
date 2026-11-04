@@ -107,7 +107,7 @@ afterAll(async () => {
 beforeEach(async () => {
   outbox.length = 0;
   await Promise.all([RateLimit.deleteMany({}), WebSession.deleteMany({}), AuditLog.deleteMany({}), OneTimeCode.deleteMany({})]);
-  await User.updateOne({ _id: docId }, { $unset: { mfaEnabledAt: 1, totpSecretEnc: 1, totpLastStep: 1, totpPendingEnc: 1 } });
+  await User.updateMany({}, { $unset: { mfaEnabledAt: 1, totpSecretEnc: 1, totpLastStep: 1, totpPendingEnc: 1 } });
 });
 
 describe("two-step sign-in for therapists", () => {
@@ -192,10 +192,13 @@ describe("two-step sign-in for therapists", () => {
     expect(outbox.at(-1)?.subject).toContain("is off");
   });
 
-  it("is for therapists only", async () => {
-    const res = await send("/auth/login", PATIENT);
-    const patient = cookieFrom(res)!;
-    expect((await send("/auth/mfa/setup", undefined, patient)).status).toBe(403);
+  it("is for patients too (plan §6.1), and needs a session", async () => {
+    const patient = cookieFrom(await send("/auth/login", PATIENT))!;
+    const setup = mfaSetupResponseSchema.parse(await (await send("/auth/mfa/setup", undefined, patient)).json());
+    expect((await send("/auth/mfa/enable", { password: PATIENT.password, code: totp(setup.secret) }, patient)).status).toBe(200);
+    await User.updateOne({ email: PATIENT.email }, { $set: { totpLastStep: 0 } });
+    expect((await errorOf(await send("/auth/login", PATIENT))).code).toBe("mfa_required");
+    expect((await send("/auth/login", { ...PATIENT, code: totp(setup.secret) })).status).toBe(200);
     expect((await send("/auth/mfa/setup")).status).toBe(401);
   });
 

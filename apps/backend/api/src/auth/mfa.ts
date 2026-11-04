@@ -41,15 +41,15 @@ export async function claimTotpStep(userId: Types.ObjectId | string, step: numbe
 }
 
 /**
- * Optional two-step sign-in for therapists, reusing the admin portal's TOTP
- * (Development Agreement §11.1). Setting up issues a secret that does nothing
+ * Optional two-step sign-in for patients and therapists, reusing the admin
+ * portal's TOTP (Development Agreement §11.1). Setting up issues a secret that does nothing
  * until a code from the app confirms it. Turning it on or off takes the
  * password and a current code, so a borrowed session can't do either, and
  * each change is emailed as a notice.
  */
 export function mfaRoutes(box: SecretBox, mailer: Mailer) {
   const r = new Hono<AppEnv>();
-  r.use("*", requireRole("therapist"));
+  r.use("*", requireRole("patient", "therapist"));
 
   r.get("/", async (c) => {
     const user = await User.findById(c.get("user")!.id).select("mfaEnabledAt").lean();

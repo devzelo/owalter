@@ -1,4 +1,6 @@
 import {
+  accountResponseSchema,
+  accountSessionsResponseSchema,
   adminContactRequestResponseSchema,
   adminContactRequestsResponseSchema,
   adminDeleteUserResponseSchema,
@@ -15,9 +17,11 @@ import {
   mfaStatusResponseSchema,
   okResponseSchema,
   publicBookingResponseSchema,
+  revokeSessionsResponseSchema,
   slotsResponseSchema,
   therapistProfileResponseSchema,
   therapistsResponseSchema,
+  type AccountUpdateInput,
   type AdminContactRequestsQuery,
   type AdminDeleteUserInput,
   type AdminLoginInput,
@@ -27,6 +31,7 @@ import {
   type AuditExportQuery,
   type AuditQuery,
   type AuthResponse,
+  type ChangePasswordInput,
   type ConfirmAppointmentInput,
   type ContactInput,
   type CreateAppointmentInput,
@@ -167,7 +172,19 @@ export function createApiClient(baseUrl: string) {
     rescheduleAppointment: (id: string, input: RescheduleAppointmentInput) =>
       request(`/appointments/${id}/reschedule`, appointmentResponseSchema, { method: "POST", body: input }),
 
-    /** Two-step sign-in (therapists). */
+    /** Your own account: contact details, email choices, password, signed-in browsers. */
+    account: () => request("/account", accountResponseSchema),
+    updateAccount: (input: AccountUpdateInput) => request("/account", accountResponseSchema, { method: "PUT", body: input }),
+    /** Signs every other browser out; this one stays signed in. */
+    changePassword: (input: ChangePasswordInput) =>
+      request("/account/password", okResponseSchema, { method: "POST", body: input }),
+    accountSessions: () => request("/account/sessions", accountSessionsResponseSchema),
+    revokeAccountSession: (id: string) =>
+      request(`/account/sessions/${id}/revoke`, okResponseSchema, { method: "POST" }),
+    revokeOtherSessions: () =>
+      request("/account/sessions/revoke-others", revokeSessionsResponseSchema, { method: "POST" }),
+
+    /** Two-step sign-in (patients and therapists). */
     mfaStatus: () => request("/auth/mfa", mfaStatusResponseSchema),
     mfaSetup: () => request("/auth/mfa/setup", mfaSetupResponseSchema, { method: "POST" }),
     mfaEnable: (input: MfaChangeInput) => request("/auth/mfa/enable", okResponseSchema, { method: "POST", body: input }),

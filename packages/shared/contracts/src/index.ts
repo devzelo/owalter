@@ -55,7 +55,7 @@ export const loginInputSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginInputSchema>;
 
-/* ---- Two-step sign-in for therapists (optional; always on for admins) ---- */
+/* ---- Two-step sign-in for patients and therapists (optional; always on for admins) ---- */
 
 export const mfaStatusResponseSchema = z.object({ enabled: z.boolean() });
 export type MfaStatusResponse = z.infer<typeof mfaStatusResponseSchema>;
@@ -160,6 +160,75 @@ export type VerifyEmailInput = z.infer<typeof verifyEmailInputSchema>;
 
 export const resendVerificationInputSchema = z.object({ email: emailSchema });
 export type ResendVerificationInput = z.infer<typeof resendVerificationInputSchema>;
+
+/* ---- Your account: contact details, password, sessions, emails (plan §6.1) ---- */
+
+/**
+ * Emails a person may turn off. Security emails (a changed password,
+ * two-step sign-in turned on or off) always go out, so they aren't listed.
+ */
+export const notificationPrefsSchema = z.object({
+  /** "You have an appointment update": a notice only, never the details. */
+  appointmentEmails: z.boolean(),
+});
+export type NotificationPrefs = z.infer<typeof notificationPrefsSchema>;
+
+export const accountSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  gender: z.enum(GENDERS).nullable(),
+  role: portalSchema,
+  /** When the account was created, ISO. */
+  memberSince: z.string(),
+  mfaEnabled: z.boolean(),
+  notifications: notificationPrefsSchema,
+});
+export type Account = z.infer<typeof accountSchema>;
+
+export const accountResponseSchema = z.object({ account: accountSchema });
+export type AccountResponse = z.infer<typeof accountResponseSchema>;
+
+/** Any of these, alone or together: the profile sends its fields, settings sends the email choices. */
+export const accountUpdateInputSchema = z
+  .object({
+    name: z.string().trim().min(2, "Enter your full name").max(120),
+    phone: z.string().trim().min(7, "Enter a contact number").max(30),
+    gender: z.enum(GENDERS, { error: "Select an option" }),
+    notifications: notificationPrefsSchema,
+  })
+  .partial()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change");
+export type AccountUpdateInput = z.infer<typeof accountUpdateInputSchema>;
+
+export const changePasswordInputSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password").max(200),
+    newPassword: newPasswordSchema,
+  })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    path: ["newPassword"],
+    message: "Choose a new password, not the one you have now",
+  });
+export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
+
+/** One signed-in browser. `current` is the one making the request. */
+export const accountSessionSchema = z.object({
+  id: z.string(),
+  /** "Chrome on Windows", from the browser's user agent. */
+  device: z.string(),
+  ip: z.string(),
+  signedInAt: z.string(),
+  lastSeenAt: z.string(),
+  current: z.boolean(),
+});
+export type AccountSession = z.infer<typeof accountSessionSchema>;
+
+export const accountSessionsResponseSchema = z.object({ sessions: z.array(accountSessionSchema) });
+export type AccountSessionsResponse = z.infer<typeof accountSessionsResponseSchema>;
+
+export const revokeSessionsResponseSchema = z.object({ revoked: z.number().int().nonnegative() });
+export type RevokeSessionsResponse = z.infer<typeof revokeSessionsResponseSchema>;
 
 /* ---- Therapists: schedule, services and the directory ---- */
 

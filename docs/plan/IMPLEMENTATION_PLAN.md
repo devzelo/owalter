@@ -291,6 +291,12 @@ Known gap: the tests run MongoDB 7.0 while Atlas runs 8.0. D: is too full to dow
 
 ## §6 Portal features on real data, 25–30 days
 
+**Status (2026-11-04):** in progress on branch `section-6/portal-features`.
+
+- **Design:** every portal and admin page now uses the public site's design: the navy band with the light/bold headline on every page, dashboards laid out like the homepage hero, pill buttons, image-card quick actions (docs/design/MASTER.md, Portals).
+- **6.1 done for patients:** `/patient/profile` (name, phone, gender) and `/patient/settings` are live. Settings, for patients and therapists, covers the password change (signs other browsers out, emails a notice), optional two-step sign-in (now open to patients), the browsers signed in (sign one out, or all the others), and appointment emails on or off (security notices always go out). Verified by 193 API tests, 136 regression checks, the 96-step journey, 40 follow-up checks and the new 45-check `e2e/account.mjs`.
+- **Left from 6.1:** changing the sign-in email (needs a code sent to the new address; the profile says to contact the practice meanwhile), and a therapist's own name and phone (their practice details are in Profile).
+
 Build in this order, re-enabling each screen hidden in §1 as it lands:
 
 | # | Feature | Backend | Frontend | Effort |

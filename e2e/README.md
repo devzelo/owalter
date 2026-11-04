@@ -25,6 +25,7 @@ mkdir -p shots
 node regressions.mjs shots            # dates in four time zones; nothing invented in live mode; phones
 node journey.mjs dev.log shots        # sign-up → booking → therapist → admin, with accessibility scans
 node followup.mjs shots               # reactivation, schedule changes, every width from 320 to 1440
+node account.mjs dev.log shots        # profile, password, two-step sign-in, signed-in browsers, emails (puts the seeded patient back)
 ```
 
 **Other ports:** if 3000, 3001 or 4000 are taken, run the stack elsewhere

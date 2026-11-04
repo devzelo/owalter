@@ -127,8 +127,10 @@ function LiveGate({
     router.replace(`/login?${params}`);
   });
 
+  const refresh = useCallback(() => check(false), [check]);
+
   if (state.kind === "ready") {
-    const session: PortalSession = { user: state.user, signOut };
+    const session: PortalSession = { user: state.user, signOut, refresh };
     return <SessionContext.Provider value={session}>{children(session)}</SessionContext.Provider>;
   }
 

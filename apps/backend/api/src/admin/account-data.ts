@@ -3,6 +3,7 @@ import { DELETED_ACCOUNT_ID as DELETED_ID, type AdminDeleteUserResponse, type Ad
 import { Appointment, OneTimeCode, TherapistProfile, User, WebSession, type AppointmentDoc } from "@owalter/db";
 import { appointmentDtos } from "../appointments/routes.js";
 import { roleForUserType } from "../auth/roles.js";
+import { wantsAppointmentEmails } from "../lib/notices.js";
 import type { SecretBox } from "../lib/secret-box.js";
 import { toDto as therapistProfileDto, type PlainProfile } from "../therapists/routes.js";
 
@@ -91,10 +92,10 @@ export async function deleteAccount(
         );
         const others = await User.find(
           { _id: { $in: upcoming.map((a) => (a as Record<string, unknown>)[otherSide]) } },
-          { email: 1 },
+          { email: 1, notificationPrefs: 1 },
           { session },
         ).lean();
-        result.notify = others.map((o) => o.email).filter(Boolean);
+        result.notify = others.filter(wantsAppointmentEmails).map((o) => o.email).filter(Boolean);
         result.cancelled = upcoming.length;
       }
 

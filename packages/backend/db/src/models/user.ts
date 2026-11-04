@@ -32,7 +32,14 @@ const userSchema = new Schema(
     photo: String,
     termsAcceptedAt: Date,
     /**
-     * Optional two-step sign-in (therapists). The authenticator secret is
+     * Emails the person may turn off (plan §6.1). Unset means on, so accounts
+     * made before this field existed keep getting them.
+     */
+    notificationPrefs: {
+      appointmentEmails: Boolean,
+    },
+    /**
+     * Optional two-step sign-in (patients and therapists). The authenticator secret is
      * sealed with MFA_ENCRYPTION_KEY; `totpLastStep` stops a code being used
      * twice. A secret being set up waits in `totpPendingEnc` until the person
      * proves their app has it.
