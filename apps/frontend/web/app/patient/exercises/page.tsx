@@ -34,6 +34,8 @@ import { CATEGORICAL } from "@owalter/ui/charts/palette";
 import { useToast } from "@owalter/ui/components/Toast";
 import { EXERCISES, type Exercise } from "@/lib/data/clinical";
 import { cn } from "@owalter/ui/lib/utils";
+import { LivePatientExercises } from "@/components/portal/LivePatientExercises";
+import { api } from "@/lib/api";
 
 const BODY_PARTS = ["All", "Knee", "Hamstring", "Hip", "Shoulder", "Core", "Calf", "Spine", "Adductors"];
 const DIFF_TONE = { Easy: "mint", Moderate: "amber", Hard: "rose" } as const;
@@ -45,6 +47,11 @@ const WEEKLY = {
 };
 
 export default function ExercisesPage() {
+  return api ? <LivePatientExercises /> : <DemoExercises />;
+}
+
+/** The client-approved prototype, on sample data. */
+function DemoExercises() {
   const { toast } = useToast();
   const [tab, setTab] = useState("today");
   const [part, setPart] = useState("All");
@@ -93,7 +100,7 @@ export default function ExercisesPage() {
         action={
           <>
             <Button
-              variant="outline"
+              variant="glass"
               size="md"
               onClick={() => {
                 setDone([]);

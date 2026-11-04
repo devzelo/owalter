@@ -67,7 +67,8 @@ export default function ReportsPage() {
         crumbs={[{ label: "Therapist", href: "/therapist" }, { label: "Reports" }]}
         action={
           <>
-            <div className="w-44">
+            {/* White behind the field: its translucent fill turns grey on the navy band */}
+            <div className="w-44 rounded-2xl bg-white">
               <SelectInput
                 aria-label="Report period"
                 value={period}

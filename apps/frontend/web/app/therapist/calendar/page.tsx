@@ -24,6 +24,8 @@ import { SelectInput, TextInput, TextArea } from "@owalter/ui/components/Field";
 import { useToast } from "@owalter/ui/components/Toast";
 import { CALENDAR_EVENTS, THERAPIST_SCHEDULE } from "@/lib/data/clinical";
 import { cn } from "@owalter/ui/lib/utils";
+import { LiveTherapistCalendar } from "@/components/portal/LiveTherapistCalendar";
+import { api } from "@/lib/api";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const HOURS = ["07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
@@ -72,6 +74,11 @@ const WEEK_GRID: Record<string, { day: number; label: string; tone: string; type
 };
 
 export default function CalendarPage() {
+  return api ? <LiveTherapistCalendar /> : <DemoCalendar />;
+}
+
+/** The client-approved prototype, on sample data. */
+function DemoCalendar() {
   const { toast } = useToast();
   const [view, setView] = useState("month");
   const [selected, setSelected] = useState<number>(TODAY);
@@ -87,7 +94,7 @@ export default function CalendarPage() {
         crumbs={[{ label: "Therapist", href: "/therapist" }, { label: "Calendar" }]}
         action={
           <>
-            <Button href="/therapist/appointments" variant="outline" size="md">
+            <Button href="/therapist/appointments" variant="glass" size="md">
               <CalendarDays size={16} />
               List view
             </Button>

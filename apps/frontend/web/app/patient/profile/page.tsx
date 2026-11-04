@@ -34,8 +34,15 @@ import { TextInput, SelectInput, TextArea, Toggle } from "@owalter/ui/components
 import { useToast } from "@owalter/ui/components/Toast";
 import { CURRENT_PATIENT } from "@/lib/data/people";
 import { APPOINTMENTS } from "@/lib/data/clinical";
+import { LivePatientProfile } from "@/components/portal/LivePatientProfile";
+import { api } from "@/lib/api";
 
 export default function PatientProfilePage() {
+  return api ? <LivePatientProfile /> : <DemoPatientProfile />;
+}
+
+/** The client-approved prototype, on sample data. */
+function DemoPatientProfile() {
   const { toast } = useToast();
   const [tab, setTab] = useState("personal");
   const [editing, setEditing] = useState(false);
@@ -61,7 +68,7 @@ export default function PatientProfilePage() {
         action={
           editing ? (
             <>
-              <Button variant="ghost" size="md" onClick={() => setEditing(false)}>
+              <Button variant="glass" size="md" onClick={() => setEditing(false)}>
                 <X size={16} />
                 Cancel
               </Button>
@@ -73,7 +80,7 @@ export default function PatientProfilePage() {
           ) : (
             <>
               <Button
-                variant="outline"
+                variant="glass"
                 size="md"
                 onClick={() =>
                   toast({ title: "Export prepared", body: "A PDF of your record would download.", tone: "info" })
@@ -93,8 +100,9 @@ export default function PatientProfilePage() {
 
       {/* Banner */}
       <Card className="mb-6 overflow-hidden">
-        <div className="relative h-32 bg-blue-950 bg-[radial-gradient(60%_120%_at_90%_0%,rgb(43_91_169/0.55),transparent_70%),radial-gradient(45%_110%_at_0%_100%,rgb(232_81_31/0.22),transparent_70%)] sm:h-36">
-          <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-15" />
+        <div className="relative h-32 bg-cream-100 bg-[radial-gradient(60%_120%_at_92%_0%,color-mix(in_srgb,var(--accent)_16%,transparent),transparent_70%),radial-gradient(45%_110%_at_0%_100%,rgb(43_91_169/0.12),transparent_70%)] sm:h-36">
+          {/* Light: the navy band is just above, and one dark block per view is enough */}
+          <div className="pointer-events-none absolute inset-0 bg-grid-faint opacity-60" />
         </div>
         <CardBody className="pt-0">
           <div className="flex flex-wrap items-end gap-5">

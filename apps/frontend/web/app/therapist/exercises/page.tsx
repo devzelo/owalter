@@ -37,6 +37,8 @@ import { TextInput, SelectInput, TextArea } from "@owalter/ui/components/Field";
 import { useToast } from "@owalter/ui/components/Toast";
 import { EXERCISES, type Exercise } from "@/lib/data/clinical";
 import { cn } from "@owalter/ui/lib/utils";
+import { LiveExerciseLibrary } from "@/components/portal/LiveExerciseLibrary";
+import { api } from "@/lib/api";
 
 const CATEGORIES = ["All", "Strength", "Activation", "Control", "Mobility", "Plyometric", "Endurance"];
 const DIFF_TONE = { Easy: "mint", Moderate: "amber", Hard: "rose" } as const;
@@ -49,6 +51,11 @@ const USAGE: Record<string, number> = {
 };
 
 export default function TherapistExercisesPage() {
+  return api ? <LiveExerciseLibrary /> : <DemoExercises />;
+}
+
+/** The client-approved prototype, on sample data. */
+function DemoExercises() {
   const { toast } = useToast();
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
@@ -82,7 +89,7 @@ export default function TherapistExercisesPage() {
         action={
           <>
             <Button
-              variant="outline"
+              variant="glass"
               size="md"
               onClick={() => toast({ title: "Upload dialog", body: "Video upload is UI-only in this demo.", tone: "info" })}
             >

@@ -19,7 +19,9 @@ const has = (t) => page.evaluate((x) => document.body.innerText.toLowerCase().in
 const go = async (path, base = WEB) => { await page.goto(`${base}${path}`, { waitUntil: "networkidle2" }); await sleep(500); };
 
 await go("/patient");
-for (const t of ["Demonstration data", "Good morning, Jordan", "Recovery score", "Pain level", "Recovery trend", "Today's exercises", "Active program", "Recent activity", "Quick actions", "Invite your therapist", "Join session", "Message therapist"]) check(`demo patient dashboard keeps: ${t}`, await has(t));
+for (const t of ["Demonstration data", "Good morning, Jordan", "Recovery score", "Pain level", "Recovery trend", "Today's exercises", "Active program", "Recent activity", "Quick actions", "Join session", "Message therapist"]) check(`demo patient dashboard keeps: ${t}`, await has(t));
+// The invite card offered something that doesn't exist; the sidebar now gives the practice's phone instead.
+check("patient sidebar: no invite offer, the practice's phone instead", !(await has("Invite your therapist")) && (await has("Questions about your care?")) && (await page.$('aside a[href="tel:+19546483977"]')) !== null);
 check("demo keeps the header search", (await page.$('input[type="search"]')) !== null);
 await page.screenshot({ path: `${SHOTS}/demo-patient-dashboard.png` });
 
@@ -40,7 +42,7 @@ check("demo directory buttons stay on one line", nowrap);
 await page.screenshot({ path: `${SHOTS}/demo-find-therapist.png` });
 
 await go("/therapist");
-for (const t of ["Demonstration data", "Revenue this month", "Average rating", "Needs attention", "Caseload by condition", "Next payout", "Quick actions", "Refer a colleague", "New appointment", "Full calendar"]) check(`demo therapist dashboard keeps: ${t}`, await has(t));
+for (const t of ["Demonstration data", "Revenue this month", "Average rating", "Needs attention", "Caseload by condition", "Next payout", "Quick actions", "New appointment", "Full calendar"]) check(`demo therapist dashboard keeps: ${t}`, await has(t));
 
 await go("/therapist/appointments");
 for (const t of ["Calendar view", "New appointment", "Booking requests", "Priya Naidoo", "Availability", "Monday – Thursday"]) check(`demo therapist appointments keeps: ${t}`, await has(t));

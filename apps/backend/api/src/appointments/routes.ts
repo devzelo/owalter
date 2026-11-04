@@ -7,12 +7,15 @@ import {
   DELETED_ACCOUNT_NAME,
   MAX_OPEN_REQUESTS,
   appointmentsQuerySchema,
+  appointmentsRangeQuerySchema,
   confirmAppointmentInputSchema,
   createAppointmentInputSchema,
   rescheduleAppointmentInputSchema,
   type Appointment as AppointmentDto,
   type AppointmentResponse,
   type AppointmentsResponse,
+  type AppointmentsRangeResponse,
+  type NotificationEvent,
   type ServiceType,
 } from "@owalter/contracts";
 import { Appointment, TherapistProfile, User, type AppointmentDoc } from "@owalter/db";
@@ -23,7 +26,7 @@ import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
 import type { Mailer } from "../lib/mailer.js";
-import { NOTICES, sendNotice } from "../lib/notices.js";
+import { notifyAppointment } from "../notifications/notify.js";
 import * as limiter from "../lib/rate-limit.js";
 import type { SecretBox } from "../lib/secret-box.js";
 import { availabilityOf, busyBetween, isListable, type PlainProfile } from "../therapists/routes.js";
@@ -125,9 +128,14 @@ export async function cancelFutureAppointments(
   );
   const otherSide = "patientId" in account ? "therapistId" : "patientId";
   const others = await User.find({ _id: { $in: [...new Set(affected.map((a) => String(a[otherSide])))] } })
-    .select("email")
+    .select("email notificationPrefs")
     .lean();
-  for (const other of others) if (other.email) sendNotice(mailer, other.email, NOTICES.appointmentUpdate());
+  const byId = new Map(others.map((o) => [String(o._id), o]));
+  const items = affected.flatMap((a) => {
+    const to = byId.get(String(a[otherSide]));
+    return to ? [{ to, appointmentId: a._id }] : [];
+  });
+  await notifyAppointment(mailer, items, "appointment.cancelled", "practice");
   return affected.length;
 }
 
@@ -166,10 +174,11 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
     return id;
   };
 
-  const notifyOther = async (c: Context<AppEnv>, doc: Lean) => {
-    const otherId = c.get("user")!.role === "patient" ? doc.therapistId : doc.patientId;
-    const other = await User.findById(otherId).select("email").lean();
-    if (other?.email) sendNotice(mailer, other.email, NOTICES.appointmentUpdate());
+  /** Tells the other side of an appointment what the viewer just did to it. */
+  const notifyOther = async (c: Context<AppEnv>, doc: Lean, event: NotificationEvent) => {
+    const role = c.get("user")!.role as "patient" | "therapist";
+    const other = await User.findById(role === "patient" ? doc.therapistId : doc.patientId).select("email notificationPrefs").lean();
+    if (other) await notifyAppointment(mailer, [{ to: other, appointmentId: doc._id }], event, role);
   };
 
   /**
@@ -180,6 +189,7 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
   const transition = async (
     c: Context<AppEnv>,
     action: string,
+    event: NotificationEvent,
     condition: Record<string, unknown>,
     set: Record<string, unknown>,
   ) => {
@@ -196,24 +206,28 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
       fail(409, "invalid_state", NOT_CHANGEABLE);
     }
     await audit(c, { action, outcome: "success", targetType: "appointment", targetId: id });
-    await notifyOther(c, doc);
+    await notifyOther(c, doc, event);
     const [dto] = await toDtos([doc]);
     const body: AppointmentResponse = { appointment: dto! };
     return c.json(body);
   };
 
+  /**
+   * A request nobody answered before its time is off. A confirmed session
+   * stays confirmed until the therapist marks it held: the record never
+   * claims a session took place on its own.
+   */
+  const lapseUnanswered = (owner: ReturnType<typeof ownerFilter>, now: Date) =>
+    Appointment.updateMany(
+      { ...owner, status: "requested", startsAt: { $lte: now } },
+      { $set: { status: "cancelled", active: false, cancelledBy: null } },
+    );
+
   r.get("/", requireRole("patient", "therapist"), zValidator("query", appointmentsQuerySchema, validationHook), async (c) => {
     const owner = ownerFilter(c);
     const { before } = c.req.valid("query");
     const now = new Date();
-
-    // A request nobody answered before its time is off. A confirmed session
-    // stays confirmed until the therapist marks it held: the record never
-    // claims a session took place on its own.
-    await Appointment.updateMany(
-      { ...owner, status: "requested", startsAt: { $lte: now } },
-      { $set: { status: "cancelled", active: false, cancelledBy: null } },
-    );
+    await lapseUnanswered(owner, now);
 
     // Everything from now on, then history a page at a time, newest first.
     let upcoming: Lean[] = [];
@@ -247,6 +261,26 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
     return c.json(body);
   });
 
+  /** The calendar (plan §6.3): everything overlapping a range, oldest first. Declined requests never happened, so they're left out. */
+  r.get("/range", requireRole("patient", "therapist"), zValidator("query", appointmentsRangeQuerySchema, validationHook), async (c) => {
+    const owner = ownerFilter(c);
+    const { from, to } = c.req.valid("query");
+    await lapseUnanswered(owner, new Date());
+    const docs = await Appointment.find({
+      ...owner,
+      status: { $ne: "declined" },
+      startsAt: { $lt: new Date(to) },
+      endsAt: { $gt: new Date(from) },
+    })
+      .sort({ startsAt: 1, _id: 1 })
+      .lean();
+    if (c.get("user")!.role === "therapist") {
+      await audit(c, { action: "appointment.list", outcome: "success", meta: { count: docs.length, range: true } });
+    }
+    const body: AppointmentsRangeResponse = { appointments: await toDtos(docs) };
+    return c.json(body);
+  });
+
   r.post("/", requireRole("patient"), zValidator("json", createAppointmentInputSchema, validationHook), async (c) => {
     requirePatientData();
     const patient = c.get("user")!;
@@ -269,7 +303,7 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
       status: "approved",
       isVerified: true,
     })
-      .select("email")
+      .select("email notificationPrefs")
       .lean();
     const profile = therapist ? await TherapistProfile.findOne({ userId: therapist._id }).lean() : null;
     if (!therapist || !profile || !isListable(profile)) fail(404, "not_found", "Therapist not found.");
@@ -322,7 +356,7 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
 
     const doc = created.toObject() as Lean;
     await audit(c, { action: "appointment.create", outcome: "success", targetType: "appointment", targetId: String(doc._id) });
-    if (therapist.email) sendNotice(mailer, therapist.email, NOTICES.appointmentUpdate());
+    await notifyAppointment(mailer, [{ to: therapist, appointmentId: doc._id }], "appointment.requested", "patient");
     const [dto] = await toDtos([doc]);
     const body: AppointmentResponse = { appointment: dto! };
     return c.json(body, 201);
@@ -332,24 +366,25 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
     const seen = new Date(c.req.valid("json").startsAt);
     // Must still be the time the therapist was shown: a patient may have just moved it.
     if (seen <= new Date()) fail(409, "invalid_state", NOT_CHANGEABLE);
-    return transition(c, "appointment.confirm", { status: "requested", startsAt: seen }, { status: "confirmed" });
+    return transition(c, "appointment.confirm", "appointment.confirmed", { status: "requested", startsAt: seen }, { status: "confirmed" });
   });
 
   r.post("/:id/decline", requireRole("therapist"), (c) =>
-    transition(c, "appointment.decline", { status: "requested" }, { status: "declined", active: false, cancelledBy: "therapist" }),
+    transition(c, "appointment.decline", "appointment.declined", { status: "requested" }, { status: "declined", active: false, cancelledBy: "therapist" }),
   );
 
   r.post("/:id/cancel", requireRole("patient", "therapist"), (c) =>
     transition(
       c,
       "appointment.cancel",
+      "appointment.cancelled",
       { status: { $in: ["requested", "confirmed"] }, startsAt: { $gt: new Date() } },
       { status: "cancelled", active: false, cancelledBy: c.get("user")!.role },
     ),
   );
 
   r.post("/:id/complete", requireRole("therapist"), (c) =>
-    transition(c, "appointment.complete", { status: "confirmed", startsAt: { $lte: new Date() } }, { status: "completed", active: false }),
+    transition(c, "appointment.complete", "appointment.completed", { status: "confirmed", startsAt: { $lte: new Date() } }, { status: "completed", active: false }),
   );
 
   r.post(
@@ -402,7 +437,7 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
       if (!doc) fail(409, "invalid_state", NOT_CHANGEABLE);
 
       await audit(c, { action: "appointment.reschedule", outcome: "success", targetType: "appointment", targetId: id });
-      await notifyOther(c, doc);
+      await notifyOther(c, doc, "appointment.moved");
       const [dto] = await toDtos([doc]);
       const body: AppointmentResponse = { appointment: dto! };
       return c.json(body);

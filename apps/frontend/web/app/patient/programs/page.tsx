@@ -33,6 +33,8 @@ import { CATEGORICAL } from "@owalter/ui/charts/palette";
 import { useToast } from "@owalter/ui/components/Toast";
 import { PROGRAMS, RECOVERY_SERIES, EXERCISES, type Program } from "@/lib/data/clinical";
 import { cn } from "@owalter/ui/lib/utils";
+import { LivePatientPrograms } from "@/components/portal/LivePatientPrograms";
+import { api } from "@/lib/api";
 
 const ACCENT: Record<string, { grad: string; chip: string; ring: string }> = {
   flame: { grad: "bg-flame-550", chip: "bg-flame-50 text-flame-700", ring: "#e8511f" },
@@ -46,6 +48,11 @@ const ACCENT: Record<string, { grad: string; chip: string; ring: string }> = {
 const CATEGORIES = ["All", "Rehabilitation", "Wellness Plan", "Mental Wellness"];
 
 export default function ProgramsPage() {
+  return api ? <LivePatientPrograms /> : <DemoPrograms />;
+}
+
+/** The client-approved prototype, on sample data. */
+function DemoPrograms() {
   const { toast } = useToast();
   const [tab, setTab] = useState("all");
   const [category, setCategory] = useState("All");

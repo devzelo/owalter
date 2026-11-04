@@ -15,6 +15,7 @@ import { fail } from "../lib/http.js";
 import type { Mailer } from "../lib/mailer.js";
 import { NOTICES, sendNotice } from "../lib/notices.js";
 import * as limiter from "../lib/rate-limit.js";
+import { notifyAccount } from "../notifications/notify.js";
 import type { SecretBox } from "../lib/secret-box.js";
 import { requireRole } from "./middleware.js";
 import { generateTotpSecret, otpauthUri, verifyTotp } from "./totp.js";
@@ -41,15 +42,15 @@ export async function claimTotpStep(userId: Types.ObjectId | string, step: numbe
 }
 
 /**
- * Optional two-step sign-in for therapists, reusing the admin portal's TOTP
- * (Development Agreement §11.1). Setting up issues a secret that does nothing
+ * Optional two-step sign-in for patients and therapists, reusing the admin
+ * portal's TOTP (Development Agreement §11.1). Setting up issues a secret that does nothing
  * until a code from the app confirms it. Turning it on or off takes the
  * password and a current code, so a borrowed session can't do either, and
  * each change is emailed as a notice.
  */
 export function mfaRoutes(box: SecretBox, mailer: Mailer) {
   const r = new Hono<AppEnv>();
-  r.use("*", requireRole("therapist"));
+  r.use("*", requireRole("patient", "therapist"));
 
   r.get("/", async (c) => {
     const user = await User.findById(c.get("user")!.id).select("mfaEnabledAt").lean();
@@ -108,6 +109,7 @@ export function mfaRoutes(box: SecretBox, mailer: Mailer) {
 
     await audit(c, { action: "auth.mfa_enable", outcome: "success" });
     sendNotice(mailer, viewer.email, NOTICES.mfaTurnedOn());
+    await notifyAccount(viewer.id, "account.mfa_on");
     const body: OkResponse = { ok: true };
     return c.json(body);
   });
@@ -131,6 +133,7 @@ export function mfaRoutes(box: SecretBox, mailer: Mailer) {
 
     await audit(c, { action: "auth.mfa_disable", outcome: "success" });
     sendNotice(mailer, viewer.email, NOTICES.mfaTurnedOff());
+    await notifyAccount(viewer.id, "account.mfa_off");
     const body: OkResponse = { ok: true };
     return c.json(body);
   });

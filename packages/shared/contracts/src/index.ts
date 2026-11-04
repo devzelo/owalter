@@ -55,7 +55,7 @@ export const loginInputSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginInputSchema>;
 
-/* ---- Two-step sign-in for therapists (optional; always on for admins) ---- */
+/* ---- Two-step sign-in for patients and therapists (optional; always on for admins) ---- */
 
 export const mfaStatusResponseSchema = z.object({ enabled: z.boolean() });
 export type MfaStatusResponse = z.infer<typeof mfaStatusResponseSchema>;
@@ -160,6 +160,80 @@ export type VerifyEmailInput = z.infer<typeof verifyEmailInputSchema>;
 
 export const resendVerificationInputSchema = z.object({ email: emailSchema });
 export type ResendVerificationInput = z.infer<typeof resendVerificationInputSchema>;
+
+/* ---- Your account: contact details, password, sessions, emails (plan §6.1) ---- */
+
+/**
+ * Emails a person may turn off. Security emails (a changed password,
+ * two-step sign-in turned on or off) always go out, so they aren't listed.
+ */
+export const notificationPrefsSchema = z.object({
+  /** "You have an appointment update": a notice only, never the details. */
+  appointmentEmails: z.boolean(),
+  /** "You have a new message": once when a conversation goes unread, never the message. */
+  messageEmails: z.boolean(),
+});
+export type NotificationPrefs = z.infer<typeof notificationPrefsSchema>;
+
+export const accountSchema = z.object({
+  name: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  gender: z.enum(GENDERS).nullable(),
+  role: portalSchema,
+  /** When the account was created, ISO. */
+  memberSince: z.string(),
+  mfaEnabled: z.boolean(),
+  notifications: notificationPrefsSchema,
+});
+export type Account = z.infer<typeof accountSchema>;
+
+export const accountResponseSchema = z.object({ account: accountSchema });
+export type AccountResponse = z.infer<typeof accountResponseSchema>;
+
+/** Any of these, alone or together: the profile sends its fields, settings sends the email choices. */
+export const accountUpdateInputSchema = z
+  .object({
+    name: z.string().trim().min(2, "Enter your full name").max(120),
+    phone: z.string().trim().min(7, "Enter a contact number").max(30),
+    gender: z.enum(GENDERS, { error: "Select an option" }),
+    /** One choice or both: a toggle sends only itself. */
+    notifications: notificationPrefsSchema
+      .partial()
+      .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change"),
+  })
+  .partial()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change");
+export type AccountUpdateInput = z.infer<typeof accountUpdateInputSchema>;
+
+export const changePasswordInputSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password").max(200),
+    newPassword: newPasswordSchema,
+  })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    path: ["newPassword"],
+    message: "Choose a new password, not the one you have now",
+  });
+export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
+
+/** One signed-in browser. `current` is the one making the request. */
+export const accountSessionSchema = z.object({
+  id: z.string(),
+  /** "Chrome on Windows", from the browser's user agent. */
+  device: z.string(),
+  ip: z.string(),
+  signedInAt: z.string(),
+  lastSeenAt: z.string(),
+  current: z.boolean(),
+});
+export type AccountSession = z.infer<typeof accountSessionSchema>;
+
+export const accountSessionsResponseSchema = z.object({ sessions: z.array(accountSessionSchema) });
+export type AccountSessionsResponse = z.infer<typeof accountSessionsResponseSchema>;
+
+export const revokeSessionsResponseSchema = z.object({ revoked: z.number().int().nonnegative() });
+export type RevokeSessionsResponse = z.infer<typeof revokeSessionsResponseSchema>;
 
 /* ---- Therapists: schedule, services and the directory ---- */
 
@@ -399,6 +473,359 @@ export const appointmentsResponseSchema = z.object({
 });
 export type AppointmentsResponse = z.infer<typeof appointmentsResponseSchema>;
 
+/* ---- In-app notifications (plan §6.2) ---- */
+
+/**
+ * What a notification is about. It stores only the event and, for an
+ * appointment, its id: names, times and status are read when the feed is,
+ * so a line never shows a time that has since moved.
+ */
+export const NOTIFICATION_EVENTS = [
+  "appointment.requested",
+  "appointment.moved",
+  "appointment.confirmed",
+  "appointment.declined",
+  "appointment.cancelled",
+  "appointment.completed",
+  "account.password_changed",
+  "account.mfa_on",
+  "account.mfa_off",
+  "account.mfa_removed",
+  "account.approved",
+  "program.assigned",
+] as const;
+export const notificationEventSchema = z.enum(NOTIFICATION_EVENTS);
+export type NotificationEvent = z.infer<typeof notificationEventSchema>;
+
+/** Who acted, where the line depends on it ("cancelled by the practice"). */
+export const NOTIFICATION_ACTORS = ["patient", "therapist", "practice"] as const;
+
+/** Notifications per page, newest first. */
+export const NOTIFICATIONS_PAGE = 20;
+
+export const notificationSchema = z.object({
+  id: z.string(),
+  event: notificationEventSchema,
+  by: z.enum(NOTIFICATION_ACTORS).nullable(),
+  createdAt: z.string(),
+  read: z.boolean(),
+  /** The appointment as it is now; null for account events, or once it no longer exists. */
+  appointment: z
+    .object({
+      id: z.string(),
+      startsAt: z.string(),
+      status: appointmentStatusSchema,
+      /** The other person: the therapist for a patient, the patient for a therapist. */
+      with: z.string(),
+    })
+    .nullable(),
+});
+export type PortalNotification = z.infer<typeof notificationSchema>;
+
+export const notificationsQuerySchema = z.object({
+  /** `nextBefore` from the previous page. */
+  before: z
+    .string()
+    .regex(/^[a-f\d]{24}$/i, "Invalid cursor")
+    .optional(),
+  /** "1": unread only. */
+  unread: z.literal("1").optional(),
+});
+export type NotificationsQuery = z.infer<typeof notificationsQuerySchema>;
+
+export const notificationsResponseSchema = z.object({
+  notifications: z.array(notificationSchema),
+  /** Across all of the person's notifications, not just this page. */
+  unread: z.number().int().nonnegative(),
+  nextBefore: z.string().nullable(),
+});
+export type NotificationsResponse = z.infer<typeof notificationsResponseSchema>;
+
+/* ---- Messages between a patient and their therapist (plan §6.4) ---- */
+
+export const MESSAGE_MAX = 4000;
+/** Messages per page, newest page first. */
+export const MESSAGES_PAGE = 50;
+
+const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
+
+/** The other person in a conversation. */
+export const messagePartySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** A therapist's title, or "Patient". */
+  title: z.string(),
+});
+
+/**
+ * Someone the viewer can write to: a patient and a therapist with a session
+ * confirmed or held between them. `lastMessage` is null until either writes.
+ */
+export const messageThreadSchema = z.object({
+  with: messagePartySchema,
+  lastMessage: z.object({ preview: z.string(), sentAt: z.string(), mine: z.boolean() }).nullable(),
+  unread: z.number().int().nonnegative(),
+});
+export type MessageThread = z.infer<typeof messageThreadSchema>;
+
+export const messageThreadsResponseSchema = z.object({
+  threads: z.array(messageThreadSchema),
+  unread: z.number().int().nonnegative(),
+});
+export type MessageThreadsResponse = z.infer<typeof messageThreadsResponseSchema>;
+
+export const chatMessageSchema = z.object({
+  id: z.string(),
+  mine: z.boolean(),
+  body: z.string(),
+  sentAt: z.string(),
+});
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+
+/** `after`: only messages newer than this id (polling). `before`: the page older than this id. */
+export const threadMessagesQuerySchema = z.object({
+  before: objectIdSchema.optional(),
+  after: objectIdSchema.optional(),
+});
+export type ThreadMessagesQuery = z.infer<typeof threadMessagesQuerySchema>;
+
+export const threadMessagesResponseSchema = z.object({
+  with: messagePartySchema,
+  /** Oldest first. */
+  messages: z.array(chatMessageSchema),
+  /** For the page before this one; null when this is the start. */
+  olderBefore: z.string().nullable(),
+  /** When the other person last opened the conversation, for "Seen". */
+  theyReadAt: z.string().nullable(),
+});
+export type ThreadMessagesResponse = z.infer<typeof threadMessagesResponseSchema>;
+
+export const sendMessageInputSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write a message first")
+    .max(MESSAGE_MAX, `Keep it under ${MESSAGE_MAX.toLocaleString("en-US")} characters`),
+});
+export type SendMessageInput = z.infer<typeof sendMessageInputSchema>;
+
+export const sendMessageResponseSchema = z.object({ message: chatMessageSchema });
+export type SendMessageResponse = z.infer<typeof sendMessageResponseSchema>;
+
+/** For the menu badge, polled: a number only. */
+export const messagesUnreadResponseSchema = z.object({ unread: z.number().int().nonnegative() });
+export type MessagesUnreadResponse = z.infer<typeof messagesUnreadResponseSchema>;
+
+/* ---- Calendar: appointments in a date range (plan §6.3) ---- */
+
+/** The widest range one request may cover: a month view shows six weeks. */
+export const CALENDAR_MAX_DAYS = 45;
+
+export const appointmentsRangeQuerySchema = z
+  .object({ from: z.iso.datetime(), to: z.iso.datetime() })
+  .refine((v) => Date.parse(v.to) > Date.parse(v.from), { path: ["to"], message: "End after the start" })
+  .refine((v) => Date.parse(v.to) - Date.parse(v.from) <= CALENDAR_MAX_DAYS * 86_400_000, {
+    path: ["to"],
+    message: `Ask for ${CALENDAR_MAX_DAYS} days at most`,
+  });
+export type AppointmentsRangeQuery = z.infer<typeof appointmentsRangeQuerySchema>;
+
+export const appointmentsRangeResponseSchema = z.object({ appointments: z.array(appointmentSchema) });
+export type AppointmentsRangeResponse = z.infer<typeof appointmentsRangeResponseSchema>;
+
+/* ---- Therapists: their own patients and clinical notes (plan §6.3) ---- */
+
+/** A therapist's patient: someone with at least one session confirmed or held with them. */
+export const therapistPatientSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** The first session confirmed or held with this therapist, ISO. */
+  since: z.string(),
+  /** The next requested or confirmed session, ISO. */
+  next: z.string().nullable(),
+  /** The last session held, ISO. */
+  lastVisit: z.string().nullable(),
+  held: z.number().int().nonnegative(),
+  upcoming: z.number().int().nonnegative(),
+});
+export type TherapistPatient = z.infer<typeof therapistPatientSchema>;
+
+export const therapistPatientsResponseSchema = z.object({ patients: z.array(therapistPatientSchema) });
+export type TherapistPatientsResponse = z.infer<typeof therapistPatientsResponseSchema>;
+
+export const CLINICAL_NOTE_MAX = 5000;
+
+/** Sealed at rest; read only by the therapist who wrote it. */
+export const clinicalNoteSchema = z.object({
+  id: z.string(),
+  body: z.string(),
+  /** The session it's about, if one was picked. */
+  appointmentId: z.string().nullable(),
+  createdAt: z.string(),
+  editedAt: z.string().nullable(),
+});
+export type ClinicalNote = z.infer<typeof clinicalNoteSchema>;
+
+export const therapistPatientRecordSchema = z.object({
+  patient: therapistPatientSchema.extend({ email: z.string(), phone: z.string() }),
+  /** Every appointment with this therapist, newest first, reasons opened. */
+  appointments: z.array(appointmentSchema),
+  /** Newest first. */
+  notes: z.array(clinicalNoteSchema),
+});
+export type TherapistPatientRecord = z.infer<typeof therapistPatientRecordSchema>;
+
+const noteBodySchema = z
+  .string()
+  .trim()
+  .min(1, "Write the note first")
+  .max(CLINICAL_NOTE_MAX, `Keep it under ${CLINICAL_NOTE_MAX.toLocaleString("en-US")} characters`);
+
+export const clinicalNoteInputSchema = z.object({
+  body: noteBodySchema,
+  appointmentId: z.string().regex(/^[a-f\d]{24}$/i, "Pick a session from the list").optional(),
+});
+export type ClinicalNoteInput = z.infer<typeof clinicalNoteInputSchema>;
+
+export const clinicalNoteUpdateSchema = z.object({ body: noteBodySchema });
+export type ClinicalNoteUpdate = z.infer<typeof clinicalNoteUpdateSchema>;
+
+export const clinicalNoteResponseSchema = z.object({ note: clinicalNoteSchema });
+export type ClinicalNoteResponse = z.infer<typeof clinicalNoteResponseSchema>;
+
+/* ---- Programs and exercises (plan §6.5) ---- */
+
+export const EXERCISE_CATEGORIES = ["Strength", "Mobility", "Balance", "Stretch", "Cardio"] as const;
+export const EXERCISE_DIFFICULTIES = ["Easy", "Moderate", "Hard"] as const;
+
+/** A demonstration on YouTube: the practice's own channel holds its videos (plan §5.6). */
+const youtubeUrlSchema = z
+  .string()
+  .trim()
+  .regex(/^https:\/\/(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]{11}(\S*)$/, "Use a YouTube link, like https://youtu.be/…");
+
+/** One exercise in the practice's library. Nothing in it is about a patient. */
+export const exerciseSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.enum(EXERCISE_CATEGORIES),
+  bodyArea: z.string(),
+  difficulty: z.enum(EXERCISE_DIFFICULTIES),
+  equipment: z.string(),
+  instructions: z.string(),
+  /** The usual dose; a therapist sets each patient's own. */
+  sets: z.number().int(),
+  reps: z.number().int().nullable(),
+  holdSeconds: z.number().int().nullable(),
+  videoUrl: z.string().nullable(),
+  active: z.boolean(),
+});
+export type Exercise = z.infer<typeof exerciseSchema>;
+
+export const exercisesResponseSchema = z.object({ exercises: z.array(exerciseSchema) });
+export type ExercisesResponse = z.infer<typeof exercisesResponseSchema>;
+export const exerciseResponseSchema = z.object({ exercise: exerciseSchema });
+export type ExerciseResponse = z.infer<typeof exerciseResponseSchema>;
+
+/** Reps for counted moves, a hold for timed ones; at least one. */
+const doseSchema = {
+  sets: z.number().int().min(1, "At least 1 set").max(10, "10 sets at most"),
+  reps: z.number().int().min(1).max(50, "50 reps at most").nullable().optional(),
+  holdSeconds: z.number().int().min(1).max(300, "5 minutes at most").nullable().optional(),
+};
+const hasDose = (v: { reps?: number | null; holdSeconds?: number | null }) => Boolean(v.reps || v.holdSeconds);
+
+const exerciseFields = z.object({
+  name: z.string().trim().min(2, "Name the exercise").max(80),
+  category: z.enum(EXERCISE_CATEGORIES, { error: "Pick a category" }),
+  bodyArea: z.string().trim().min(2, "Say which part of the body").max(40),
+  difficulty: z.enum(EXERCISE_DIFFICULTIES, { error: "Pick a level" }),
+  equipment: z.string().trim().max(60).default(""),
+  instructions: z.string().trim().min(10, "Say how to do it").max(2000),
+  ...doseSchema,
+  videoUrl: youtubeUrlSchema.nullable().optional(),
+  active: z.boolean().optional(),
+});
+export const exerciseInputSchema = exerciseFields.refine(hasDose, { path: ["reps"], message: "Give reps or a hold time" });
+export type ExerciseInput = z.infer<typeof exerciseInputSchema>;
+export const exerciseUpdateSchema = exerciseFields
+  .partial()
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change");
+export type ExerciseUpdate = z.infer<typeof exerciseUpdateSchema>;
+
+export const PROGRAM_STATUSES = ["active", "completed", "stopped"] as const;
+
+export const programItemInputSchema = z
+  .object({
+    exerciseId: z.string().regex(/^[a-f\d]{24}$/i, "Pick an exercise from the library"),
+    ...doseSchema,
+    timesPerWeek: z.number().int().min(1, "At least once a week").max(14, "Twice a day at most"),
+  })
+  .refine(hasDose, { path: ["reps"], message: "Give reps or a hold time" });
+
+const programFields = z.object({
+  patientId: z.string().regex(/^[a-f\d]{24}$/i, "Pick a patient"),
+  title: z.string().trim().min(2, "Name the program").max(100),
+  note: z.string().trim().max(1000).optional(),
+  startsOn: isoDateSchema,
+  weeks: z.number().int().min(1, "At least a week").max(26, "26 weeks at most"),
+  items: z
+    .array(programItemInputSchema)
+    .min(1, "Add at least one exercise")
+    .max(20, "20 exercises at most")
+    .refine((items) => new Set(items.map((i) => i.exerciseId)).size === items.length, "Each exercise once"),
+});
+export const programInputSchema = programFields;
+export type ProgramInput = z.infer<typeof programInputSchema>;
+export const programUpdateSchema = programFields
+  .omit({ patientId: true })
+  .partial()
+  .extend({ status: z.enum(PROGRAM_STATUSES).optional() })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), "Nothing to change");
+export type ProgramUpdate = z.infer<typeof programUpdateSchema>;
+
+export const programSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  note: z.string(),
+  startsOn: z.string(),
+  weeks: z.number().int(),
+  status: z.enum(PROGRAM_STATUSES),
+  endedAt: z.string().nullable(),
+  patient: z.object({ id: z.string(), name: z.string() }),
+  therapist: z.object({ id: z.string(), name: z.string() }),
+  items: z.array(
+    z.object({
+      exercise: exerciseSchema,
+      sets: z.number().int(),
+      reps: z.number().int().nullable(),
+      holdSeconds: z.number().int().nullable(),
+      timesPerWeek: z.number().int(),
+    }),
+  ),
+  /** Each exercise done, by day (the patient's own date), with pain 0–10 if they gave it. */
+  logs: z.array(z.object({ exerciseId: z.string(), day: z.string(), pain: z.number().int().nullable() })),
+});
+export type Program = z.infer<typeof programSchema>;
+
+export const programsResponseSchema = z.object({ programs: z.array(programSchema) });
+export type ProgramsResponse = z.infer<typeof programsResponseSchema>;
+export const programResponseSchema = z.object({ program: programSchema });
+export type ProgramResponse = z.infer<typeof programResponseSchema>;
+
+/** Ticking an exercise off for a day, or untick it; ticking again just updates the pain score. */
+export const progressInputSchema = z.object({
+  exerciseId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid exercise"),
+  day: isoDateSchema,
+  done: z.boolean(),
+  pain: z.number().int().min(0).max(10).nullable().optional(),
+});
+export type ProgressInput = z.infer<typeof progressInputSchema>;
+
+/** For the bell, polled: a number only, so it's cheap and carries nothing about anyone. */
+export const notificationsUnreadResponseSchema = z.object({ unread: z.number().int().nonnegative() });
+export type NotificationsUnreadResponse = z.infer<typeof notificationsUnreadResponseSchema>;
+
 /* ---- Admin: user accounts ---- */
 
 export const ACCOUNT_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;
@@ -468,6 +895,22 @@ export const adminUserExportSchema = z.object({
   therapistProfile: therapistProfileSchema.nullable(),
   /** As patient or as therapist, oldest first, with reasons opened. */
   appointments: z.array(appointmentSchema),
+  /**
+   * A patient's: every clinical note about them, opened, oldest first. Empty
+   * for a therapist, whose notes are their patients' records, not theirs.
+   */
+  clinicalNotes: z.array(clinicalNoteSchema.extend({ therapist: z.object({ id: z.string(), name: z.string() }) })),
+  /** A patient's: the home programs they were given, with what they logged. Empty for a therapist. */
+  programs: z.array(programSchema),
+  /** A patient's: their messages with each therapist, oldest first. Empty for a therapist, as notes are. */
+  messages: z.array(
+    z.object({
+      with: z.object({ id: z.string(), name: z.string() }),
+      from: z.enum(["patient", "therapist"]),
+      body: z.string(),
+      sentAt: z.string(),
+    }),
+  ),
 });
 export type AdminUserExport = z.infer<typeof adminUserExportSchema>;
 

@@ -31,9 +31,9 @@ const VARIANTS: Record<Variant, string> = {
   violet:
     "bg-violet-500 text-white hover:bg-violet-600 active:bg-violet-600",
   outline:
-    "border border-ink-200 bg-white text-ink-800 hover:border-flame-300 hover:bg-flame-50 hover:text-flame-700",
+    "border border-ink-200 bg-white text-ink-800 hover:border-accent-line hover:bg-accent-soft hover:text-accent-ink",
   ghost: "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
-  soft: "bg-flame-50 text-flame-700 hover:bg-flame-100",
+  soft: "bg-accent-soft text-accent-ink hover:brightness-[0.97]",
   dark: "bg-ink-900 text-white hover:bg-ink-800",
   danger: "bg-rose-500 text-white hover:bg-rose-600",
   glass: "border border-white/25 bg-white/10 text-white hover:border-white/50 hover:bg-white/20",
@@ -49,13 +49,14 @@ const SIZES: Record<Size, string> = {
   icon: "h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11",
 };
 
-/* Rounding is separate from size, so `pill` can replace it outright. (`cn`
-   only joins classes; two radius classes would fight over CSS order.) */
+/* Buttons are pills (docs/design/MASTER.md §3); icon buttons stay rounded
+   squares. Rounding is separate from size, so `pill` can replace it outright.
+   (`cn` only joins classes; two radius classes would fight over CSS order.) */
 const ROUNDING: Record<Size, string> = {
-  sm: "rounded-xl",
-  md: "rounded-xl",
-  lg: "rounded-2xl",
-  xl: "rounded-2xl",
+  sm: "rounded-full",
+  md: "rounded-full",
+  lg: "rounded-full",
+  xl: "rounded-full",
   icon: "rounded-xl",
 };
 
@@ -69,7 +70,7 @@ export type ButtonProps = {
   className?: string;
   children?: ReactNode;
   fullWidth?: boolean;
-  /** Fully rounded ends: the public site's button shape (docs/design/MASTER.md §6). */
+  /** Fully rounded ends. Every text button is a pill now; this also rounds `icon` buttons. */
   pill?: boolean;
   /** Opens the link in a new tab; implies rel="noopener noreferrer". */
   external?: boolean;

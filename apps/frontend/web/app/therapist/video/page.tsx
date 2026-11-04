@@ -80,7 +80,8 @@ export default function TherapistVideoPage() {
     return (
       <>
         <PageHeading
-          title="Video Consultation"
+          lead="Video"
+          title="Consultation"
           subtitle={`In session with ${admitted ?? nextVideo.patient} · end-to-end encrypted`}
           crumbs={[
             { label: "Therapist", href: "/therapist" },
@@ -268,7 +269,8 @@ export default function TherapistVideoPage() {
   return (
     <>
       <PageHeading
-        title="Video Consultation"
+        lead="Video"
+        title="Consultation"
         subtitle="Host controls, waiting room and pre-flight checks"
         crumbs={[{ label: "Therapist", href: "/therapist" }, { label: "Video Consultation" }]}
       />

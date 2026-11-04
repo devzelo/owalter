@@ -1,4 +1,6 @@
 import {
+  accountResponseSchema,
+  accountSessionsResponseSchema,
   adminContactRequestResponseSchema,
   adminContactRequestsResponseSchema,
   adminDeleteUserResponseSchema,
@@ -7,39 +9,67 @@ import {
   adminUsersResponseSchema,
   apiErrorSchema,
   appointmentResponseSchema,
+  appointmentsRangeResponseSchema,
   appointmentsResponseSchema,
   auditExportResponseSchema,
   auditResponseSchema,
   authResponseSchema,
+  exerciseResponseSchema,
+  exercisesResponseSchema,
+  clinicalNoteResponseSchema,
+  messageThreadsResponseSchema,
+  messagesUnreadResponseSchema,
   mfaSetupResponseSchema,
   mfaStatusResponseSchema,
+  notificationsResponseSchema,
+  notificationsUnreadResponseSchema,
   okResponseSchema,
+  programResponseSchema,
+  programsResponseSchema,
   publicBookingResponseSchema,
+  revokeSessionsResponseSchema,
+  sendMessageResponseSchema,
   slotsResponseSchema,
+  therapistPatientRecordSchema,
+  threadMessagesResponseSchema,
+  therapistPatientsResponseSchema,
   therapistProfileResponseSchema,
   therapistsResponseSchema,
+  type AccountUpdateInput,
   type AdminContactRequestsQuery,
   type AdminDeleteUserInput,
   type AdminLoginInput,
   type AdminSetUserStatusInput,
   type AdminUsersQuery,
   type AppointmentsQuery,
+  type AppointmentsRangeQuery,
   type AuditExportQuery,
   type AuditQuery,
   type AuthResponse,
+  type ChangePasswordInput,
+  type ClinicalNoteInput,
+  type ClinicalNoteUpdate,
   type ConfirmAppointmentInput,
   type ContactInput,
   type CreateAppointmentInput,
+  type ExerciseInput,
+  type ExerciseUpdate,
   type ForgotPasswordInput,
   type LoginInput,
   type MfaChangeInput,
+  type NotificationsQuery,
+  type ProgramInput,
+  type ProgramUpdate,
+  type ProgressInput,
   type PublicSlotsQuery,
   type ResendVerificationInput,
+  type SendMessageInput,
   type ResetPasswordInput,
   type RescheduleAppointmentInput,
   type SignupInput,
   type SlotsQuery,
   type TherapistProfileInput,
+  type ThreadMessagesQuery,
   type VerifyEmailInput,
 } from "@owalter/contracts";
 
@@ -153,6 +183,8 @@ export function createApiClient(baseUrl: string) {
 
     /** Upcoming plus recent history; pass `olderCursor` as `before` for the next page of history. */
     appointments: (q: AppointmentsQuery = {}) => request(`/appointments${query(q)}`, appointmentsResponseSchema),
+    /** The calendar: everything overlapping a range of at most 45 days. */
+    appointmentsRange: (q: AppointmentsRangeQuery) => request(`/appointments/range${query(q)}`, appointmentsRangeResponseSchema),
     createAppointment: (input: CreateAppointmentInput) =>
       request("/appointments", appointmentResponseSchema, { method: "POST", body: input }),
     /** `startsAt` is the time the therapist was shown; it fails if the patient has moved it since. */
@@ -167,7 +199,55 @@ export function createApiClient(baseUrl: string) {
     rescheduleAppointment: (id: string, input: RescheduleAppointmentInput) =>
       request(`/appointments/${id}/reschedule`, appointmentResponseSchema, { method: "POST", body: input }),
 
-    /** Two-step sign-in (therapists). */
+    /** Your own account: contact details, email choices, password, signed-in browsers. */
+    account: () => request("/account", accountResponseSchema),
+    updateAccount: (input: AccountUpdateInput) => request("/account", accountResponseSchema, { method: "PUT", body: input }),
+    /** Signs every other browser out; this one stays signed in. */
+    changePassword: (input: ChangePasswordInput) =>
+      request("/account/password", okResponseSchema, { method: "POST", body: input }),
+    accountSessions: () => request("/account/sessions", accountSessionsResponseSchema),
+    revokeAccountSession: (id: string) =>
+      request(`/account/sessions/${id}/revoke`, okResponseSchema, { method: "POST" }),
+    revokeOtherSessions: () =>
+      request("/account/sessions/revoke-others", revokeSessionsResponseSchema, { method: "POST" }),
+
+    /** A therapist's own patients, their records and clinical notes. Contains patient information. */
+    therapistPatients: () => request("/therapist/patients", therapistPatientsResponseSchema),
+    therapistPatient: (id: string) => request(`/therapist/patients/${id}`, therapistPatientRecordSchema),
+    addClinicalNote: (patientId: string, input: ClinicalNoteInput) =>
+      request(`/therapist/patients/${patientId}/notes`, clinicalNoteResponseSchema, { method: "POST", body: input }),
+    updateClinicalNote: (noteId: string, input: ClinicalNoteUpdate) =>
+      request(`/therapist/notes/${noteId}`, clinicalNoteResponseSchema, { method: "PUT", body: input }),
+
+    /** Home programs (plan §6.5). A therapist's own, built from the library; a patient's, with their ticks. */
+    exercises: () => request("/exercises", exercisesResponseSchema),
+    therapistPrograms: () => request("/therapist/programs", programsResponseSchema),
+    createProgram: (input: ProgramInput) => request("/therapist/programs", programResponseSchema, { method: "POST", body: input }),
+    updateProgram: (id: string, input: ProgramUpdate) =>
+      request(`/therapist/programs/${id}`, programResponseSchema, { method: "PUT", body: input }),
+    myPrograms: () => request("/programs", programsResponseSchema),
+    /** Ticks an exercise off for a day, or unticks it. */
+    logProgress: (programId: string, input: ProgressInput) =>
+      request(`/programs/${programId}/progress`, okResponseSchema, { method: "POST", body: input }),
+
+    /** Messages with the people in your care, or your therapists. Contains patient information. */
+    messageThreads: () => request("/messages/threads", messageThreadsResponseSchema),
+    /** `after` for what's new since a message (polling); `before` for an older page. */
+    messageThread: (withId: string, q: ThreadMessagesQuery = {}) =>
+      request(`/messages/threads/${withId}${query(q)}`, threadMessagesResponseSchema),
+    sendMessage: (withId: string, input: SendMessageInput) =>
+      request(`/messages/threads/${withId}`, sendMessageResponseSchema, { method: "POST", body: input }),
+    /** A count only: what the menu badge polls. */
+    messagesUnread: () => request("/messages/unread", messagesUnreadResponseSchema),
+
+    /** Your notifications, newest first; pass `nextBefore` as `before` for more. */
+    notifications: (q: NotificationsQuery = {}) => request(`/notifications${query(q)}`, notificationsResponseSchema),
+    /** A count only: what the bell polls. */
+    notificationsUnread: () => request("/notifications/unread", notificationsUnreadResponseSchema),
+    markNotificationRead: (id: string) => request(`/notifications/${id}/read`, okResponseSchema, { method: "POST" }),
+    markAllNotificationsRead: () => request("/notifications/read-all", okResponseSchema, { method: "POST" }),
+
+    /** Two-step sign-in (patients and therapists). */
     mfaStatus: () => request("/auth/mfa", mfaStatusResponseSchema),
     mfaSetup: () => request("/auth/mfa/setup", mfaSetupResponseSchema, { method: "POST" }),
     mfaEnable: (input: MfaChangeInput) => request("/auth/mfa/enable", okResponseSchema, { method: "POST", body: input }),
@@ -187,6 +267,12 @@ export function createApiClient(baseUrl: string) {
     /** The audit log, newest first; pass `olderCursor` as `before` for the next page. */
     adminAudit: (q: AuditQuery = {}) => request(`/admin/audit${query(q)}`, auditResponseSchema),
     adminAuditExport: (q: AuditExportQuery) => request(`/admin/audit/export${query(q)}`, auditExportResponseSchema),
+
+    /** The practice's exercise library (admins), retired ones included. */
+    adminExercises: () => request("/admin/exercises", exercisesResponseSchema),
+    adminCreateExercise: (input: ExerciseInput) => request("/admin/exercises", exerciseResponseSchema, { method: "POST", body: input }),
+    adminUpdateExercise: (id: string, input: ExerciseUpdate) =>
+      request(`/admin/exercises/${id}`, exerciseResponseSchema, { method: "PUT", body: input }),
 
     /** Messages from the website's contact form, newest first; pass `nextBefore` as `before` for more. */
     adminContactRequests: (q: AdminContactRequestsQuery = {}) =>

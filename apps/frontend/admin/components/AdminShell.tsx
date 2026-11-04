@@ -14,6 +14,7 @@ const NAV = [
   { href: "/", label: "Overview" },
   { href: "/users", label: "Users" },
   { href: "/messages", label: "Messages" },
+  { href: "/exercises", label: "Exercises" },
   { href: "/audit", label: "Audit log" },
 ];
 
@@ -39,7 +40,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center rounded-lg px-2.5 text-sm font-semibold transition-colors sm:px-3",
+                      "flex min-h-11 items-center rounded-full px-2.5 text-sm font-semibold transition-colors sm:px-3.5",
                       active ? "bg-accent-soft text-accent-ink" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
                     )}
                   >

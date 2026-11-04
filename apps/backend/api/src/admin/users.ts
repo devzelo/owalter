@@ -31,6 +31,7 @@ import type { Hasher } from "../lib/identifiers.js";
 import type { Mailer } from "../lib/mailer.js";
 import { NOTICES, sendNotice } from "../lib/notices.js";
 import * as limiter from "../lib/rate-limit.js";
+import { notifyAccount, notifyAppointment } from "../notifications/notify.js";
 
 const PER_PAGE = 20;
 
@@ -153,6 +154,7 @@ export function adminUserRoutes(env: Env, mailer: Mailer, hasher: Hasher, dataBo
     }
     if (status === "approved" && current.status === "pending" && current.userType === "doctor") {
       sendNotice(mailer, current.email, NOTICES.therapistApproved());
+      await notifyAccount(id, "account.approved");
     }
     await audit(c, {
       action: "admin.user_status",
@@ -234,7 +236,7 @@ export function adminUserRoutes(env: Env, mailer: Mailer, hasher: Hasher, dataBo
     }
 
     const result = await deleteAccount(user, mode);
-    for (const email of result.notify) sendNotice(mailer, email, NOTICES.appointmentUpdate());
+    await notifyAppointment(mailer, result.notify, "appointment.cancelled", "practice");
     const { notify: _notify, ...appointments } = result;
     await audit(c, {
       action: "admin.user_delete",
@@ -259,6 +261,7 @@ export function adminUserRoutes(env: Env, mailer: Mailer, hasher: Hasher, dataBo
     }
     await revokeAllSessions(id);
     sendNotice(mailer, updated.email, NOTICES.mfaRemovedByPractice());
+    await notifyAccount(id, "account.mfa_removed");
     await audit(c, { action: "admin.user_mfa_reset", outcome: "success", targetType: "user", targetId: id });
 
     const [user] = await toDtos([updated as UserRow]);

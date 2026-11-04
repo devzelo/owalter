@@ -56,7 +56,7 @@ export function CardHeader({
           </span>
         )}
         <div className="min-w-0">
-          <h2 className="truncate text-[0.9375rem] font-bold">{title}</h2>
+          <h2 className="truncate font-display text-base font-bold tracking-[-0.01em]">{title}</h2>
           {subtitle && (
             /* Wraps rather than truncating — on mobile these were being cut to
                things like "6 sessions · 4h 30m …". */

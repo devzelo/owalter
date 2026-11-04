@@ -96,7 +96,7 @@ export default function EarningsPage() {
         action={
           <>
             <Button
-              variant="outline"
+              variant="glass"
               size="md"
               onClick={() => toast({ title: "Statement downloaded", body: "A PDF would be generated here.", tone: "info" })}
             >

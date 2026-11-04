@@ -15,6 +15,7 @@ import type { Hasher } from "../lib/identifiers.js";
 import type { Mailer } from "../lib/mailer.js";
 import { NOTICES, sendNotice } from "../lib/notices.js";
 import * as limiter from "../lib/rate-limit.js";
+import { notifyAccount } from "../notifications/notify.js";
 import { MAX_CODE_ATTEMPTS, MAX_LIVE_CODES, consumeCode, issueCode } from "./one-time-code.js";
 import { roleForUserType } from "./roles.js";
 import { revokeAllSessions } from "./session.js";
@@ -115,6 +116,7 @@ export function passwordRoutes(mailer: Mailer, hasher: Hasher) {
     await User.updateOne({ _id: user._id }, { $set: { password: await hashPassword(password) } });
     await revokeAllSessions(userId);
     await audit(c, { action: "auth.password_reset", outcome: "success", actorId: userId });
+    await notifyAccount(userId, "account.password_changed");
 
     const body: OkResponse = { ok: true };
     return c.json(body);

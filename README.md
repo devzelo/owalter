@@ -172,13 +172,19 @@ were removed, and the API refuses to start if either is set).
 |---|---|
 | Health | `GET /health` |
 | Sign-in | `POST /auth/login` (with `code` when two-step sign-in is on) · `POST /auth/logout` · `GET /auth/me` |
-| Two-step sign-in (therapists) | `GET /auth/mfa` · `POST /auth/mfa/setup` · `POST /auth/mfa/enable` · `POST /auth/mfa/disable` |
+| Two-step sign-in (patients and therapists) | `GET /auth/mfa` · `POST /auth/mfa/setup` · `POST /auth/mfa/enable` · `POST /auth/mfa/disable` |
 | Sign-up | `POST /auth/signup` · `POST /auth/signup/verify` · `POST /auth/signup/resend` |
 | Password | `POST /auth/password/forgot` · `POST /auth/password/reset` |
+| Your account | `GET /account` · `PUT /account` (name, phone, gender, email choices) · `POST /account/password` (signs other browsers out) · `GET /account/sessions` · `POST /account/sessions/:id/revoke` · `POST /account/sessions/revoke-others` |
+| Notifications | `GET /notifications?before&unread` (audited) · `GET /notifications/unread` (a count, for the bell) · `POST /notifications/:id/read` · `POST /notifications/read-all` |
+| Messages | `GET /messages/threads` · `GET /messages/threads/:withId?before&after` (opening reads it; audited at most every 5 min per thread) · `POST /messages/threads/:withId` (sealed; notice email when the thread goes unread) · `GET /messages/unread` (a count, for the menu badge) |
+| Home programs | `GET /exercises` (the library, therapists) · `GET /therapist/programs` · `POST /therapist/programs` · `PUT /therapist/programs/:id` (only for the therapist's own patients; title and note sealed) · `GET /programs` · `POST /programs/:id/progress` (a patient's tick for a day, with optional pain 0–10) |
+| Admin exercise library | `GET /admin/exercises` · `POST /admin/exercises` · `PUT /admin/exercises/:id` (retire, never delete) |
 | Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |
 | Directory | `GET /therapists` · `GET /therapists/:id/slots?serviceId&from&days&excludeAppointment` |
 | Therapist profile | `GET /therapist/profile` · `PUT /therapist/profile` |
-| Appointments | `GET /appointments?before` (upcoming plus history, paged) · `POST /appointments` · `POST /appointments/:id/confirm` (with the `startsAt` shown) · `/decline` · `/cancel` · `/complete` · `/reschedule` |
+| Therapist's patients | `GET /therapist/patients` · `GET /therapist/patients/:id` (record: contact, appointments, notes; audited) · `POST /therapist/patients/:id/notes` · `PUT /therapist/notes/:id` (notes sealed at rest, author only) |
+| Appointments | `GET /appointments?before` (upcoming plus history, paged) · `GET /appointments/range?from&to` (calendar, at most 45 days) · `POST /appointments` · `POST /appointments/:id/confirm` (with the `startsAt` shown) · `/decline` · `/cancel` · `/complete` · `/reschedule` |
 | Admin users | `GET /admin/users` · `POST /admin/users/:id/status` · `/password-reset` · `/mfa-reset` |
 | Website contact form | `POST /contact` (signed out; closes with `PATIENT_DATA_ENABLED`) |
 | Admin website messages | `GET /admin/contact-requests?status&before` · `POST /admin/contact-requests/:id/handled` |
