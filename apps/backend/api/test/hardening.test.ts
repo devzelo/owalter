@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { randomBytes } from "node:crypto";
 import { createApp } from "../src/app.js";
 import { sessionCookieOptions } from "../src/auth/session.js";
-import { loadEnv } from "../src/env.js";
+import { DEV_PRACTICE_INBOX, loadEnv } from "../src/env.js";
 import { clientIp } from "../src/lib/client-ip.js";
 import { createSecretBox } from "../src/lib/secret-box.js";
 
@@ -82,6 +82,13 @@ describe("environment", () => {
   it("won't open the website contact form in production with no one to tell", () => {
     expect(() => loadEnv({ ...PROD, PATIENT_DATA_ENABLED: "true" })).toThrow(/PRACTICE_INBOX/);
     expect(() => loadEnv({ ...PROD, PRACTICE_INBOX: "not-an-email" })).toThrow(/PRACTICE_INBOX/);
+  });
+
+  it("gives development a synthetic inbox, and nothing else one", () => {
+    expect(loadEnv({ NODE_ENV: "development" }).PRACTICE_INBOX).toBe(DEV_PRACTICE_INBOX);
+    expect(loadEnv({ NODE_ENV: "development", PRACTICE_INBOX: "team@example.com" }).PRACTICE_INBOX).toBe("team@example.com");
+    expect(loadEnv({ NODE_ENV: "test" }).PRACTICE_INBOX).toBeUndefined();
+    expect(loadEnv(PROD).PRACTICE_INBOX).toBeUndefined();
   });
 });
 

@@ -15,6 +15,9 @@ export const DEV_HMAC_KEY = "b3dhbHRlci1kZXYtb25seS1obWFjLWtleS0zMmJ5dGU=";
 /** Public, dev-only key for sealing patients' free text. Refused in production. */
 export const DEV_DATA_ENCRYPTION_KEY = "b3dhbHRlci1kZXYtb25seS1kYXRhLWtleS0zMmJ5dGU=";
 
+/** Where website-message notices go in development: a synthetic address, logged, never mailed. */
+export const DEV_PRACTICE_INBOX = "practice.inbox@example.com";
+
 const isBase64Key = (value: string) => Buffer.from(value, "base64").length === 32;
 
 /**
@@ -162,6 +165,10 @@ const envSchema = z
   })
   .transform(({ PATIENT_DATA_ENABLED, TRUST_PROXY_HOPS, DELETED_ACCOUNT_APPOINTMENTS, ...e }) => ({
     ...e,
+    // On a developer's machine (and CI) a synthetic inbox, so the "a website
+    // message is waiting" notice shows in the dev log. Production must name
+    // the practice's own (checked above); tests say which they want.
+    PRACTICE_INBOX: e.PRACTICE_INBOX ?? (e.NODE_ENV === "development" ? DEV_PRACTICE_INBOX : undefined),
     TRUST_PROXY_HOPS: TRUST_PROXY_HOPS ?? 0,
     patientDataEnabled: PATIENT_DATA_ENABLED ? PATIENT_DATA_ENABLED === "true" : e.NODE_ENV !== "production",
     /** Null in production until the client's retention rule is set: deletion stays closed. */
