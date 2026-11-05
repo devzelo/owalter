@@ -15,6 +15,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env.local src/scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local src/scripts/seed.ts",
     "db:check": "tsx --env-file-if-exists=.env.local src/scripts/db-check.ts",
+    "content:import": "tsx --env-file-if-exists=.env.local src/scripts/import-articles.ts",
     "dev:totp": "tsx src/scripts/dev-totp.ts"
   },
   "dependencies": {

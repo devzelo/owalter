@@ -11,7 +11,7 @@ import { ExerciseSteps } from "@/components/resources/ExerciseSteps";
 import { HUB_CARD, Rings } from "@/components/resources/HubCover";
 import { VideoCover } from "@/components/resources/VideoCover";
 import { PRACTICE } from "@/lib/data/site";
-import { getPost } from "@/lib/data/blog";
+import { getPosts } from "@/lib/content/posts";
 import { VIDEO_CATEGORIES } from "@/lib/data/media";
 
 export const metadata: Metadata = {
@@ -77,8 +77,8 @@ const CORE_EXERCISES = [
   },
 ];
 
-export default function ExercisesPage() {
-  const article = getPost(CORE_ARTICLE_SLUG);
+export default async function ExercisesPage() {
+  const article = (await getPosts()).find((p) => p.slug === CORE_ARTICLE_SLUG);
   const series = ["stretches", "pilates-with-dorothy"]
     .map((slug) => ({ c: VIDEO_CATEGORIES.find((c) => c.slug === slug), i: VIDEO_CATEGORIES.findIndex((c) => c.slug === slug) }))
     .filter((x) => x.c);

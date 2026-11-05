@@ -7,20 +7,24 @@ import { ArrowRight, CalendarDays, Clock, FileText, Search } from "lucide-react"
 import { Button } from "@owalter/ui/components/Button";
 import { EmptyState } from "@owalter/ui/components/Bits";
 import { cn } from "@owalter/ui/lib/utils";
-import { POSTS, BLOG_CATEGORIES } from "@/lib/data/blog";
+import { ARTICLE_CATEGORIES } from "@owalter/contracts";
+import type { Post } from "@/lib/data/blog";
 import { CARD, CARD_FOCUS, coverFor, FilterChip, PostCard, Rings, SearchField } from "./ResourceParts";
 
 /** Cards shown at first, and added by each "Show more": the whole archive at once was 1,500 elements to lay out on a phone. */
 const PAGE = 12;
 
-export function BlogList() {
+const CATEGORIES = ["All", ...ARTICLE_CATEGORIES];
+
+/** The articles come from the server (lib/content/posts.ts), so none ship in the browser bundle as files. */
+export function BlogList({ posts }: { posts: Post[] }) {
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return POSTS.filter((p) => {
+    return posts.filter((p) => {
       if (category !== "All" && p.category !== category) return false;
       if (
         q &&
@@ -33,7 +37,7 @@ export function BlogList() {
         return false;
       return true;
     });
-  }, [category, query]);
+  }, [posts, category, query]);
 
   const [featured, ...rest] = filtered;
   const visible = rest.slice(0, shown);
@@ -56,12 +60,12 @@ export function BlogList() {
       {/* Filters */}
       <div className="mb-10 flex flex-wrap items-center gap-3">
         <div role="group" aria-label="Filter by topic" className="flex flex-wrap gap-2">
-          {BLOG_CATEGORIES.map((c) => (
+          {CATEGORIES.map((c) => (
             <FilterChip
               key={c}
               active={category === c}
               onClick={() => pick(c)}
-              count={c === "All" ? undefined : POSTS.filter((p) => p.category === c).length}
+              count={c === "All" ? undefined : posts.filter((p) => p.category === c).length}
             >
               {c}
             </FilterChip>

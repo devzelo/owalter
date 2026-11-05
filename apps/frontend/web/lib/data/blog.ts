@@ -7,6 +7,7 @@
    (lib/data/blog-body.ts), so they never ship in the browser bundle.
    ------------------------------------------------------------------ */
 
+import { ARTICLE_CATEGORIES } from "@owalter/contracts";
 import INDEX from "@/content/blog/index.json";
 
 /**
@@ -36,16 +37,8 @@ export type Post = {
   sourceUrl?: string;
 };
 
-export const BLOG_CATEGORIES = [
-  "All",
-  "Concierge Care",
-  "Back & Sciatica",
-  "Knee",
-  "Neck",
-  "Core & Exercise",
-  "Healthy Aging",
-  "Wellness",
-];
+/** The demo's articles and the API's share one list of categories (@owalter/contracts). */
+export const BLOG_CATEGORIES = ["All", ...ARTICLE_CATEGORIES];
 
 /** Newest first. */
 export const POSTS: Post[] = INDEX as Post[];

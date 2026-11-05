@@ -103,6 +103,8 @@ export function Tabs({
         {tabs.map((t) => (
           <button
             key={t.key}
+            type="button"
+            aria-pressed={value === t.key}
             onClick={() => onChange(t.key)}
             className={cn(
               "relative -mb-px shrink-0 border-b-2 pb-3 pointer-coarse:pt-3 text-sm font-semibold transition-colors",
@@ -138,6 +140,8 @@ export function Tabs({
       {tabs.map((t) => (
         <button
           key={t.key}
+          type="button"
+          aria-pressed={value === t.key}
           onClick={() => onChange(t.key)}
           className={cn(
             "rounded-lg px-3.5 py-2 pointer-coarse:min-h-11 text-[0.8125rem] font-semibold transition-all duration-200",

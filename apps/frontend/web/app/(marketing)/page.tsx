@@ -35,7 +35,7 @@ import { TeamSection } from "@/components/marketing/TeamSection";
 import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { CONDITION_IMAGE, IMAGE_BRIEFS, SERVICE_IMAGE } from "@/lib/data/images";
 import { APPROACH, CONDITIONS, PAYMENT, PRACTICE, SERVICES, TESTIMONIALS } from "@/lib/data/site";
-import { POSTS } from "@/lib/data/blog";
+import { getPosts } from "@/lib/content/posts";
 import { serviceHrefFor } from "@/lib/data/services";
 import { EPISODES, PODCAST, VIDEO_CATEGORIES } from "@/lib/data/media";
 
@@ -101,8 +101,9 @@ const STEPS = [
 /* Bento sizes for the six services, in order: a 4×3 grid with no gaps (2×2, 1×2, 1, 1, then two 2×1). */
 const BENTO = ["lg:col-span-2 lg:row-span-2", "lg:row-span-2", "", "", "lg:col-span-2", "lg:col-span-2"];
 
-export default function HomePage() {
-  const latestPosts = POSTS.slice(0, 3);
+export default async function HomePage() {
+  const posts = await getPosts();
+  const latestPosts = posts.slice(0, 3);
   const latestEpisodes = EPISODES.slice(0, 3);
 
   return (
@@ -465,7 +466,7 @@ export default function HomePage() {
             {
               icon: FileText,
               title: "Blog",
-              meta: `${POSTS.length} articles on pain, movement and recovery`,
+              meta: `${posts.length} articles on pain, movement and recovery`,
               href: "/blog",
               cta: "Read the blog",
               cover: "bg-cream-100 text-flame-600",

@@ -1,14 +1,16 @@
 import type { MetadataRoute } from "next";
-import { POSTS } from "@/lib/data/blog";
+import { getPosts } from "@/lib/content/posts";
 import { isPublished, LEGAL_DOCS } from "@/lib/data/legal";
 import { EPISODES, VIDEO_CATEGORIES } from "@/lib/data/media";
 import { SERVICE_AREAS } from "@/lib/data/services";
 import { absoluteUrl } from "@/lib/site-url";
 
+// Static, so the demo's export has one; live, its articles' fetch is tagged, so publishing refreshes it (§7.3).
 export const dynamic = "force-static";
 
 /** Every public page (plan §5.5). Portals and sign-in pages are noindex and left out. */
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const POSTS = await getPosts();
   const pages = [
     "/",
     "/about",

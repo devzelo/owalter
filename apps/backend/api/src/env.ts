@@ -18,6 +18,13 @@ export const DEV_DATA_ENCRYPTION_KEY = "b3dhbHRlci1kZXYtb25seS1kYXRhLWtleS0zMmJ5
 /** Where website-message notices go in development: a synthetic address, logged, never mailed. */
 export const DEV_PRACTICE_INBOX = "practice.inbox@example.com";
 
+/**
+ * Public, dev-only secret the API and the website share for on-demand page
+ * refreshes (apps/frontend/web/.env.development has the same value). Refused
+ * in production, by both.
+ */
+export const DEV_REVALIDATE_SECRET = "owalter-dev-only-revalidate-secret-not-for-production";
+
 const isBase64Key = (value: string) => Buffer.from(value, "base64").length === 32;
 
 /**
@@ -87,6 +94,14 @@ const envSchema = z
      * practice's inbox. Notice only; the message itself stays in the admin portal.
      */
     PRACTICE_INBOX: z.string().email().optional(),
+    /**
+     * The website's on-demand revalidation endpoint (plan §7.3), e.g.
+     * https://www.orlandowalters.com/api/revalidate, and the secret it shares
+     * with it. Both or neither: without them published changes still reach
+     * the site within its refresh window, only not at once.
+     */
+    WEB_REVALIDATE_URL: z.url().optional(),
+    REVALIDATE_SECRET: z.string().min(32, "Use at least 32 characters").optional(),
     /** SES region. Schedule A pins AWS to us-east-1. */
     AWS_REGION: z.string().default("us-east-1"),
     /**
@@ -159,6 +174,14 @@ const envSchema = z
     message: "Set PRACTICE_INBOX in production once patient data is on, or website messages arrive with no one told",
     path: ["PRACTICE_INBOX"],
   })
+  .refine((e) => Boolean(e.WEB_REVALIDATE_URL) === Boolean(e.REVALIDATE_SECRET), {
+    message: "Set WEB_REVALIDATE_URL and REVALIDATE_SECRET together, or neither",
+    path: ["REVALIDATE_SECRET"],
+  })
+  .refine((e) => e.NODE_ENV !== "production" || e.REVALIDATE_SECRET !== DEV_REVALIDATE_SECRET, {
+    message: "Set a real REVALIDATE_SECRET in production (the development one is public)",
+    path: ["REVALIDATE_SECRET"],
+  })
   .refine((e) => e.NODE_ENV !== "production" || e.TRUST_PROXY_HOPS !== undefined, {
     message: "Set TRUST_PROXY_HOPS in production (1 for Cloud Run on its own URL)",
     path: ["TRUST_PROXY_HOPS"],
@@ -169,6 +192,11 @@ const envSchema = z
     // message is waiting" notice shows in the dev log. Production must name
     // the practice's own (checked above); tests say which they want.
     PRACTICE_INBOX: e.PRACTICE_INBOX ?? (e.NODE_ENV === "development" ? DEV_PRACTICE_INBOX : undefined),
+    // Development refreshes the local website the moment an article changes,
+    // as production will; production sets its own pair (or neither).
+    ...(e.NODE_ENV === "development" && !e.WEB_REVALIDATE_URL
+      ? { WEB_REVALIDATE_URL: `${e.WEB_ORIGINS[0] ?? "http://localhost:3000"}/api/revalidate`, REVALIDATE_SECRET: DEV_REVALIDATE_SECRET }
+      : {}),
     TRUST_PROXY_HOPS: TRUST_PROXY_HOPS ?? 0,
     patientDataEnabled: PATIENT_DATA_ENABLED ? PATIENT_DATA_ENABLED === "true" : e.NODE_ENV !== "production",
     /** Null in production until the client's retention rule is set: deletion stays closed. */

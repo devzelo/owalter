@@ -10,7 +10,7 @@ import { Reveal } from "@/components/marketing/Reveal";
 import { Headline, Section } from "@/components/marketing/Section";
 import { ArticleBody } from "@/components/resources/ArticleBody";
 import { PostCard } from "@/components/resources/ResourceParts";
-import { POSTS } from "@/lib/data/blog";
+import { getPosts } from "@/lib/content/posts";
 import { getServicePage } from "@/lib/data/blog-body";
 import { SERVICE_AREAS, serviceArea } from "@/lib/data/services";
 import { PRACTICE } from "@/lib/data/site";
@@ -48,9 +48,10 @@ export default async function ServicePage({ params }: { params: Promise<{ area: 
   const body = (first?.type === "p" ? rest : page.body).filter((b) => b.type !== "img");
   const [heading, place] = page.title.split(/\s+(?=in\s+Pembroke)/);
 
+  const posts = await getPosts();
   const related = [
-    ...POSTS.filter((p) => meta.keywords.test(p.title)),
-    ...POSTS.filter((p) => p.category === meta.category && !meta.keywords.test(p.title)),
+    ...posts.filter((p) => meta.keywords.test(p.title)),
+    ...posts.filter((p) => p.category === meta.category && !meta.keywords.test(p.title)),
   ].slice(0, 3);
 
   return (

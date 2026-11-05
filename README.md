@@ -98,16 +98,34 @@ The web and admin apps read `NEXT_PUBLIC_API_URL`:
 - `GOOGLE_SITE_VERIFICATION`: the token from Search Console's HTML-tag method.
   Verifying by DNS instead needs nothing here.
 
-**What's live.** Sign-up, sign-in and password reset; the patient dashboard,
-appointments and find-a-therapist; the therapist dashboard, appointments and
-profile (hours, services, prices); admin sign-in and Users. These screens show
+**What's live.** Sign-up, sign-in and password reset; every patient screen
+except video (dashboard, appointments, find-a-therapist, home programs,
+exercises, messages, notifications, profile, settings); every therapist screen
+except video, earnings and reports (dashboard, appointments, calendar, patients,
+programs, exercise library, messages, notifications, profile, settings); the
+admin portal (Users, Messages, Blog, Exercises, Audit log). These screens show
 only real records.
 
-**What isn't yet.** Every other portal screen (messages, video, programs,
-exercises, calendar, patients, earnings, reports, notifications, patient
-profile, settings) shows "coming soon" in live mode and is left out of the
-menus. Its sample version still runs in demo mode. When one is wired up, add its
-path to `LIVE_SCREENS` in `apps/frontend/web/components/portal/AppShell.tsx`.
+**What isn't yet.** Video visits, earnings and reports show "coming soon" in
+live mode and are left out of the menus. Their sample versions still run in demo
+mode. When one is wired up, add its path to `LIVE_SCREENS` in
+`apps/frontend/web/components/portal/AppShell.tsx`.
+
+**The blog** (web) comes from the API (`GET /public/articles`), so the admin
+portal can publish without a redeploy:
+
+- Pages are cached for 5 minutes, and the API asks the website to refresh the
+  affected ones the moment an article is published, edited or taken down
+  (`POST /api/revalidate` on the web app, sent with `REVALIDATE_SECRET`). In
+  production, set `REVALIDATE_SECRET` on the web app to the same value as the
+  API's; without it the endpoint refuses every request and pages refresh on the
+  5-minute cycle. `npm run dev` needs nothing: both sides share a public dev
+  value (`apps/frontend/web/.env.development`), which production refuses.
+- `apps/frontend/web/content/blog/*.json` (the 43 articles migrated from
+  orlandowalters.com) is the snapshot used by the demo build and by a live
+  build that can't reach the API. `npm run content:import -w @owalter/api`
+  loads it into a database (the dev seed does this on start). It adds missing
+  articles and never overwrites one that exists.
 
 **Rule for live mode: never show an invented record, claim or confirmation.**
 Sample figures, offers, reviews and actions that can't really happen yet are
@@ -160,6 +178,7 @@ in-memory database. Synthetic data only, and never the production cluster.
 | `HMAC_KEY` | public dev key | 32 random bytes, base64, different from `MFA_ENCRYPTION_KEY`; keys the hashes of emailed codes and of email handles in rate limits and audit rows. **Production refuses the default** |
 | `MAIL_TRANSPORT` / `MAIL_FROM` / `AWS_REGION` | `console` / unset / `us-east-1` | Production requires `ses` + `MAIL_FROM` (Amazon SES, BAA Schedule A) |
 | `PRACTICE_INBOX` | `practice.inbox@example.com` in development, otherwise unset | Where "a website message is waiting" notices go (notice only; the message is read in the admin portal). **Required in production** once `PATIENT_DATA_ENABLED=true` |
+| `WEB_REVALIDATE_URL` / `REVALIDATE_SECRET` | the first `WEB_ORIGINS` + `/api/revalidate` and a public dev secret in development, otherwise unset | Both or neither. The website's `/api/revalidate` URL and a secret it shares (32+ characters, the same value on the web app) so a published article shows at once. Unset, the blog refreshes within 5 minutes. **Production refuses the dev secret** |
 | `PATIENT_DATA_ENABLED` | `true`, except `false` in production | Patient sign-up, booking and the website contact form. Stays off in production until the client authorizes it in writing (BAA §9.4) |
 
 Session cookies are host-only: they belong to the API's own host and are never
@@ -179,6 +198,8 @@ were removed, and the API refuses to start if either is set).
 | Notifications | `GET /notifications?before&unread` (audited) · `GET /notifications/unread` (a count, for the bell) · `POST /notifications/:id/read` · `POST /notifications/read-all` |
 | Messages | `GET /messages/threads` · `GET /messages/threads/:withId?before&after` (opening reads it; audited at most every 5 min per thread) · `POST /messages/threads/:withId` (sealed; notice email when the thread goes unread) · `GET /messages/unread` (a count, for the menu badge) |
 | Home programs | `GET /exercises` (the library, therapists) · `GET /therapist/programs` · `POST /therapist/programs` · `PUT /therapist/programs/:id` (only for the therapist's own patients; title and note sealed) · `GET /programs` · `POST /programs/:id/progress` (a patient's tick for a day, with optional pain 0–10) |
+| Blog | `GET /public/articles` · `GET /public/articles/:slug` (published only, signed out) |
+| Admin blog | `GET /admin/articles` · `GET /admin/articles/:id` · `POST /admin/articles` · `PUT /admin/articles/:id` (web address fixed while published or scheduled) · `POST /admin/articles/:id/publish` (now, or `publishAt` later) · `POST /admin/articles/:id/unpublish` |
 | Admin exercise library | `GET /admin/exercises` · `POST /admin/exercises` · `PUT /admin/exercises/:id` (retire, never delete) |
 | Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |
 | Directory | `GET /therapists` · `GET /therapists/:id/slots?serviceId&from&days&excludeAppointment` |
@@ -273,9 +294,10 @@ task:
 
 ## Planned
 
-- Remaining portal screens from the API; payments through Stripe; admin content
-  modules and CMS collections; data export and deletion; legal pages; Cloud Run
-  image via `turbo prune @owalter/api --docker`.
+- Video visits, earnings and reports from the API; payments through Stripe; the
+  other CMS collections (pages, videos, podcasts, testimonials, FAQs, Resource
+  Hub, providers) and the media library; data export and deletion; legal pages;
+  Cloud Run image via `turbo prune @owalter/api --docker`.
 - Purging sign-ups that never confirm their email.
 - Shared ESLint config (`packages/eslint-config`); `next lint` is deprecated
   in Next 15.5, so this will use the ESLint CLI.

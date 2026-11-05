@@ -33,7 +33,7 @@ const MODULES: { title: string; body: string; icon: LucideIcon; href?: string }[
   { title: "Users", body: "Approve therapists, suspend and reactivate accounts", icon: Users, href: "/users" },
   { title: "Website messages", body: "Read and handle messages from the contact form", icon: Inbox, href: "/messages" },
   { title: "Pages", body: "Website pages and page content", icon: LayoutTemplate },
-  { title: "Blog", body: "Create, edit, schedule, publish and unpublish articles", icon: FileText },
+  { title: "Blog", body: "Create, edit, schedule, publish and unpublish articles", icon: FileText, href: "/blog" },
   { title: "Videos", body: "Videos and video categories", icon: Video },
   { title: "Podcasts", body: "Podcasts and episodes", icon: Mic },
   { title: "Programs & exercises", body: "The exercise library therapists build home programs from", icon: Dumbbell, href: "/exercises" },

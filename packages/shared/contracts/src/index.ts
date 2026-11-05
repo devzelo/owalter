@@ -826,6 +826,174 @@ export type ProgressInput = z.infer<typeof progressInputSchema>;
 export const notificationsUnreadResponseSchema = z.object({ unread: z.number().int().nonnegative() });
 export type NotificationsUnreadResponse = z.infer<typeof notificationsUnreadResponseSchema>;
 
+/* ---- Content: blog articles (plan §7.1) ---- */
+
+/** The blog's categories, as the migrated site has them. */
+export const ARTICLE_CATEGORIES = [
+  "Concierge Care",
+  "Back & Sciatica",
+  "Knee",
+  "Neck",
+  "Core & Exercise",
+  "Healthy Aging",
+  "Wellness",
+] as const;
+
+/**
+ * One piece of an article. Paragraph, heading, quote and list text may hold
+ * links as [label](url); nothing else is markup.
+ */
+export const articleBlockSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.enum(["h2", "h3", "p", "quote"]), text: z.string().trim().min(1).max(5000) }),
+  z.object({ type: z.enum(["ul", "ol"]), items: z.array(z.string().trim().min(1).max(1000)).min(1).max(50) }),
+  // The migrated articles' image descriptions run to about 600 characters.
+  z.object({ type: z.literal("img"), src: z.string().trim().min(1).max(500), alt: z.string().trim().max(1000) }),
+  z.object({ type: z.literal("video"), id: z.string().regex(/^[\w-]{11}$/, "Use a YouTube video id"), title: z.string().max(200) }),
+]);
+export type ArticleBlock = z.infer<typeof articleBlockSchema>;
+
+export const ARTICLE_STATUSES = ["draft", "scheduled", "published"] as const;
+
+/** What a listing shows. */
+export const articleSummarySchema = z.object({
+  slug: z.string(),
+  title: z.string(),
+  subtitle: z.string().nullable(),
+  excerpt: z.string(),
+  /** YYYY-MM-DD: the day it went, or goes, live. */
+  isoDate: z.string(),
+  category: z.enum(ARTICLE_CATEGORIES),
+  author: z.string(),
+  readingMinutes: z.number().int(),
+  image: z.string().nullable(),
+});
+export type ArticleSummary = z.infer<typeof articleSummarySchema>;
+
+export const articleSchema = articleSummarySchema.extend({ body: z.array(articleBlockSchema) });
+export type Article = z.infer<typeof articleSchema>;
+
+export const publicArticlesResponseSchema = z.object({ articles: z.array(articleSummarySchema) });
+export type PublicArticlesResponse = z.infer<typeof publicArticlesResponseSchema>;
+export const publicArticleResponseSchema = z.object({ article: articleSchema });
+export type PublicArticleResponse = z.infer<typeof publicArticleResponseSchema>;
+
+/** An article as admins see it: its state and history too. */
+export const adminArticleSchema = articleSchema.extend({
+  id: z.string(),
+  status: z.enum(ARTICLE_STATUSES),
+  /** When it goes, or went, live; null for a draft. */
+  publishAt: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type AdminArticle = z.infer<typeof adminArticleSchema>;
+
+export const adminArticlesResponseSchema = z.object({ articles: z.array(adminArticleSchema.omit({ body: true })) });
+export type AdminArticlesResponse = z.infer<typeof adminArticlesResponseSchema>;
+export const adminArticleResponseSchema = z.object({ article: adminArticleSchema });
+export type AdminArticleResponse = z.infer<typeof adminArticleResponseSchema>;
+
+export const articleInputSchema = z.object({
+  title: z.string().trim().min(3, "Give it a title").max(160),
+  slug: z
+    .string()
+    .trim()
+    .min(3, "Give it a web address")
+    .max(120)
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Lowercase letters, numbers and dashes, like back-pain-at-work"),
+  subtitle: z.string().trim().max(200).nullable().optional(),
+  excerpt: z.string().trim().min(20, "Write a sentence or two for listings and search results").max(600),
+  category: z.enum(ARTICLE_CATEGORIES, { error: "Pick a category" }),
+  author: z.string().trim().min(2).max(80),
+  image: z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^(\/images\/[\w./-]+|https:\/\/\S+)$/, "Use an image path like /images/blog/name.webp")
+    .nullable()
+    .optional(),
+  body: z.array(articleBlockSchema).min(1, "Write the article first").max(400),
+});
+export type ArticleInput = z.infer<typeof articleInputSchema>;
+
+/** Publish now, or schedule: a future `publishAt` keeps it off the site until then. */
+export const articlePublishInputSchema = z.object({ publishAt: z.iso.datetime().optional() });
+export type ArticlePublishInput = z.infer<typeof articlePublishInputSchema>;
+
+/** Words a reader gets through in a minute, for "5 min read". */
+const WORDS_PER_MINUTE = 220;
+export const readingMinutesOf = (blocks: ArticleBlock[]) => {
+  const words = blocks
+    .flatMap((b) => ("text" in b ? [b.text] : "items" in b ? b.items : []))
+    .join(" ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
+};
+
+/**
+ * The editor's plain-text form of an article body, and back. One block per
+ * paragraph (blank line between): "## " a heading, "### " a subheading,
+ * "> " a quote, "- " or "1. " list lines, ![alt](/images/…) an image, and a
+ * YouTube link on its own line a video. Links stay as [label](url). A
+ * paragraph that would read as one of those (a numbered heading like
+ * "3. Rest well", say) starts with a backslash, as in Markdown.
+ */
+export function articleBlocksToText(blocks: ArticleBlock[]) {
+  return blocks
+    .map((b) => {
+      switch (b.type) {
+        case "h2":
+          return `## ${b.text}`;
+        case "h3":
+          return `### ${b.text}`;
+        case "quote":
+          return `> ${b.text}`;
+        case "p":
+          return looksLikeMarkup(b.text) ? `\\${b.text}` : b.text;
+        case "ul":
+          return b.items.map((i) => `- ${i}`).join("\n");
+        case "ol":
+          return b.items.map((i, n) => `${n + 1}. ${i}`).join("\n");
+        case "img":
+          return `![${b.alt}](${b.src})`;
+        case "video":
+          return `https://youtu.be/${b.id}${b.title ? ` ${b.title}` : ""}`;
+      }
+    })
+    .join("\n\n");
+}
+
+const YOUTUBE_LINE = /^https:\/\/(?:www\.)?(?:youtu\.be\/|youtube\.com\/watch\?v=)([\w-]{11})\S*(?:\s+(.*))?$/;
+const IMAGE_LINE = /^!\[([^\]]*)\]\((\S+)\)$/;
+
+/** Paragraph text the parser would read as something else, so the text form escapes it. */
+function looksLikeMarkup(text: string) {
+  return /^(#{2,3} |> |[-*] |\d+[.)] |\\)/.test(text) || IMAGE_LINE.test(text) || YOUTUBE_LINE.test(text);
+}
+
+export function articleTextToBlocks(text: string): ArticleBlock[] {
+  return text
+    .replace(/\r\n/g, "\n")
+    .split(/\n\s*\n/)
+    .map((chunk) => chunk.trim())
+    .filter(Boolean)
+    .map((chunk): ArticleBlock => {
+      const lines = chunk.split("\n").map((l) => l.trim());
+      if (chunk.startsWith("\\")) return { type: "p", text: lines.join(" ").slice(1) };
+      if (lines.every((l) => /^[-*] /.test(l))) return { type: "ul", items: lines.map((l) => l.slice(2).trim()) };
+      if (lines.every((l) => /^\d+[.)] /.test(l))) return { type: "ol", items: lines.map((l) => l.replace(/^\d+[.)] /, "").trim()) };
+      const one = lines.join(" ");
+      if (one.startsWith("### ")) return { type: "h3", text: one.slice(4).trim() };
+      if (one.startsWith("## ")) return { type: "h2", text: one.slice(3).trim() };
+      if (one.startsWith("> ")) return { type: "quote", text: lines.map((l) => l.replace(/^>\s?/, "")).join(" ").trim() };
+      const img = IMAGE_LINE.exec(one);
+      if (img) return { type: "img", alt: img[1]!.trim(), src: img[2]! };
+      const video = YOUTUBE_LINE.exec(one);
+      if (video) return { type: "video", id: video[1]!, title: (video[2] ?? "").trim() };
+      return { type: "p", text: one };
+    });
+}
+
 /* ---- Admin: user accounts ---- */
 
 export const ACCOUNT_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;

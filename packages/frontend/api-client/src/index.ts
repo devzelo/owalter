@@ -1,6 +1,8 @@
 import {
   accountResponseSchema,
   accountSessionsResponseSchema,
+  adminArticleResponseSchema,
+  adminArticlesResponseSchema,
   adminContactRequestResponseSchema,
   adminContactRequestsResponseSchema,
   adminDeleteUserResponseSchema,
@@ -36,6 +38,8 @@ import {
   therapistProfileResponseSchema,
   therapistsResponseSchema,
   type AccountUpdateInput,
+  type ArticleInput,
+  type ArticlePublishInput,
   type AdminContactRequestsQuery,
   type AdminDeleteUserInput,
   type AdminLoginInput,
@@ -267,6 +271,18 @@ export function createApiClient(baseUrl: string) {
     /** The audit log, newest first; pass `olderCursor` as `before` for the next page. */
     adminAudit: (q: AuditQuery = {}) => request(`/admin/audit${query(q)}`, auditResponseSchema),
     adminAuditExport: (q: AuditExportQuery) => request(`/admin/audit/export${query(q)}`, auditExportResponseSchema),
+
+    /** The blog (admins): drafts, scheduled and published articles. */
+    adminArticles: () => request("/admin/articles", adminArticlesResponseSchema),
+    adminArticle: (id: string) => request(`/admin/articles/${id}`, adminArticleResponseSchema),
+    adminCreateArticle: (input: ArticleInput) => request("/admin/articles", adminArticleResponseSchema, { method: "POST", body: input }),
+    adminUpdateArticle: (id: string, input: ArticleInput) =>
+      request(`/admin/articles/${id}`, adminArticleResponseSchema, { method: "PUT", body: input }),
+    /** Now, or on `publishAt`. */
+    adminPublishArticle: (id: string, input: ArticlePublishInput = {}) =>
+      request(`/admin/articles/${id}/publish`, adminArticleResponseSchema, { method: "POST", body: input }),
+    adminUnpublishArticle: (id: string) =>
+      request(`/admin/articles/${id}/unpublish`, adminArticleResponseSchema, { method: "POST" }),
 
     /** The practice's exercise library (admins), retired ones included. */
     adminExercises: () => request("/admin/exercises", exercisesResponseSchema),
