@@ -200,7 +200,16 @@ export function LiveTherapistProfile() {
         </Card>
       ) : (
         <div className="min-w-0 space-y-6">
-          {missing.length > 0 || !form.acceptingPatients ? (
+          {live.data?.profile.listed === false ? (
+            // The practice's call (admin portal, Providers): nothing the therapist saves here changes it.
+            <p role="status" className="flex items-start gap-3 rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-[0.8125rem] leading-relaxed text-amber-700">
+              <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
+              <span>
+                <span className="font-bold">The practice has taken you out of the directory.</span> Patients can&apos;t
+                find or book you for now; your appointments stay as they are. Contact the practice to ask about it.
+              </span>
+            </p>
+          ) : missing.length > 0 || !form.acceptingPatients ? (
             <p className="flex items-start gap-3 rounded-2xl border border-amber-100 bg-amber-50 px-4 py-3 text-[0.8125rem] leading-relaxed text-amber-700">
               <Info size={16} className="mt-0.5 shrink-0" aria-hidden />
               <span>

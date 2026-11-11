@@ -29,7 +29,7 @@ node account.mjs dev.log shots        # profile, password, two-step sign-in, sig
 node caseload.mjs shots               # a therapist's patients, notes and calendar; another therapist can't see them
 node messages.mjs dev.log shots       # patient and therapist write to each other; badge, notice email, "Seen", phones
 node programs.mjs shots               # admin library, a therapist's home program, the patient's ticks and pain scores
-node cms.mjs shots                    # blog, reviews, FAQs, podcast and videos: each change in the admin portal shows on the site at once
+node cms.mjs shots                    # blog, reviews, FAQs, podcast, videos, Resource Hub, providers: each admin change shows on the site at once
 ```
 
 `cms.mjs` needs the API to reach the website's refresh endpoint. `npm run dev`

@@ -13,6 +13,7 @@ import { VideoCover } from "@/components/resources/VideoCover";
 import { PRACTICE } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
 import { getVideoCategories } from "@/lib/content/media";
+import { getResourceHub } from "@/lib/content/resource-hub";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/exercises" },
@@ -78,10 +79,10 @@ const CORE_EXERCISES = [
 ];
 
 export default async function ExercisesPage() {
-  const [posts, categories] = await Promise.all([getPosts(), getVideoCategories()]);
+  const [posts, categories, hub] = await Promise.all([getPosts(), getVideoCategories(), getResourceHub()]);
   const article = posts.find((p) => p.slug === CORE_ARTICLE_SLUG);
-  // The follow-along series, while the practice shows them.
-  const series = ["stretches", "pilates-with-dorothy"]
+  // The follow-along series the practice picks (admin portal, Resource Hub), while they're shown.
+  const series = hub.exerciseSeries
     .map((slug) => ({ c: categories.find((c) => c.slug === slug), i: categories.findIndex((c) => c.slug === slug) }))
     .filter((x) => x.c);
 

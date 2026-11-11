@@ -11,6 +11,7 @@ const AXE = fs.readFileSync(createRequire(import.meta.url).resolve("axe-core/axe
 const SHOTS = process.argv[2];
 const WEB = process.env.E2E_WEB ?? "http://localhost:3000";
 const ADMIN = process.env.E2E_ADMIN ?? "http://localhost:3001";
+const API = process.env.E2E_API ?? "http://localhost:4000";
 const ADMIN_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 
 function totp(secret, at = Math.floor(Date.now() / 30000)) {
@@ -352,6 +353,72 @@ await clickLabel(admin, `Edit the ${seriesName} series`);
 await clickText(admin, "Delete");
 await clickText(admin, "Yes, delete it");
 check("admin videos: deleted, back to the seven", await waitText(admin, "7 of 7 on the website"));
+
+// ---------- Resource Hub ----------
+/** Picks an option in a labelled select, as a person choosing from it would. */
+const choose = (page, labelText, optionText) =>
+  page.evaluate((l, o) => {
+    const el = document.querySelector(`select[aria-label="${l}"]`);
+    const opt = el && [...el.options].find((x) => x.textContent === o);
+    if (!opt) return false;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(el, opt.value);
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }, labelText, optionText);
+const coreArticle = "4 Ways to Avoid Core Muscle Injury";
+check("website: Programs doesn't suggest that article yet", await untilSite(visitor, "/programs", async (s, t, page) => s === 200 && !(await mainText(page)).includes(coreArticle), 5000));
+await admin.goto(`${ADMIN}/resource-hub`, { waitUntil: "networkidle2" });
+check("admin Resource Hub: the five areas and the Exercises page", (await waitText(admin, "Back pain & sciatica")) && (await hasAll(admin, ["Foot & ankle", "Follow-along video series", "Pilates with Dorothy"])));
+await axe(admin, "admin Resource Hub");
+check("Resource Hub: add an article to Foot & ankle", await choose(admin, "Add an article for Foot & ankle", coreArticle));
+check("Resource Hub: take Pilates off the Exercises page", await clickLabel(admin, "Remove Pilates with Dorothy for the Exercises page"));
+await clickText(admin, "Save changes");
+check("Resource Hub: saved", await waitText(admin, "The Programs and Exercises pages show it"));
+check("website: Programs suggests it now", await untilSite(visitor, "/programs", async (s, t, page) => (await mainText(page)).includes(coreArticle)));
+check("website: Exercises no longer offers the Pilates series", await untilSite(visitor, "/exercises", async (s, t, page) => s === 200 && !(await mainText(page)).includes("Pilates with Dorothy")));
+// Put them back as they were.
+await clickLabel(admin, `Remove ${coreArticle} for Foot & ankle`);
+await choose(admin, "Add a series for the Exercises page", "Pilates with Dorothy");
+await clickText(admin, "Save changes");
+await waitText(admin, "Saved");
+check("website: and both back as they were", await untilSite(visitor, "/exercises", async (s, t, page) => (await mainText(page)).includes("Pilates with Dorothy")));
+
+// ---------- Providers ----------
+const widget = async () => (await (await fetch(`${API}/public/booking`)).json()).therapists.map((t) => t.name);
+// Whichever demo therapist is bookable now: earlier suites change their hours.
+const DEMO_THERAPISTS = [
+  { name: "Dr. Alex Morgan", email: "therapist.demo@example.com" },
+  { name: "Dr. Sam Rivera", email: "therapist2.demo@example.com" },
+];
+const bookableNow = await widget();
+const doc = DEMO_THERAPISTS.find((t) => bookableNow.includes(t.name)) ?? DEMO_THERAPISTS[0];
+check("booking widget: a demo therapist can be booked", bookableNow.includes(doc.name), bookableNow.join(", "));
+await admin.goto(`${ADMIN}/providers`, { waitUntil: "networkidle2" });
+check("admin providers: each therapist, bookable or why not", (await waitText(admin, doc.name)) && (await hasAll(admin, ["Bookable", "Account not approved"])));
+await axe(admin, "admin providers");
+await admin.evaluate((n) => [...document.querySelectorAll("main li a")].find((a) => a.textContent.includes(n))?.click(), doc.name);
+await admin.waitForSelector('input[name="bio"], textarea[name="bio"]', { timeout: 15000 });
+await axe(admin, "provider editor");
+// The switch is named by its label.
+const listedSwitch = () => clickLabel(admin, "In the directory");
+check("provider editor: take them out of the directory", await listedSwitch());
+await clickText(admin, "Save");
+check("provider editor: saved, and the therapist is told", await waitText(admin, "is told in their notifications"));
+check("booking widget: no longer offers them", !(await widget()).includes(doc.name));
+const therapist = await session();
+await therapist.goto(`${WEB}/login?portal=therapist`, { waitUntil: "networkidle2" });
+await fill(therapist, 'input[name="email"]', doc.email);
+await fill(therapist, 'input[name="password"]', "Demo-Therapist-2026");
+await therapist.click('button[type="submit"]');
+await therapist.waitForFunction(() => location.pathname.endsWith("/therapist"), { timeout: 20000 }).catch(() => {});
+await therapist.goto(`${WEB}/therapist/profile`, { waitUntil: "networkidle2" });
+check("therapist: their Profile says the practice took them out", await waitText(therapist, "The practice has taken you out of the directory"));
+await therapist.goto(`${WEB}/therapist/notifications`, { waitUntil: "networkidle2" });
+check("therapist: and a notification says so", await waitText(therapist, "You're out of the directory for now"));
+await listedSwitch();
+await clickText(admin, "Save");
+await admin.waitForFunction(() => !document.body.innerText.includes("Taken out of the directory by the practice"), { timeout: 15000 }).catch(() => {});
+check("booking widget: back in the directory", (await widget()).includes(doc.name));
 
 // ---------- Phones ----------
 const phone = await session(375);

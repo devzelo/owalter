@@ -5,7 +5,7 @@ const { Schema, model, models } = mongoose;
 /**
  * A therapist's public profile, weekly hours and bookable services. A therapist
  * is listed for booking only once approved, with at least one active service
- * and one availability window.
+ * and one availability window, and while the practice lists them.
  */
 const therapistProfileSchema = new Schema(
   {
@@ -22,6 +22,8 @@ const therapistProfileSchema = new Schema(
     /** IANA zone the weekly hours are written in. */
     timeZone: { type: String, default: "America/New_York" },
     acceptingPatients: { type: Boolean, default: true },
+    /** The practice can take a therapist out of the directory (admin portal, Providers); they keep their account. */
+    listed: { type: Boolean, default: true },
     availability: {
       type: [
         {

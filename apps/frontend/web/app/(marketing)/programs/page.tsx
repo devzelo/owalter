@@ -13,6 +13,7 @@ import { CONDITION_IMAGE } from "@/lib/data/images";
 import { PRACTICE, CONDITIONS, SERVICES } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
 import { getEpisodes } from "@/lib/content/media";
+import { areaLinks, getResourceHub } from "@/lib/content/resource-hub";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/programs" },
@@ -25,31 +26,6 @@ export const metadata: Metadata = {
       "Care programs organized by condition, each starting with a thorough assessment.",
     type: "website",
   },
-};
-
-/** Maps each treated area to the real published material about it. */
-const AREA_CONTENT: Record<string, { posts: string[]; episodes: string[] }> = {
-  "head-neck": {
-    posts: ["why-is-physical-therapy-good-for-neck-pain"],
-    episodes: ["s2e5-desk-job-bad-back"],
-  },
-  "shoulder-arm": { posts: [], episodes: ["s1e8-movement-mastery"] },
-  "back-sciatica": {
-    posts: [
-      "causes-of-lower-back-pain-and-sciatica-part-1",
-      "how-to-handle-lower-back-pain-sciatica",
-      "what-happens-when-you-have-a-weak-core",
-    ],
-    episodes: ["s2e5-desk-job-bad-back"],
-  },
-  "knee-hip": {
-    posts: [
-      "know-your-pain-4-common-causes-of-knee-pain-part-1",
-      "know-your-pain-4-common-causes-of-knee-pain-part-2",
-    ],
-    episodes: ["s2e2-knee-pain-isnt-age"],
-  },
-  "foot-ankle": { posts: [], episodes: ["s2e4-balance-over-60"] },
 };
 
 const STEPS = [
@@ -76,7 +52,8 @@ const STEPS = [
 ];
 
 export default async function ProgramsPage() {
-  const [POSTS, EPISODES] = await Promise.all([getPosts(), getEpisodes()]);
+  // Each area's reading and listening, as the practice picks it (admin portal, Resource Hub).
+  const [POSTS, EPISODES, hub] = await Promise.all([getPosts(), getEpisodes(), getResourceHub()]);
   return (
     <>
       <PageHero
@@ -125,7 +102,7 @@ export default async function ProgramsPage() {
 
         <ul className="mt-12 space-y-5">
           {CONDITIONS.map((c, i) => {
-            const content = AREA_CONTENT[c.id] ?? { posts: [], episodes: [] };
+            const content = areaLinks(hub, c.id);
             const posts = content.posts.map((s) => POSTS.find((p) => p.slug === s)).filter((p) => p !== undefined);
             const episodes = content.episodes.map((s) => EPISODES.find((e) => e.slug === s)).filter((e) => e !== undefined);
 

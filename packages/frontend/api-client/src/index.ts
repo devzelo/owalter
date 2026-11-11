@@ -6,6 +6,8 @@ import {
   adminEpisodeResponseSchema,
   adminEpisodesResponseSchema,
   adminFaqResponseSchema,
+  adminProviderResponseSchema,
+  adminProvidersResponseSchema,
   adminFaqsResponseSchema,
   adminTestimonialResponseSchema,
   adminTestimonialsResponseSchema,
@@ -35,6 +37,7 @@ import {
   notificationsUnreadResponseSchema,
   okResponseSchema,
   publicTestimonialsResponseSchema,
+  resourceHubResponseSchema,
   programResponseSchema,
   programsResponseSchema,
   publicBookingResponseSchema,
@@ -51,6 +54,8 @@ import {
   type ArticlePublishInput,
   type EpisodeInput,
   type FaqInput,
+  type ProviderProfileInput,
+  type ResourceHubInput,
   type ReorderInput,
   type TestimonialInput,
   type VideoCategoryInput,
@@ -341,6 +346,17 @@ export function createApiClient(baseUrl: string) {
     /** A series' videos, in order: the whole list. */
     adminSetVideos: (id: string, input: VideoListInput) =>
       request(`/admin/video-categories/${id}/videos`, adminVideoCategoryResponseSchema, { method: "PUT", body: input }),
+
+    /** Every therapist's public profile (admins), with why patients can or can't book them. */
+    adminProviders: () => request("/admin/providers", adminProvidersResponseSchema),
+    adminProvider: (id: string) => request(`/admin/providers/${id}`, adminProviderResponseSchema),
+    /** The therapist is told of every change, in their notifications. */
+    adminUpdateProvider: (id: string, input: ProviderProfileInput) =>
+      request(`/admin/providers/${id}`, adminProviderResponseSchema, { method: "PUT", body: input }),
+
+    /** What the Programs and Exercises pages link to (admins). */
+    adminResourceHub: () => request("/admin/resource-hub", resourceHubResponseSchema),
+    adminUpdateResourceHub: (input: ResourceHubInput) => request("/admin/resource-hub", resourceHubResponseSchema, { method: "PUT", body: input }),
 
     /** The practice's exercise library (admins), retired ones included. */
     adminExercises: () => request("/admin/exercises", exercisesResponseSchema),

@@ -60,6 +60,12 @@ export function describeNotification(n: PortalNotification, role: "patient" | "t
       return { kind: "account", title: "You have a new home program", body: "Your therapist set you exercises to do at home. Open Programs to see them.", href: `/${role}/programs` };
     case "account.approved":
       return { kind: "account", title: "Your account is approved", body: "Finish your hours and services in Profile to start taking bookings.", href: `/${role}/profile` };
+    case "account.profile_edited":
+      return { kind: "account", title: "The practice updated your profile", body: "Patients see the change. Check it in Profile.", href: `/${role}/profile` };
+    case "account.unlisted":
+      return { kind: "account", title: "You're out of the directory for now", body: "The practice took you out: patients can't find or book you. Your appointments stay as they are.", href: `/${role}/profile` };
+    case "account.listed":
+      return { kind: "account", title: "You're back in the directory", body: "Patients can find and book you again.", href: `/${role}/profile` };
   }
 }
 
