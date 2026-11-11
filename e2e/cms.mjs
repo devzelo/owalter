@@ -30,6 +30,7 @@ const browserErrors = [];
 
 async function session(width = 1280) {
   const page = await (await browser.createBrowserContext()).newPage();
+  page.setDefaultNavigationTimeout(90_000); // `next dev` (CI) compiles a page on its first visit
   await page.setViewport({ width, height: 900, isMobile: width < 600, hasTouch: width < 600 });
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   page.on("pageerror", (e) => browserErrors.push(e.message));

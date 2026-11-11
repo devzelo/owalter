@@ -15,6 +15,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH
 
 async function session() {
   const page = await (await browser.createBrowserContext()).newPage();
+  page.setDefaultNavigationTimeout(90_000); // `next dev` (CI) compiles a page on its first visit
   await page.setViewport({ width: 1280, height: 900 });
   const hits = [];
   const tags = [];
