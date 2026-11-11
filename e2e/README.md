@@ -30,6 +30,7 @@ node caseload.mjs shots               # a therapist's patients, notes and calend
 node messages.mjs dev.log shots       # patient and therapist write to each other; badge, notice email, "Seen", phones
 node programs.mjs shots               # admin library, a therapist's home program, the patient's ticks and pain scores
 node cms.mjs shots                    # blog, reviews, FAQs, podcast, videos, Resource Hub, providers: each admin change shows on the site at once
+node admin-ops.mjs dev.log shots      # appointments overview and cancelling; inviting an admin, resetting an authenticator, removing access
 ```
 
 `cms.mjs` needs the API to reach the website's refresh endpoint. `npm run dev`

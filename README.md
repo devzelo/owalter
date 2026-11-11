@@ -103,8 +103,8 @@ except video (dashboard, appointments, find-a-therapist, home programs,
 exercises, messages, notifications, profile, settings); every therapist screen
 except video, earnings and reports (dashboard, appointments, calendar, patients,
 programs, exercise library, messages, notifications, profile, settings); the
-admin portal (Users, Messages, Website: Blog, Reviews, FAQs, Videos, Podcast,
-Resource Hub and Providers; Exercises, Audit log). These screens show only real records.
+admin portal (Users, Appointments, Messages, Website: Blog, Reviews, FAQs,
+Videos, Podcast, Resource Hub and Providers; Exercises, Team, Audit log). These screens show only real records.
 
 **What isn't yet.** Video visits, earnings and reports show "coming soon" in
 live mode and are left out of the menus. Their sample versions still run in demo
@@ -219,7 +219,9 @@ were removed, and the API refuses to start if either is set).
 | Admin providers | `GET /admin/providers` (every therapist, with why patients can or can't book them) · `GET /admin/providers/:id` · `PUT /admin/providers/:id` (public profile, taking new patients, in the directory; the therapist is notified) |
 | Admin blog | `GET /admin/articles` · `GET /admin/articles/:id` · `POST /admin/articles` · `PUT /admin/articles/:id` (web address fixed while published or scheduled) · `POST /admin/articles/:id/publish` (now, or `publishAt` later) · `POST /admin/articles/:id/unpublish` |
 | Admin exercise library | `GET /admin/exercises` · `POST /admin/exercises` · `PUT /admin/exercises/:id` (retire, never delete) |
-| Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |
+| Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` · `POST /auth/admin/setup/start` · `POST /auth/admin/setup/finish` (from an emailed single-use link: the authenticator to scan, then a password and the first code; signs in) |
+| Admin team | `GET /admin/team` · `POST /admin/team/invites` · `DELETE /admin/team/invites/:id` · `POST /admin/team/:id/authenticator` (the old one stops at once; a link goes to them) · `POST /admin/team/:id/remove` · `POST /admin/team/:id/restore` (never your own account) |
+| Admin appointments | `GET /admin/appointments?from&to&therapistId&status` (up to 45 days; no reasons; audited) · `POST /admin/appointments/:id/cancel` (upcoming only; both sides notified) |
 | Directory | `GET /therapists` · `GET /therapists/:id/slots?serviceId&from&days&excludeAppointment` |
 | Therapist profile | `GET /therapist/profile` · `PUT /therapist/profile` |
 | Therapist's patients | `GET /therapist/patients` · `GET /therapist/patients/:id` (record: contact, appointments, notes; audited) · `POST /therapist/patients/:id/notes` · `PUT /therapist/notes/:id` (notes sealed at rest, author only) |
@@ -250,7 +252,8 @@ MONGODB_URI=... NODE_ENV=production MFA_ENCRYPTION_KEY=... \
 ```
 
 It prints the authenticator secret and `otpauth://` URI once. Add them to the
-admin's authenticator app straight away.
+admin's authenticator app straight away. That's only for the first admin: after
+that, admins invite each other from the admin portal (Team), by email.
 
 **Rotating the MFA key.** Deploy with the new key as `MFA_ENCRYPTION_KEY` and
 the old one as `MFA_ENCRYPTION_KEY_PREVIOUS` (both open, only the new one

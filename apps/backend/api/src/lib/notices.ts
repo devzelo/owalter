@@ -32,6 +32,28 @@ export const NOTICES = {
       "If it wasn't you, you can ignore this email. Your account hasn't changed.",
     ].join("\n"),
   }),
+  adminInvite: (link: string, hours: number) => ({
+    subject: "You're invited to the Owalter admin portal",
+    text: [
+      "You've been invited to help run the Owalter admin portal.",
+      "",
+      `Set up your sign-in here: ${link}`,
+      `The link works for ${hours} hours and only once. You'll choose a password and set up an authenticator app.`,
+      "",
+      "If you weren't expecting this, you can ignore this email.",
+    ].join("\n"),
+  }),
+  adminAuthenticatorReset: (link: string, hours: number) => ({
+    subject: "Set up your Owalter authenticator again",
+    text: [
+      "Another admin reset the authenticator on your Owalter admin account. Until you set up a new one, you can't sign in.",
+      "",
+      `Set it up here: ${link}`,
+      `The link works for ${hours} hours and only once. You'll need your password.`,
+      "",
+      "If you didn't ask for this, tell another admin straight away.",
+    ].join("\n"),
+  }),
   websiteMessage: () => ({
     subject: "New message from the Owalter website",
     text: [

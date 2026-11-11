@@ -10,6 +10,7 @@ import {
   Library,
   MessageSquareQuote,
   Mic,
+  ShieldCheck,
   Stethoscope,
   Users,
   Video,
@@ -36,7 +37,8 @@ export const MODULES: Module[] = [
   { title: "Pages", body: "Website pages and page content", icon: LayoutTemplate, website: true },
   { title: "Media library", body: "Images and other uploaded media", icon: ImageIcon, website: true },
   { title: "Programs & exercises", body: "The exercise library therapists build home programs from", icon: Dumbbell, href: "/exercises" },
-  { title: "Appointments", body: "Overview of bookings across the practice", icon: CalendarDays },
+  { title: "Appointments", body: "Every booking across the practice; cancel for the practice", icon: CalendarDays, href: "/appointments" },
+  { title: "Admin team", body: "Invite admins, reset an authenticator, remove access", icon: ShieldCheck, href: "/team" },
 ];
 
 /** The website's own screens: the Website tab is current on each of them. */
