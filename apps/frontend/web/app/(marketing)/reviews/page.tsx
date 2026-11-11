@@ -11,18 +11,22 @@ import { Reveal } from "@/components/marketing/Reveal";
 import { Headline, Section } from "@/components/marketing/Section";
 import { getTestimonials } from "@/lib/content/site-lists";
 import { PRACTICE } from "@/lib/data/site";
+import { getPageText } from "@/lib/content/pages";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/reviews" },
-  title: "Reviews",
-  description: `What patients say about working with ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}.`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: "Reviews · Owalter",
-    description: `Patient reviews for ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}.`,
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = await getPageText("reviews");
+  return {
+    alternates: { canonical: "/reviews" },
+    title: text["seo.title"],
+    description: text["seo.description"],
+    openGraph: {
+      images: OG_IMAGES,
+      title: `${text["seo.title"]} · Owalter`,
+      description: `Patient reviews for ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}.`,
+      type: "website",
+    },
+  };
+}
 
 function QuoteMark({ className }: { className?: string }) {
   return (
@@ -36,14 +40,15 @@ function QuoteMark({ className }: { className?: string }) {
 }
 
 export default async function ReviewsPage() {
+  const text = await getPageText("reviews");
   const reviews = await getTestimonials();
   return (
     <>
       <PageHero
-        label="Reviews"
-        title="What patients"
-        highlight="actually say"
-        body="Reviews published by patients of the practice, shown exactly as they were written."
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href="/#book" size="lg" pill>

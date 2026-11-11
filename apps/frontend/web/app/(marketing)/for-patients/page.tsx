@@ -25,19 +25,22 @@ import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { api } from "@/lib/api";
 import { getTestimonials } from "@/lib/content/site-lists";
-import { PRACTICE } from "@/lib/data/site";
+import { getPageText } from "@/lib/content/pages";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/for-patients" },
-  title: "For Patients",
-  description: `What to expect as a patient of ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — how appointments work, and what the Owalter patient portal gives you between visits.`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: "For Patients · Owalter",
-    description: "How appointments work, and what the patient portal gives you between visits.",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = await getPageText("for-patients");
+  return {
+    alternates: { canonical: "/for-patients" },
+    title: text["seo.title"],
+    description: text["seo.description"],
+    openGraph: {
+      images: OG_IMAGES,
+      title: `${text["seo.title"]} · Owalter`,
+      description: "How appointments work, and what the patient portal gives you between visits.",
+      type: "website",
+    },
+  };
+}
 
 const PORTAL = [
   { icon: LayoutDashboard, name: "Dashboard", body: "Your next appointment, recent activity and how the week is going, in one view." },
@@ -75,16 +78,17 @@ const JOURNEY = [
 ];
 
 export default async function ForPatientsPage() {
+  const text = await getPageText("for-patients");
   const reviews = await getTestimonials();
   return (
     <>
       <PageHero
         image="session-assessment"
         imageRatio="4/5"
-        label="For patients"
-        title="One-to-one care,"
-        highlight="and support in between"
-        body={`${PRACTICE.subTagline} Here is what to expect from your first call to the day you no longer need us.`}
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href="/#book" size="lg" pill>

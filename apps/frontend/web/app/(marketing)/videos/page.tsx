@@ -12,30 +12,34 @@ import { VideoCover } from "@/components/resources/VideoCover";
 import { VideoPresenter } from "@/components/resources/VideoPresenter";
 import { getVideoCategories } from "@/lib/content/media";
 import { YOUTUBE_CHANNEL } from "@/lib/data/media";
-import { PRACTICE } from "@/lib/data/site";
+import { getPageText } from "@/lib/content/pages";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/videos" },
-  title: "Videos",
-  description: `Video series from ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — guided stretches, clinic clips, Pilates, and interviews on movement and recovery.`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: "Videos · Owalter",
-    description:
-      "Guided stretches, clinic clips, Pilates and interviews on movement and recovery.",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = await getPageText("videos");
+  return {
+    alternates: { canonical: "/videos" },
+    title: text["seo.title"],
+    description: text["seo.description"],
+    openGraph: {
+      images: OG_IMAGES,
+      title: `${text["seo.title"]} · Owalter`,
+      description:
+        "Guided stretches, clinic clips, Pilates and interviews on movement and recovery.",
+      type: "website",
+    },
+  };
+}
 
 export default async function VideosPage() {
   const categories = await getVideoCategories();
+  const text = await getPageText("videos", { videoSeries: categories.length });
   return (
     <>
       <PageHero
-        label="Videos"
-        title="Watch it done,"
-        highlight="then do it yourself"
-        body={`${categories.length} series from Dr. Walters — guided stretches, clinic clips, Pilates and conversations about staying well.`}
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href={YOUTUBE_CHANNEL} size="lg">

@@ -8,13 +8,15 @@ import { PodcastList } from "@/components/resources/PodcastList";
 import { Button } from "@owalter/ui/components/Button";
 import { getEpisodes } from "@/lib/content/media";
 import { PODCAST } from "@/lib/data/media";
+import { getPageText } from "@/lib/content/pages";
 
 export async function generateMetadata(): Promise<Metadata> {
   const episodes = await getEpisodes();
+  const text = await getPageText("podcasts", { episodes: episodes.length });
   return {
     alternates: { canonical: "/podcasts" },
-    title: "Podcasts",
-    description: `${PODCAST.name} — ${episodes.length} episodes hosted by ${PODCAST.host}. Conversations with athletes, clinicians and everyday people about movement, injury and recovery.`,
+    title: text["seo.title"],
+    description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
       title: `${PODCAST.name} · Owalter`,
@@ -25,14 +27,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PodcastsPage() {
+  const text = await getPageText("podcasts");
   const episodes = await getEpisodes();
   return (
     <>
       <PageHero
-        label="Podcast"
-        title="The OW Podcast,"
-        highlight="every episode"
-        body={PODCAST.description}
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href={PODCAST.homeUrl} size="lg" pill>

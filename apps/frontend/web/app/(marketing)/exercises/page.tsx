@@ -10,23 +10,26 @@ import { Headline, Section } from "@/components/marketing/Section";
 import { ExerciseSteps } from "@/components/resources/ExerciseSteps";
 import { HUB_CARD, Rings } from "@/components/resources/HubCover";
 import { VideoCover } from "@/components/resources/VideoCover";
-import { PRACTICE } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
 import { getVideoCategories } from "@/lib/content/media";
 import { getResourceHub } from "@/lib/content/resource-hub";
+import { getPageText } from "@/lib/content/pages";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/exercises" },
-  title: "Exercises",
-  description: `Follow-along exercises from ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — including five simple core exercises you can do at home with no equipment.`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: "Exercises · Owalter",
-    description:
-      "Follow-along exercises you can do at home, taught by Dr. Orlando Walters, DPT.",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = await getPageText("exercises");
+  return {
+    alternates: { canonical: "/exercises" },
+    title: text["seo.title"],
+    description: text["seo.description"],
+    openGraph: {
+      images: OG_IMAGES,
+      title: `${text["seo.title"]} · Owalter`,
+      description:
+        "Follow-along exercises you can do at home, taught by Dr. Orlando Walters, DPT.",
+      type: "website",
+    },
+  };
+}
 
 /**
  * The five core exercises are lifted directly from Dr. Walters' article
@@ -79,6 +82,7 @@ const CORE_EXERCISES = [
 ];
 
 export default async function ExercisesPage() {
+  const text = await getPageText("exercises");
   const [posts, categories, hub] = await Promise.all([getPosts(), getVideoCategories(), getResourceHub()]);
   const article = posts.find((p) => p.slug === CORE_ARTICLE_SLUG);
   // The follow-along series the practice picks (admin portal, Resource Hub), while they're shown.
@@ -89,10 +93,10 @@ export default async function ExercisesPage() {
   return (
     <>
       <PageHero
-        label="Exercises"
-        title="A little knowledge,"
-        highlight="a little effort"
-        body="You can do these just about anywhere. Every routine here comes from Dr. Walters' own articles and video series — nothing generic."
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href={`/blog/${CORE_ARTICLE_SLUG}`} size="lg">

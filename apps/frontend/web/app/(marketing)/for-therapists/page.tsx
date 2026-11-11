@@ -20,20 +20,23 @@ import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { api } from "@/lib/api";
 import { PRACTICE } from "@/lib/data/site";
+import { getPageText } from "@/lib/content/pages";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/for-therapists" },
-  title: "For Therapists",
-  description:
-    `The Owalter therapist portal — caseload, calendar, programs, messaging and practice reporting in one place.${api ? "" : " A frontend demonstration of the clinician-side tooling."}`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: "For Therapists · Owalter",
-    description:
-      "The clinician side of Owalter: caseload, calendar, programs, messaging and reporting.",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = await getPageText("for-therapists");
+  return {
+    alternates: { canonical: "/for-therapists" },
+    title: text["seo.title"],
+    description: `${text["seo.description"]}${api ? "" : " A frontend demonstration of the clinician-side tooling."}`,
+    openGraph: {
+      images: OG_IMAGES,
+      title: `${text["seo.title"]} · Owalter`,
+      description:
+        "The clinician side of Owalter: caseload, calendar, programs, messaging and reporting.",
+      type: "website",
+    },
+  };
+}
 
 const TOOLS = [
   { icon: Users, name: "Patients", body: "The full caseload with progress and adherence at a glance, and a flag when someone starts slipping." },
@@ -65,16 +68,17 @@ const JOIN_STEPS = [
   },
 ];
 
-export default function ForTherapistsPage() {
+export default async function ForTherapistsPage() {
+  const text = await getPageText("for-therapists");
   return (
     <>
       <PageHero
         image="service-realignment"
         imageRatio="4/3"
-        label="For therapists"
-        title="The clinician side"
-        highlight="of Owalter"
-        body="Caseload, calendar, programs, messaging and reporting: the tooling that keeps admin out of the treatment room."
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href={api ? "/login?portal=therapist" : "/therapist"} variant="magenta" size="lg" pill>

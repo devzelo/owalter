@@ -29,6 +29,7 @@ import { adminArticleRoutes, publicArticleRoutes } from "./content/articles.js";
 import { adminFaqRoutes, adminTestimonialRoutes, publicFaqRoutes, publicTestimonialRoutes } from "./content/site-lists.js";
 import { adminPodcastRoutes, adminVideoRoutes, publicPodcastRoutes, publicVideoRoutes } from "./content/media.js";
 import { adminResourceHubRoutes, publicResourceHubRoutes } from "./content/resource-hub.js";
+import { adminPageTextRoutes, publicPageTextRoutes } from "./content/pages.js";
 import { adminProviderRoutes } from "./admin/providers.js";
 import { adminSetupRoutes, adminTeamRoutes } from "./admin/team.js";
 import { adminAppointmentRoutes } from "./admin/appointments.js";
@@ -192,6 +193,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/admin/podcast", adminPodcastRoutes(env));
   app.route("/admin/video-categories", adminVideoRoutes(env));
   app.route("/admin/resource-hub", adminResourceHubRoutes(env));
+  app.route("/admin/pages", adminPageTextRoutes(env));
   app.route("/admin/providers", adminProviderRoutes());
   app.route("/admin/team", adminTeamRoutes(env, mailer, hasher, box));
   app.route("/admin/appointments", adminAppointmentRoutes(mailer));
@@ -208,6 +210,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/public/podcast", publicPodcastRoutes());
   app.route("/public/videos", publicVideoRoutes());
   app.route("/public/resource-hub", publicResourceHubRoutes());
+  app.route("/public/pages", publicPageTextRoutes());
   app.route("/contact", contactRoutes(env, mailer, hasher, dataBox));
   app.route("/appointments", appointmentRoutes(env, mailer, dataBox));
   app.route("/admin/users", adminUserRoutes(env, mailer, hasher, dataBox));

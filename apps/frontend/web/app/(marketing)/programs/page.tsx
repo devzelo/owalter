@@ -10,23 +10,27 @@ import { Headline, Section } from "@/components/marketing/Section";
 import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { HubLink } from "@/components/resources/HubLink";
 import { CONDITION_IMAGE } from "@/lib/data/images";
-import { PRACTICE, CONDITIONS, SERVICES } from "@/lib/data/site";
+import { CONDITIONS, SERVICES } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
 import { getEpisodes } from "@/lib/content/media";
 import { areaLinks, getResourceHub } from "@/lib/content/resource-hub";
+import { getPageText } from "@/lib/content/pages";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/programs" },
-  title: "Programs",
-  description: `Care programs organized around the five areas ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} treats — head and neck, upper limb, back and sciatica, knee and hip, and foot and ankle.`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: "Programs · Owalter",
-    description:
-      "Care programs organized by condition, each starting with a thorough assessment.",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = await getPageText("programs");
+  return {
+    alternates: { canonical: "/programs" },
+    title: text["seo.title"],
+    description: text["seo.description"],
+    openGraph: {
+      images: OG_IMAGES,
+      title: `${text["seo.title"]} · Owalter`,
+      description:
+        "Care programs organized by condition, each starting with a thorough assessment.",
+      type: "website",
+    },
+  };
+}
 
 const STEPS = [
   {
@@ -52,15 +56,16 @@ const STEPS = [
 ];
 
 export default async function ProgramsPage() {
+  const text = await getPageText("programs");
   // Each area's reading and listening, as the practice picks it (admin portal, Resource Hub).
   const [POSTS, EPISODES, hub] = await Promise.all([getPosts(), getEpisodes(), getResourceHub()]);
   return (
     <>
       <PageHero
-        label="Programs"
-        title="Care built around"
-        highlight="what's actually wrong"
-        body="There is no one-size program here. Each plan starts from your assessment and is organized around the area being treated."
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href="/#book" size="lg">

@@ -421,6 +421,46 @@ await clickText(admin, "Save");
 await admin.waitForFunction(() => !document.body.innerText.includes("Taken out of the directory by the practice"), { timeout: 15000 }).catch(() => {});
 check("booking widget: back in the directory", (await widget()).includes(doc.name));
 
+// ---------- Pages ----------
+/** The editor's save button reads "Save 2 changes" and so on. */
+const saveChanges = (page) =>
+  page.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /^Save \d+ changes?$/.test(x.textContent.trim()) && !x.disabled); b?.click(); return Boolean(b); });
+const highlight = `Synthetic highlight ${stamp}`;
+await admin.goto(`${ADMIN}/pages`, { waitUntil: "networkidle2" });
+check("admin Pages: every page, as built", (await waitText(admin, "For therapists")) && (await hasAll(admin, ["Home", "About", "As built"])));
+await axe(admin, "admin Pages");
+await admin.evaluate(() => [...document.querySelectorAll("main li a")].find((a) => a.textContent.includes("About"))?.click());
+await admin.waitForSelector('input[name="hero.highlight"]', { timeout: 15000 });
+await fill(admin, 'input[name="hero.highlight"]', highlight);
+await fill(admin, 'input[name="seo.title"]', `Synthetic About ${stamp}`);
+check("page editor: shows the original beside a change", await waitText(admin, "Original: Doctor of Physical Therapy"));
+await axe(admin, "page editor");
+await saveChanges(admin);
+check("page editor: saved", await waitText(admin, "The website shows it within moments"));
+check(
+  "website: About shows the new heading and search title",
+  await untilSite(visitor, "/about", async (s, t, page) => (await mainText(page)).includes(highlight) && (await page.title()).startsWith(`Synthetic About ${stamp}`)),
+);
+await clickLabel(admin, "Put back the original heading, second part");
+await clickLabel(admin, "Put back the original title in search results and browser tabs");
+await saveChanges(admin);
+await waitText(admin, "The website shows it within moments");
+check("website: and back as built", await untilSite(visitor, "/about", async (s, t, page) => (await mainText(page)).includes("Doctor of Physical Therapy") && !(await mainText(page)).includes(highlight)));
+
+await admin.goto(`${ADMIN}/pages/edit?id=home`, { waitUntil: "networkidle2" });
+await admin.waitForSelector('textarea[name="hero.body"]', { timeout: 15000 });
+await fill(admin, 'textarea[name="hero.body"]', `Synthetic intro ${stamp} by {nope}.`);
+await saveChanges(admin);
+check("page editor: an unknown placeholder is refused", await waitText(admin, "Unknown placeholder: {nope}"));
+await fill(admin, 'textarea[name="hero.body"]', `Synthetic intro ${stamp} by {practitioner}.`);
+await saveChanges(admin);
+await waitText(admin, "The website shows it within moments");
+check("website: placeholders are filled in", await untilSite(visitor, "/", async (s, t, page) => (await mainText(page)).includes(`Synthetic intro ${stamp} by Dr. Orlando Walters.`)));
+await clickLabel(admin, "Put back the original introduction");
+await saveChanges(admin);
+await waitText(admin, "The website shows it within moments");
+check("website: home back as built", await untilSite(visitor, "/", async (s, t, page) => !(await mainText(page)).includes(`Synthetic intro ${stamp}`)));
+
 // ---------- Phones ----------
 const phone = await session(375);
 check("admin signs in on a phone", await adminSignIn(phone));
