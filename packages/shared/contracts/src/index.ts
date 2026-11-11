@@ -290,15 +290,20 @@ export const therapistServiceSchema = z.object({
 });
 export type TherapistService = z.infer<typeof therapistServiceSchema>;
 
+/** What patients see of a therapist, edited by the therapist (and by an admin, as Providers). */
+const therapistPublicProfileFields = {
+  title: z.string().trim().max(120),
+  bio: z.string().trim().max(2000),
+  location: z.string().trim().max(160),
+  languages: z.array(z.string().trim().min(1).max(40)).max(12),
+  focusAreas: z.array(z.string().trim().min(1).max(60)).max(20),
+  experienceYears: z.number().int().min(0).max(70),
+  education: z.string().trim().max(200),
+};
+
 export const therapistProfileInputSchema = z
   .object({
-    title: z.string().trim().max(120),
-    bio: z.string().trim().max(2000),
-    location: z.string().trim().max(160),
-    languages: z.array(z.string().trim().min(1).max(40)).max(12),
-    focusAreas: z.array(z.string().trim().min(1).max(60)).max(20),
-    experienceYears: z.number().int().min(0).max(70),
-    education: z.string().trim().max(200),
+    ...therapistPublicProfileFields,
     timeZone: timeZoneSchema,
     acceptingPatients: z.boolean(),
     availability: z.array(availabilityWindowSchema).max(28),
@@ -338,6 +343,8 @@ export const therapistProfileSchema = z.object({
   acceptingPatients: z.boolean(),
   availability: z.array(availabilityWindowSchema),
   services: z.array(therapistServiceSchema),
+  /** False when the practice has taken them out of the directory (admin portal, Providers). */
+  listed: z.boolean(),
 });
 export type TherapistProfile = z.infer<typeof therapistProfileSchema>;
 
@@ -346,7 +353,7 @@ export type TherapistProfileResponse = z.infer<typeof therapistProfileResponseSc
 
 /** What patients see. Omits the registration number and the raw weekly schedule. */
 export const therapistListingSchema = therapistProfileSchema
-  .omit({ registrationNumber: true, availability: true })
+  .omit({ registrationNumber: true, availability: true, listed: true })
   .extend({ nextAvailableAt: z.string().nullable() });
 export type TherapistListing = z.infer<typeof therapistListingSchema>;
 
@@ -493,6 +500,9 @@ export const NOTIFICATION_EVENTS = [
   "account.mfa_removed",
   "account.approved",
   "program.assigned",
+  "account.profile_edited",
+  "account.unlisted",
+  "account.listed",
 ] as const;
 export const notificationEventSchema = z.enum(NOTIFICATION_EVENTS);
 export type NotificationEvent = z.infer<typeof notificationEventSchema>;
@@ -1193,6 +1203,46 @@ export const videoListInputSchema = z.object({
 });
 export type VideoListInput = z.input<typeof videoListInputSchema>;
 
+/* ---- Content: the Resource Hub (plan §7.1) ---- */
+
+/** The five areas the practice treats, as the Programs page groups them. */
+export const RESOURCE_AREAS = ["head-neck", "shoulder-arm", "back-sciatica", "knee-hip", "foot-ankle"] as const;
+export const RESOURCE_AREA_LABELS: Record<(typeof RESOURCE_AREAS)[number], string> = {
+  "head-neck": "Head & neck",
+  "shoulder-arm": "Shoulder, elbow, wrist & hand",
+  "back-sciatica": "Back pain & sciatica",
+  "knee-hip": "Knee & hip",
+  "foot-ankle": "Foot & ankle",
+};
+
+const slugList = (max: number) =>
+  z
+    .array(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(120))
+    .max(max)
+    .refine((list) => new Set(list).size === list.length, "Each one once");
+
+/**
+ * What the Resource Hub's curated pages link to: for each treated area, the
+ * articles and podcast episodes the Programs page suggests, and the video
+ * series the Exercises page offers to follow along with. By web address;
+ * anything no longer on the website is left out when the pages show it.
+ */
+export const resourceHubSchema = z.object({
+  areas: z.array(z.object({ id: z.enum(RESOURCE_AREAS), posts: z.array(z.string()), episodes: z.array(z.string()) })),
+  exerciseSeries: z.array(z.string()),
+});
+export type ResourceHub = z.infer<typeof resourceHubSchema>;
+export const resourceHubResponseSchema = z.object({ hub: resourceHubSchema, updatedAt: z.string().nullable() });
+export type ResourceHubResponse = z.infer<typeof resourceHubResponseSchema>;
+
+export const resourceHubInputSchema = z.object({
+  areas: z
+    .array(z.object({ id: z.enum(RESOURCE_AREAS), posts: slugList(8), episodes: slugList(8) }))
+    .refine((areas) => RESOURCE_AREAS.every((id) => areas.filter((a) => a.id === id).length === 1), "Every area, once"),
+  exerciseSeries: slugList(6),
+});
+export type ResourceHubInput = z.infer<typeof resourceHubInputSchema>;
+
 /* ---- Admin: user accounts ---- */
 
 export const ACCOUNT_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;
@@ -1300,6 +1350,166 @@ export type AdminDeleteUserResponse = z.infer<typeof adminDeleteUserResponseSche
 /** How a deleted account appears in the appointment records that remain: this id, and this name. */
 export const DELETED_ACCOUNT_ID = "000000000000000000000000";
 export const DELETED_ACCOUNT_NAME = "Deleted account";
+
+/* ---- Admin: providers (plan §7.1) ---- */
+
+/** Why patients can't find or book a therapist, if they can't. */
+export const NOT_LISTED_REASONS = ["not_approved", "hidden", "no_hours", "no_services", "not_accepting"] as const;
+export const NOT_LISTED_LABELS: Record<(typeof NOT_LISTED_REASONS)[number], string> = {
+  not_approved: "Account not approved",
+  hidden: "Taken out of the directory by the practice",
+  no_hours: "No weekly hours set",
+  no_services: "No services offered",
+  not_accepting: "Not taking new patients",
+};
+
+export const adminProviderSchema = z.object({
+  /** The therapist's account id. */
+  id: z.string(),
+  name: z.string(),
+  status: accountStatusSchema,
+  discipline: z.string(),
+  title: z.string(),
+  bio: z.string(),
+  location: z.string(),
+  languages: z.array(z.string()),
+  focusAreas: z.array(z.string()),
+  experienceYears: z.number(),
+  education: z.string(),
+  acceptingPatients: z.boolean(),
+  listed: z.boolean(),
+  /** Empty when patients can find and book them. */
+  notListedBecause: z.array(z.enum(NOT_LISTED_REASONS)),
+  updatedAt: z.string().nullable(),
+});
+export type AdminProvider = z.infer<typeof adminProviderSchema>;
+export const adminProvidersResponseSchema = z.object({ providers: z.array(adminProviderSchema) });
+export type AdminProvidersResponse = z.infer<typeof adminProvidersResponseSchema>;
+export const adminProviderResponseSchema = z.object({ provider: adminProviderSchema });
+export type AdminProviderResponse = z.infer<typeof adminProviderResponseSchema>;
+
+/** What an admin may change: the public profile, taking new patients, and the listing. Hours, services and prices stay the therapist's. */
+export const providerProfileInputSchema = z.object({
+  ...therapistPublicProfileFields,
+  acceptingPatients: z.boolean(),
+  listed: z.boolean(),
+});
+export type ProviderProfileInput = z.infer<typeof providerProfileInputSchema>;
+
+/* ---- Admin: the admin team (plan §7.5) ---- */
+
+/**
+ * The practice's admins, managed in the admin portal so no developer is
+ * needed (BAA 8.2, 14.2): invite one by email, reset a lost authenticator,
+ * remove access or give it back. Every admin signs in with a password and an
+ * authenticator code; an invitation sets up both.
+ */
+export const ADMIN_STATUSES = ["active", "suspended"] as const;
+
+export const adminTeamMemberSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  status: z.enum(ADMIN_STATUSES),
+  lastLoginAt: z.string().nullable(),
+  createdAt: z.string(),
+  /** The admin looking at the list. */
+  you: z.boolean(),
+  /** A reset is waiting for them to set up their authenticator again. */
+  authenticatorReset: z.boolean(),
+});
+export type AdminTeamMember = z.infer<typeof adminTeamMemberSchema>;
+
+export const adminInviteSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  expiresAt: z.string(),
+  createdAt: z.string(),
+});
+export type AdminInviteSummary = z.infer<typeof adminInviteSummarySchema>;
+
+export const adminTeamResponseSchema = z.object({
+  admins: z.array(adminTeamMemberSchema),
+  /** Invitations not yet used, newest first. */
+  invites: z.array(adminInviteSummarySchema),
+});
+export type AdminTeamResponse = z.infer<typeof adminTeamResponseSchema>;
+
+export const adminInviteInputSchema = z.object({
+  name: z.string().trim().min(2, "Their name, as the portal should show it").max(80),
+  email: emailSchema,
+});
+export type AdminInviteInput = z.infer<typeof adminInviteInputSchema>;
+
+/** Hours an invitation or reset link works. */
+export const ADMIN_SETUP_HOURS = 72;
+
+export const adminSetupTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{40,64}$/, "This link isn't complete. Open it from the email again.");
+
+export const adminSetupStartInputSchema = z.object({ token: adminSetupTokenSchema });
+export type AdminSetupStartInput = z.infer<typeof adminSetupStartInputSchema>;
+
+/** What the setup page shows: who it's for, and the new authenticator secret to scan. */
+export const adminSetupStartResponseSchema = z.object({
+  /** "new": a new admin chooses a password; "authenticator": an admin confirms theirs. */
+  kind: z.enum(["new", "authenticator"]),
+  name: z.string(),
+  email: z.string(),
+  secret: z.string(),
+  otpauthUri: z.string(),
+  expiresAt: z.string(),
+});
+export type AdminSetupStartResponse = z.infer<typeof adminSetupStartResponseSchema>;
+
+export const adminSetupFinishInputSchema = z.object({
+  token: adminSetupTokenSchema,
+  /** A new password for a new admin (checked against the password rules); the current one for a reset. */
+  password: z.string().min(1, "Enter a password").max(200),
+  code: sixDigitCodeSchema,
+});
+export type AdminSetupFinishInput = z.infer<typeof adminSetupFinishInputSchema>;
+
+/* ---- Admin: appointments across the practice (plan §7.4) ---- */
+
+export const adminAppointmentsQuerySchema = z
+  .object({
+    from: z.iso.datetime(),
+    to: z.iso.datetime(),
+    therapistId: objectIdSchema.optional(),
+    status: appointmentStatusSchema.optional(),
+  })
+  .refine((q) => new Date(q.to).getTime() > new Date(q.from).getTime(), { message: "The range ends before it starts", path: ["to"] })
+  .refine((q) => new Date(q.to).getTime() - new Date(q.from).getTime() <= 45 * 86_400_000, { message: "At most 45 days at a time", path: ["to"] });
+export type AdminAppointmentsQuery = z.infer<typeof adminAppointmentsQuerySchema>;
+
+/**
+ * One appointment as the overview shows it: who, when, what and where it
+ * stands. Never the reason a patient gave: that's for their therapist.
+ */
+export const adminAppointmentSchema = z.object({
+  id: z.string(),
+  startsAt: z.string(),
+  durationMinutes: z.number(),
+  serviceType: z.enum(SERVICE_TYPES),
+  status: appointmentStatusSchema,
+  cancelledBy: z.enum(["patient", "therapist", "practice"]).nullable(),
+  patient: z.object({ id: z.string(), name: z.string() }),
+  therapist: z.object({ id: z.string(), name: z.string() }),
+  createdAt: z.string(),
+});
+export type AdminAppointment = z.infer<typeof adminAppointmentSchema>;
+
+export const adminAppointmentsResponseSchema = z.object({
+  appointments: z.array(adminAppointmentSchema),
+  /** In the range, by status, before the status filter. */
+  counts: z.record(appointmentStatusSchema, z.number()),
+  /** Every therapist, for the filter. */
+  therapists: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type AdminAppointmentsResponse = z.infer<typeof adminAppointmentsResponseSchema>;
+export const adminAppointmentResponseSchema = z.object({ appointment: adminAppointmentSchema });
+export type AdminAppointmentResponse = z.infer<typeof adminAppointmentResponseSchema>;
 
 /* ---- Admin: audit log (Agreement §11.1, BAA §8.4) ---- */
 

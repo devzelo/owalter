@@ -1,0 +1,21 @@
+{
+  "note": "What the Programs and Exercises pages link to: for each treated area, the articles and podcast episodes suggested, and the video series to follow along with. By web address. The snapshot for the demo and for builds that can't reach the API; the live site reads it from the API (admin portal: Website > Resource Hub).",
+  "hub": {
+    "areas": [
+      { "id": "head-neck", "posts": ["why-is-physical-therapy-good-for-neck-pain"], "episodes": ["s2e5-desk-job-bad-back"] },
+      { "id": "shoulder-arm", "posts": [], "episodes": ["s1e8-movement-mastery"] },
+      {
+        "id": "back-sciatica",
+        "posts": ["causes-of-lower-back-pain-and-sciatica-part-1", "how-to-handle-lower-back-pain-sciatica", "what-happens-when-you-have-a-weak-core"],
+        "episodes": ["s2e5-desk-job-bad-back"]
+      },
+      {
+        "id": "knee-hip",
+        "posts": ["know-your-pain-4-common-causes-of-knee-pain-part-1", "know-your-pain-4-common-causes-of-knee-pain-part-2"],
+        "episodes": ["s2e2-knee-pain-isnt-age"]
+      },
+      { "id": "foot-ankle", "posts": [], "episodes": ["s2e4-balance-over-60"] }
+    ],
+    "exerciseSeries": ["stretches", "pilates-with-dorothy"]
+  }
+}

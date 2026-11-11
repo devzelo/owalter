@@ -108,7 +108,8 @@ await admin.$eval('input[aria-label="Search users"]', (el) => { el.focus(); el.s
 await admin.keyboard.press("Backspace");
 await sleep(500);
 await clickTab(admin, "Awaiting approval");
-await sleep(600);
+// The list reloads after the search is cleared and the tab changes: wait for it, not a fixed time.
+await admin.waitForFunction(() => [...document.querySelectorAll("tbody tr")].some((r) => r.innerText.includes("Taylor Brooks")), { timeout: 15000 }).catch(() => {});
 const pendingRows = await rows();
 check("admin: Awaiting approval lists the seeded pending therapist", pendingRows.includes("Taylor Brooks"), JSON.stringify(pendingRows));
 

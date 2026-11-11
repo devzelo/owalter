@@ -1,8 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { episodeInputSchema, faqInputSchema, testimonialInputSchema, videoCategoryInputSchema, videoListInputSchema } from "@owalter/contracts";
-import { Faq, PodcastEpisode, Testimonial, VideoCategory } from "@owalter/db";
+import {
+  episodeInputSchema,
+  faqInputSchema,
+  resourceHubInputSchema,
+  testimonialInputSchema,
+  videoCategoryInputSchema,
+  videoListInputSchema,
+} from "@owalter/contracts";
+import { Faq, PodcastEpisode, SiteSetting, Testimonial, VideoCategory } from "@owalter/db";
+import { RESOURCE_HUB_KEY } from "./resource-hub.js";
 
 /** The website's content snapshots (apps/frontend/web/content). */
 export const WEB_CONTENT_DIR = fileURLToPath(new URL("../../../../frontend/web/content/", import.meta.url));
@@ -36,7 +44,16 @@ async function fill(model: Collection, items: unknown[], check: Check, ordered =
 
 const read = (dir: string, file: string): unknown => JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
 
-/** The reviews, the home page's questions, the podcast and the videos, from the snapshots. */
+/** The Resource Hub's links, unless they've been set already. */
+async function fillResourceHub(raw: unknown): Promise<Result> {
+  if (await SiteSetting.exists({ key: RESOURCE_HUB_KEY })) return { added: 0, skipped: true, invalid: 0 };
+  const parsed = resourceHubInputSchema.safeParse(raw);
+  if (!parsed.success) return { added: 0, skipped: false, invalid: 1 };
+  await SiteSetting.create({ key: RESOURCE_HUB_KEY, value: parsed.data });
+  return { added: 1, skipped: false, invalid: 0 };
+}
+
+/** The reviews, the home page's questions, the podcast, the videos and the Resource Hub's links, from the snapshots. */
 export async function importSiteContent(dir = WEB_CONTENT_DIR) {
   const { testimonials } = read(dir, "testimonials.json") as { testimonials: unknown[] };
   const { faqs } = read(dir, "faqs.json") as { faqs: unknown[] };
@@ -45,6 +62,7 @@ export async function importSiteContent(dir = WEB_CONTENT_DIR) {
   // The video series, each joined with its videos (the old site's /videos page).
   const { series } = read(dir, "video-series.json") as { series: { slug: string }[] };
   const videos = read(dir, "videos.json") as { slug: string; videos: unknown[] }[];
+  const { hub } = read(dir, "resource-hub.json") as { hub: unknown };
 
   return {
     testimonials: await fill(Testimonial, testimonials, (raw) => testimonialInputSchema.safeParse(raw)),
@@ -73,5 +91,6 @@ export async function importSiteContent(dir = WEB_CONTENT_DIR) {
         return details.success && list.success ? { success: true, data: { ...details.data, videos: list.data.videos } } : { success: false };
       },
     ),
+    resourceHub: await fillResourceHub(hub),
   };
 }

@@ -19,7 +19,8 @@
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
-    "lucide-react": "^0.454.0"
+    "lucide-react": "^0.454.0",
+    "qrcode-generator": "^2.0.4"
   },
   "peerDependencies": {
     "next": ">=15.5",

@@ -318,7 +318,7 @@ Build in this order, re-enabling each screen hidden in §1 as it lands:
 
 ## §7 Admin portal and CMS, 12–15 days
 
-**Status (2026-11-11):** in progress. The blog is merged (PR #10); reviews and FAQs are on `section-7/site-content`, and the podcast and videos on `section-7/media`, which builds on it.
+**Status (2026-11-11):** in progress. The blog (PR #10), reviews and FAQs (PR #11) and the podcast and videos (PR #12) are merged; the Resource Hub and providers are on `section-7/providers-hub`, and the appointment overview and admin team on `section-7/admin-ops`, which builds on it.
 
 - **7.1 and 7.3 done for the blog:**
   - **Admin portal.** The Blog screen lists published, scheduled and draft articles. Admins write an article as plain text with a few marks and a preview, then save a draft, publish now, schedule a date, edit a live article or take it off the website.
@@ -341,8 +341,15 @@ Build in this order, re-enabling each screen hidden in §1 as it lands:
   - **Import.** The 18 episodes and the seven series (68 videos) come from the migrated snapshots; the series' names and blurbs moved from code to `content/video-series.json`.
   - **Verification.** 251 API tests; `e2e/cms.mjs` grows to 82 checks: a new episode shows with its notes and leads the list, hiding it removes its page; a new series' videos play in the order set, and hiding it removes its page. Every other suite passes; demo-mode and the static export use the snapshots.
 - **Fixes:** the shared button dropped a link's accessible name (`aria-label`): links now keep it. Rows in the admin's ordered lists wrap on a phone instead of scrolling sideways.
+- **7.1 and 7.3 done for the Resource Hub and providers:**
+  - **Resource Hub.** Website › Resource Hub picks, for each of the five areas the practice treats, the articles and podcast episodes the Programs page suggests, and the video series the Exercises page offers, in order. Picks come from what's in the admin portal; one that's hidden keeps its place but stays off the pages. Saved whole, audited, and the two pages refresh at once (`GET /public/resource-hub`). The hub's front page already lists the newest of everything by itself. The picks that were in code moved to `content/resource-hub.json`.
+  - **Providers.** Website › Providers lists every therapist with whether patients can find and book them, and why not (not approved, out of the directory, no hours, no services, not taking patients). An admin can correct a public profile and take a therapist out of the directory or put them back; hours, services and prices stay the therapist's. The listing rule behind the directory, the website's booking widget and new bookings honours it; the therapist's own saves can't undo it. The therapist is told in their notifications, and their Profile says when the practice has taken them out.
+  - **Verification.** 257 API tests; `e2e/cms.mjs` grows to 101 checks (a pick appears on Programs, a removed series leaves Exercises; an unlisted therapist leaves the booking widget, sees why in Profile and in a notification, and comes back). Every other suite passes; demo-mode and the static export use the snapshots.
+- **7.4 appointment overview done:** Appointments in the admin portal shows every booking across the practice for up to four weeks at a time, by day, in the admin's time zone, filtered by therapist and status (with counts). Patients' reasons are never shown. Fetching a range is audited. An upcoming requested or confirmed appointment can be cancelled for the practice; both sides are notified, by notice.
+- **7.5 admin user management done:** Team lists the admins and invitations waiting. An admin invites someone by name and email; the email carries a single-use link (72 hours, token in the URL fragment, stored only as a keyed hash) to a setup page with a QR code, where they choose a password and confirm the first authenticator code, and are signed in. Resetting another admin's authenticator stops the old one at once, signs them out and emails them a link; they need their password to finish. Access can be removed (signed out at once) and given back. Nobody can reset or remove their own access, or remove the last admin. Every step is audited; a link stops after five wrong tries. `npm run admin:create` is now only for the first admin.
+- **Verification:** 265 API tests; the new 35-check `e2e/admin-ops.mjs` (book, see and cancel an appointment with the patient told; invite, set up, reset, remove, give back access; axe; phones); every other suite passes.
 - **Already done elsewhere in §7:** user export and delete (Users screen, built in §3), the audit log viewer, and the exercise library (6.5).
-- **Left in 7.1:** pages, the Resource Hub and providers. **Left in 7.4:** the appointment overview. **7.5:** inviting and removing admins (resetting a user's authenticator and password already works).
+- **Left in 7.1:** website pages and page content. **7.2:** the media library, once the client's AWS account exists.
 - **7.2 needs the client's AWS account** (S3 in us-east-1). Until then, cover images are paths under `/images/` or `https://` links.
 
 | Task | Agr |

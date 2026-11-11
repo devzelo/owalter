@@ -103,18 +103,18 @@ except video (dashboard, appointments, find-a-therapist, home programs,
 exercises, messages, notifications, profile, settings); every therapist screen
 except video, earnings and reports (dashboard, appointments, calendar, patients,
 programs, exercise library, messages, notifications, profile, settings); the
-admin portal (Users, Messages, Website: Blog, Reviews, FAQs, Videos and
-Podcast; Exercises, Audit log). These screens show only real records.
+admin portal (Users, Appointments, Messages, Website: Blog, Reviews, FAQs,
+Videos, Podcast, Resource Hub and Providers; Exercises, Team, Audit log). These screens show only real records.
 
 **What isn't yet.** Video visits, earnings and reports show "coming soon" in
 live mode and are left out of the menus. Their sample versions still run in demo
 mode. When one is wired up, add its path to `LIVE_SCREENS` in
 `apps/frontend/web/components/portal/AppShell.tsx`.
 
-**The blog, reviews, FAQs, podcast and videos** (web) come from the API
-(`GET /public/articles`, `/public/testimonials`, `/public/faqs`,
-`/public/podcast`, `/public/videos`), so the admin portal (Website) can change
-them without a redeploy:
+**The blog, reviews, FAQs, podcast, videos and the Resource Hub's picks** (web)
+come from the API (`GET /public/articles`, `/public/testimonials`,
+`/public/faqs`, `/public/podcast`, `/public/videos`, `/public/resource-hub`), so
+the admin portal (Website) can change them without a redeploy:
 
 - Pages are cached for 5 minutes, and the API asks the website to refresh the
   affected ones the moment anything they show is published, edited, hidden,
@@ -128,8 +128,9 @@ them without a redeploy:
   by a live build that can't reach the API: `blog/*.json` (the 43 articles
   migrated from orlandowalters.com), `testimonials.json` (the site's three
   published reviews), `faqs.json` (the home page's questions), `podcast.json`
-  (the 18 episodes) and `video-series.json` with `videos.json` (the seven
-  series and their 68 YouTube videos).
+  (the 18 episodes), `video-series.json` with `videos.json` (the seven
+  series and their 68 YouTube videos) and `resource-hub.json` (what the
+  Programs and Exercises pages link to).
   `npm run content:import -w @owalter/api` loads it into a database (the dev
   seed does this on start). It adds missing articles and never overwrites one
   that exists; it fills the reviews, questions, episodes and video series
@@ -213,9 +214,14 @@ were removed, and the API refuses to start if either is set).
 | Podcast and videos | `GET /public/podcast` · `GET /public/podcast/:slug` (shown episodes, newest first) · `GET /public/videos` (shown series, in order, with their videos) |
 | Admin podcast | `GET /admin/podcast` · `GET /admin/podcast/:id` · `POST /admin/podcast` · `PUT /admin/podcast/:id` (the player id comes from the rss.com link; web address fixed while shown) · `DELETE /admin/podcast/:id` |
 | Admin videos | `GET /admin/video-categories` · `POST /admin/video-categories` · `PUT /admin/video-categories/:id` (web address fixed while shown) · `PUT /admin/video-categories/order` · `PUT /admin/video-categories/:id/videos` (the whole list, in order) · `DELETE /admin/video-categories/:id` |
+| Resource Hub | `GET /public/resource-hub` (each treated area's articles and episodes, and the Exercises page's series) |
+| Admin Resource Hub | `GET /admin/resource-hub` · `PUT /admin/resource-hub` (the whole set; everything named must exist) |
+| Admin providers | `GET /admin/providers` (every therapist, with why patients can or can't book them) · `GET /admin/providers/:id` · `PUT /admin/providers/:id` (public profile, taking new patients, in the directory; the therapist is notified) |
 | Admin blog | `GET /admin/articles` · `GET /admin/articles/:id` · `POST /admin/articles` · `PUT /admin/articles/:id` (web address fixed while published or scheduled) · `POST /admin/articles/:id/publish` (now, or `publishAt` later) · `POST /admin/articles/:id/unpublish` |
 | Admin exercise library | `GET /admin/exercises` · `POST /admin/exercises` · `PUT /admin/exercises/:id` (retire, never delete) |
-| Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |
+| Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` · `POST /auth/admin/setup/start` · `POST /auth/admin/setup/finish` (from an emailed single-use link: the authenticator to scan, then a password and the first code; signs in) |
+| Admin team | `GET /admin/team` · `POST /admin/team/invites` · `DELETE /admin/team/invites/:id` · `POST /admin/team/:id/authenticator` (the old one stops at once; a link goes to them) · `POST /admin/team/:id/remove` · `POST /admin/team/:id/restore` (never your own account) |
+| Admin appointments | `GET /admin/appointments?from&to&therapistId&status` (up to 45 days; no reasons; audited) · `POST /admin/appointments/:id/cancel` (upcoming only; both sides notified) |
 | Directory | `GET /therapists` · `GET /therapists/:id/slots?serviceId&from&days&excludeAppointment` |
 | Therapist profile | `GET /therapist/profile` · `PUT /therapist/profile` |
 | Therapist's patients | `GET /therapist/patients` · `GET /therapist/patients/:id` (record: contact, appointments, notes; audited) · `POST /therapist/patients/:id/notes` · `PUT /therapist/notes/:id` (notes sealed at rest, author only) |
@@ -246,7 +252,8 @@ MONGODB_URI=... NODE_ENV=production MFA_ENCRYPTION_KEY=... \
 ```
 
 It prints the authenticator secret and `otpauth://` URI once. Add them to the
-admin's authenticator app straight away.
+admin's authenticator app straight away. That's only for the first admin: after
+that, admins invite each other from the admin portal (Team), by email.
 
 **Rotating the MFA key.** Deploy with the new key as `MFA_ENCRYPTION_KEY` and
 the old one as `MFA_ENCRYPTION_KEY_PREVIOUS` (both open, only the new one

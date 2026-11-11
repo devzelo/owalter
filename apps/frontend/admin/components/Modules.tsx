@@ -10,6 +10,7 @@ import {
   Library,
   MessageSquareQuote,
   Mic,
+  ShieldCheck,
   Stethoscope,
   Users,
   Video,
@@ -31,12 +32,13 @@ export const MODULES: Module[] = [
   { title: "FAQs", body: "The questions and answers on the home page", icon: HelpCircle, href: "/faqs", website: true },
   { title: "Videos", body: "Video series and their YouTube videos", icon: Video, href: "/videos", website: true },
   { title: "Podcast", body: "Episodes of The OW Podcast and their show notes", icon: Mic, href: "/podcast", website: true },
+  { title: "Resource Hub", body: "What the Programs and Exercises pages suggest", icon: Library, href: "/resource-hub", website: true },
+  { title: "Providers", body: "Therapists' public profiles, and who's in the directory", icon: Stethoscope, href: "/providers", website: true },
   { title: "Pages", body: "Website pages and page content", icon: LayoutTemplate, website: true },
-  { title: "Providers", body: "Therapist and doctor profiles", icon: Stethoscope, website: true },
-  { title: "Resource Hub", body: "Curate the combined resources area", icon: Library, website: true },
   { title: "Media library", body: "Images and other uploaded media", icon: ImageIcon, website: true },
   { title: "Programs & exercises", body: "The exercise library therapists build home programs from", icon: Dumbbell, href: "/exercises" },
-  { title: "Appointments", body: "Overview of bookings across the practice", icon: CalendarDays },
+  { title: "Appointments", body: "Every booking across the practice; cancel for the practice", icon: CalendarDays, href: "/appointments" },
+  { title: "Admin team", body: "Invite admins, reset an authenticator, remove access", icon: ShieldCheck, href: "/team" },
 ];
 
 /** The website's own screens: the Website tab is current on each of them. */

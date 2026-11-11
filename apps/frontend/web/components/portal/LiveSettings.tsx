@@ -18,7 +18,7 @@ import { PasswordInput, TextInput, Toggle } from "@owalter/ui/components/Field";
 import { useToast } from "@owalter/ui/components/Toast";
 import { cn } from "@owalter/ui/lib/utils";
 import { ErrorState, LoadingState } from "@/components/portal/DataState";
-import { QrCode } from "@/components/portal/QrCode";
+import { QrCode } from "@owalter/ui/components/QrCode";
 import { api } from "@/lib/api";
 import { formatDay, formatTime } from "@/lib/appointments";
 import { apiErrorMessage, redirectIfSessionEnded, useApi } from "@/lib/use-api";

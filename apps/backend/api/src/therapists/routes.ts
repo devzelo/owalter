@@ -37,6 +37,8 @@ export type PlainProfile = {
   education: string;
   timeZone: string;
   acceptingPatients: boolean;
+  /** Missing on profiles saved before the practice could unlist anyone: listed. */
+  listed?: boolean | null;
   availability: { day: number; from: string; to: string }[];
   services: { id: string; type: string; durationMinutes: number; priceCents: number; active?: boolean | null }[];
 };
@@ -53,9 +55,9 @@ const servicesOf = (p: PlainProfile): TherapistService[] =>
     active: s.active ?? true,
   }));
 
-/** Bookable only with something to book and some hours to book it in. */
+/** Bookable only with something to book, some hours to book it in, and while the practice lists them. */
 export const isListable = (p: PlainProfile) =>
-  p.availability.length > 0 && p.services.some((s) => s.active);
+  p.listed !== false && p.availability.length > 0 && p.services.some((s) => s.active);
 
 /** Live appointments overlapping the given range, excluding one being rescheduled. */
 export async function busyBetween(
@@ -108,6 +110,7 @@ export function toDto(user: { _id: unknown; name?: string | null }, p: PlainProf
     acceptingPatients: p.acceptingPatients,
     availability: availabilityOf(p),
     services: servicesOf(p),
+    listed: p.listed !== false,
   };
 }
 
@@ -161,7 +164,7 @@ export function therapistRoutes() {
     for (const user of users) {
       const p = byUser.get(String(user._id));
       if (!p || !isListable(p)) continue;
-      const { registrationNumber: _r, availability: _a, ...rest } = toDto(user, p);
+      const { registrationNumber: _r, availability: _a, listed: _l, ...rest } = toDto(user, p);
       therapists.push({
         ...rest,
         services: rest.services.filter((s) => s.active),

@@ -19,3 +19,5 @@ export { ProgressLog, type ProgressLogDoc } from "./models/progress-log.js";
 export { Article, type ArticleDoc } from "./models/article.js";
 export { Faq, Testimonial, type FaqDoc, type TestimonialDoc } from "./models/site-content.js";
 export { PodcastEpisode, VideoCategory, type PodcastEpisodeDoc, type VideoCategoryDoc } from "./models/media.js";
+export { SiteSetting, type SiteSettingDoc } from "./models/site-setting.js";
+export { AdminInvite, type AdminInviteDoc } from "./models/admin-invite.js";
