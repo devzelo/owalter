@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { randomBytes } from "node:crypto";
 import { createApp } from "../src/app.js";
 import { sessionCookieOptions } from "../src/auth/session.js";
-import { DEV_PRACTICE_INBOX, loadEnv } from "../src/env.js";
+import { DEV_PRACTICE_INBOX, DEV_REVALIDATE_SECRET, loadEnv } from "../src/env.js";
 import { clientIp } from "../src/lib/client-ip.js";
 import { createSecretBox } from "../src/lib/secret-box.js";
 
@@ -89,6 +89,18 @@ describe("environment", () => {
     expect(loadEnv({ NODE_ENV: "development", PRACTICE_INBOX: "team@example.com" }).PRACTICE_INBOX).toBe("team@example.com");
     expect(loadEnv({ NODE_ENV: "test" }).PRACTICE_INBOX).toBeUndefined();
     expect(loadEnv(PROD).PRACTICE_INBOX).toBeUndefined();
+  });
+
+  it("refreshes the local website in development, and refuses the public secret in production", () => {
+    const dev = loadEnv({ NODE_ENV: "development", WEB_ORIGINS: "http://localhost:3100,http://127.0.0.1:3100" });
+    expect(dev.WEB_REVALIDATE_URL).toBe("http://localhost:3100/api/revalidate");
+    expect(dev.REVALIDATE_SECRET).toBe(DEV_REVALIDATE_SECRET);
+    const own = { WEB_REVALIDATE_URL: "https://web.example.com/api/revalidate", REVALIDATE_SECRET: randomBytes(32).toString("hex") };
+    expect(loadEnv({ NODE_ENV: "development", ...own }).REVALIDATE_SECRET).toBe(own.REVALIDATE_SECRET);
+    expect(loadEnv({ NODE_ENV: "test" }).WEB_REVALIDATE_URL).toBeUndefined();
+    expect(loadEnv(PROD).WEB_REVALIDATE_URL).toBeUndefined();
+    expect(loadEnv({ ...PROD, ...own }).REVALIDATE_SECRET).toBe(own.REVALIDATE_SECRET);
+    expect(() => loadEnv({ ...PROD, ...own, REVALIDATE_SECRET: DEV_REVALIDATE_SECRET })).toThrow(/REVALIDATE_SECRET/);
   });
 });
 

@@ -29,7 +29,13 @@ node account.mjs dev.log shots        # profile, password, two-step sign-in, sig
 node caseload.mjs shots               # a therapist's patients, notes and calendar; another therapist can't see them
 node messages.mjs dev.log shots       # patient and therapist write to each other; badge, notice email, "Seen", phones
 node programs.mjs shots               # admin library, a therapist's home program, the patient's ticks and pain scores
+node cms.mjs shots                    # admin writes, publishes, edits and takes down an article; the site shows each change at once
 ```
+
+`cms.mjs` needs the API to reach the website's refresh endpoint. `npm run dev`
+does this by itself. On other ports or with `next start`, start the API with
+`WEB_REVALIDATE_URL=<web>/api/revalidate` and a `REVALIDATE_SECRET` of 32+
+characters, and the web app with the same `REVALIDATE_SECRET`.
 
 **Other ports:** if 3000, 3001 or 4000 are taken, run the stack elsewhere
 and point the suites at it with `E2E_WEB`, `E2E_ADMIN` and `E2E_API`, for

@@ -14,6 +14,7 @@ const NAV = [
   { href: "/", label: "Overview" },
   { href: "/users", label: "Users" },
   { href: "/messages", label: "Messages" },
+  { href: "/blog", label: "Blog" },
   { href: "/exercises", label: "Exercises" },
   { href: "/audit", label: "Audit log" },
 ];
@@ -33,7 +34,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </Link>
             <nav aria-label="Admin" className="flex flex-wrap items-center gap-1">
               {NAV.map((item) => {
-                const active = pathname === item.href;
+                // A section's own pages count too (the blog's editor is /blog/edit).
+                const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.href}

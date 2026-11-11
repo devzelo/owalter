@@ -291,7 +291,7 @@ Known gap: the tests run MongoDB 7.0 while Atlas runs 8.0. D: is too full to dow
 
 ## §6 Portal features on real data, 25–30 days
 
-**Status (2026-11-04):** in progress on branch `section-6/portal-features`.
+**Status (2026-11-04):** done and merged (PR #9), except 6.6 and 6.7 (below).
 
 - **Design:** every portal and admin page now uses the public site's design: the navy band with the light/bold headline on every page, dashboards laid out like the homepage hero, pill buttons, image-card quick actions (docs/design/MASTER.md, Portals).
 - **6.1 done for patients:** `/patient/profile` (name, phone, gender) and `/patient/settings` are live. Settings, for patients and therapists, covers the password change (signs other browsers out, emails a notice), optional two-step sign-in (now open to patients), the browsers signed in (sign one out, or all the others), and appointment emails on or off (security notices always go out). Verified by 193 API tests, 136 regression checks, the 96-step journey, 40 follow-up checks and the new 45-check `e2e/account.mjs`.
@@ -317,6 +317,19 @@ Build in this order, re-enabling each screen hidden in §1 as it lands:
 **Client inputs:** Stripe account access, the payment policy (when to charge, refunds), and the video vendor decision (the client requests the ZEGOCLOUD BAA).
 
 ## §7 Admin portal and CMS, 12–15 days
+
+**Status (2026-11-05):** in progress on branch `section-7/admin-cms`.
+
+- **7.1 and 7.3 done for the blog:**
+  - **Admin portal.** The Blog screen lists published, scheduled and draft articles. Admins write an article as plain text with a few marks and a preview, then save a draft, publish now, schedule a date, edit a live article or take it off the website.
+  - **Web addresses.** An article's web address follows its title until it's published or scheduled, then stays fixed so links keep working.
+  - **Audit and import.** Every change is audited by id. The 43 articles migrated from orlandowalters.com were imported in their original order and round-trip unchanged.
+  - **Runtime publishing.** The public blog, the home page, the resource and service pages, and the sitemap read articles from the API (`GET /public/articles`, published only). Pages are cached 5 minutes, and the API asks the website to refresh the affected ones the moment anything changes (`POST /api/revalidate`, shared secret; development uses a public dev value that production refuses).
+  - **Fallbacks.** The demo export and a build that can't reach the API use the JSON snapshot.
+  - **Verification.** 237 API tests and the new 27-check `e2e/cms.mjs`: published, edited and taken-down articles show on the live site within seconds, a draft or scheduled article never does, axe finds nothing and there's no sideways scroll at 375. The suite passes under both `next start` and `next dev`, the mode CI uses. The other seven live suites and demo-mode were rerun and pass.
+- **Accessibility fix:** the shared tabs now tell screen readers which one is selected (`aria-pressed`).
+- **Left in 7.1:** pages, videos, podcasts, testimonials, FAQs, the Resource Hub and providers.
+- **7.2 needs the client's AWS account** (S3 in us-east-1). Until then, cover images are paths under `/images/` or `https://` links.
 
 | Task | Agr |
 |---|---|

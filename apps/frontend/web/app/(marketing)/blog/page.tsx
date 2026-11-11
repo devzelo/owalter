@@ -7,7 +7,7 @@ import { BlogList } from "@/components/resources/BlogList";
 import { Button } from "@owalter/ui/components/Button";
 import { CalendarCheck, ArrowRight } from "lucide-react";
 import { PRACTICE } from "@/lib/data/site";
-import { POSTS } from "@/lib/data/blog";
+import { getPosts } from "@/lib/content/posts";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/blog" },
@@ -21,14 +21,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function BlogPage() {
+export default async function BlogPage() {
+  const posts = await getPosts();
   return (
     <>
       <PageHero
         label="Blog"
         title="Understand your pain,"
         highlight="then do something about it"
-        body={`${POSTS.length} articles written by ${PRACTICE.practitioner.name} — on what actually causes pain, what to do about it, and how to keep the progress you make.`}
+        body={`${posts.length} articles written by ${PRACTICE.practitioner.name} — on what actually causes pain, what to do about it, and how to keep the progress you make.`}
         actions={
           <>
             <Button href="/#book" size="lg" pill>
@@ -44,7 +45,7 @@ export default function BlogPage() {
       />
 
       <Section tone="cream">
-        <BlogList />
+        <BlogList posts={posts} />
       </Section>
 
       <ClosingCta light="Pain that isn't" strong="settling on its own?" />

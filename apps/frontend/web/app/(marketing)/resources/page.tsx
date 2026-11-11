@@ -9,25 +9,27 @@ import { Reveal } from "@/components/marketing/Reveal";
 import { Headline, Section } from "@/components/marketing/Section";
 import { HUB_CARD, HubCover, type HubTone } from "@/components/resources/HubCover";
 import { HubLink } from "@/components/resources/HubLink";
-import { POSTS } from "@/lib/data/blog";
+import { getPosts } from "@/lib/content/posts";
 import { EPISODES, VIDEO_CATEGORIES, PODCAST } from "@/lib/data/media";
 import { PRACTICE } from "@/lib/data/site";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/resources" },
-  title: "Resources",
-  description: `Everything Dr. Orlando Walters publishes in one place — ${POSTS.length} articles, ${EPISODES.length} podcast episodes, ${VIDEO_CATEGORIES.length} video series, plus exercises and programs.`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: "Resources · Owalter",
-    description:
-      "Articles, podcast episodes, video series, exercises and programs from Dr. Orlando Walters, DPT.",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const POSTS = await getPosts();
+  return {
+    alternates: { canonical: "/resources" },
+    title: "Resources",
+    description: `Everything Dr. Orlando Walters publishes in one place — ${POSTS.length} articles, ${EPISODES.length} podcast episodes, ${VIDEO_CATEGORIES.length} video series, plus exercises and programs.`,
+    openGraph: {
+      images: OG_IMAGES,
+      title: "Resources · Owalter",
+      description: "Articles, podcast episodes, video series, exercises and programs from Dr. Orlando Walters, DPT.",
+      type: "website",
+    },
+  };
+}
 
-/** The five parts of the Resource Hub (Agreement §3.4), biggest first. */
-const HUBS: {
+/** The five parts of the Resource Hub (Agreement §3.4), biggest first; the blog's count is live. */
+const hubs = (articles: number): {
   href: string;
   name: string;
   icon: typeof FileText;
@@ -37,14 +39,14 @@ const HUBS: {
   blurb: string;
   /** Bento placement on wide screens: two large, then three. */
   span: string;
-}[] = [
+}[] => [
   {
     href: "/blog",
     name: "Blog",
     icon: FileText,
     tone: "cream",
     verb: "Read",
-    count: `${POSTS.length} articles`,
+    count: `${articles} articles`,
     blurb: "Written explainers on what causes pain, what to do about it, and how to keep the progress you make.",
     span: "lg:col-span-3",
   },
@@ -90,7 +92,9 @@ const HUBS: {
   },
 ];
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
+  const POSTS = await getPosts();
+  const HUBS = hubs(POSTS.length);
   const latestPosts = POSTS.slice(0, 4);
   const latestEpisodes = EPISODES.slice(0, 4);
 

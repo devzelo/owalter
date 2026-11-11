@@ -11,7 +11,7 @@ import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { HubLink } from "@/components/resources/HubLink";
 import { CONDITION_IMAGE } from "@/lib/data/images";
 import { PRACTICE, CONDITIONS, SERVICES } from "@/lib/data/site";
-import { POSTS } from "@/lib/data/blog";
+import { getPosts } from "@/lib/content/posts";
 import { EPISODES } from "@/lib/data/media";
 
 export const metadata: Metadata = {
@@ -75,7 +75,8 @@ const STEPS = [
   },
 ];
 
-export default function ProgramsPage() {
+export default async function ProgramsPage() {
+  const POSTS = await getPosts();
   return (
     <>
       <PageHero

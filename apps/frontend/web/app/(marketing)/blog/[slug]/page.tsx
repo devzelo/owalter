@@ -10,14 +10,14 @@ import { Headline, Section } from "@/components/marketing/Section";
 import { ArticleBody } from "@/components/resources/ArticleBody";
 import { ReadingProgress } from "@/components/resources/ReadingProgress";
 import { DarkBand, DarkBreadcrumbs, PortraitAvatar, PostCard } from "@/components/resources/ResourceParts";
-import { POSTS, getPost, relatedPosts } from "@/lib/data/blog";
-import { getPostBody } from "@/lib/data/blog-body";
+import { getArticle, getPosts, relatedPosts } from "@/lib/content/posts";
 import { PRACTICE } from "@/lib/data/site";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 import { JsonLd, breadcrumbLd } from "@/components/marketing/JsonLd";
 
-export function generateStaticParams() {
-  return POSTS.map((p) => ({ slug: p.slug }));
+// Built ahead for what's published now; an article published later renders on its first visit.
+export async function generateStaticParams() {
+  return (await getPosts()).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({
@@ -26,7 +26,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const post = getPost(slug);
+  const post = (await getArticle(slug))?.post;
   if (!post) return { title: "Article not found" };
   return {
     alternates: { canonical: `/blog/${post.slug}` },
@@ -50,11 +50,10 @@ export default async function ArticlePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const post = getPost(slug);
-  if (!post) notFound();
-
-  const related = relatedPosts(slug);
-  const body = getPostBody(slug);
+  const article = await getArticle(slug);
+  if (!article) notFound();
+  const { post, body } = article;
+  const related = await relatedPosts(slug);
 
   return (
     <>

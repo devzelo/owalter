@@ -16,6 +16,8 @@ const nextConfig = {
   transpilePackages: ["@owalter/ui", "@owalter/contracts", "@owalter/api-client"],
   // Old orlandowalters.com URLs (redirects.mjs). A static export can't redirect, so the demo build skips them.
   ...(isExport ? {} : { redirects: async () => legacyRedirects() }),
+  // `*.live.ts` routes exist only in live builds: the static export can't hold a POST endpoint (app/api/revalidate).
+  pageExtensions: isExport ? ["tsx", "ts", "jsx", "js"] : ["tsx", "ts", "jsx", "js", "live.ts"],
   ...(isExport
     ? {
         output: "export",
