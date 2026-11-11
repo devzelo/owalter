@@ -15,9 +15,11 @@ import { WEBSITE_PATHS } from "@/components/Modules";
 const NAV: { href: string; label: string; within?: string[] }[] = [
   { href: "/", label: "Overview" },
   { href: "/users", label: "Users" },
+  { href: "/appointments", label: "Appointments" },
   { href: "/messages", label: "Messages" },
   { href: "/website", label: "Website", within: WEBSITE_PATHS },
   { href: "/exercises", label: "Exercises" },
+  { href: "/team", label: "Team" },
   { href: "/audit", label: "Audit log" },
 ];
 
@@ -46,7 +48,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center rounded-full px-2.5 text-sm font-semibold transition-colors sm:px-3.5",
+                      "flex min-h-11 items-center rounded-full px-2.5 text-sm font-semibold transition-colors sm:px-3",
                       active ? "bg-accent-soft text-accent-ink" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900",
                     )}
                   >
@@ -60,8 +62,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Badge tone="magenta">Admin</Badge>
             {user && signOut && (
               <>
-                <span className="hidden text-sm font-semibold text-ink-700 sm:inline">{user.name}</span>
-                <Button size="sm" variant="ghost" onClick={() => void signOut()}>
+                {/* Eight menu items leave room for the name only on the widest screens; it's in Sign out's name too. */}
+                <span className="hidden text-sm font-semibold text-ink-700 2xl:inline">{user.name}</span>
+                <Button size="sm" variant="ghost" onClick={() => void signOut()} aria-label={`Sign out ${user.name}`} title={`Signed in as ${user.name}`}>
                   <LogOut size={15} aria-hidden />
                   Sign out
                 </Button>

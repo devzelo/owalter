@@ -1,12 +1,16 @@
 import {
   accountResponseSchema,
   accountSessionsResponseSchema,
+  adminAppointmentResponseSchema,
+  adminAppointmentsResponseSchema,
   adminArticleResponseSchema,
   adminArticlesResponseSchema,
   adminEpisodeResponseSchema,
   adminEpisodesResponseSchema,
   adminFaqResponseSchema,
   adminProviderResponseSchema,
+  adminSetupStartResponseSchema,
+  adminTeamResponseSchema,
   adminProvidersResponseSchema,
   adminFaqsResponseSchema,
   adminTestimonialResponseSchema,
@@ -53,6 +57,10 @@ import {
   type ArticleInput,
   type ArticlePublishInput,
   type EpisodeInput,
+  type AdminAppointmentsQuery,
+  type AdminInviteInput,
+  type AdminSetupFinishInput,
+  type AdminSetupStartInput,
   type FaqInput,
   type ProviderProfileInput,
   type ResourceHubInput,
@@ -346,6 +354,25 @@ export function createApiClient(baseUrl: string) {
     /** A series' videos, in order: the whole list. */
     adminSetVideos: (id: string, input: VideoListInput) =>
       request(`/admin/video-categories/${id}/videos`, adminVideoCategoryResponseSchema, { method: "PUT", body: input }),
+
+    /** Signed out, from an emailed link: the authenticator secret to scan, then the first code from it. */
+    adminSetupStart: (input: AdminSetupStartInput) =>
+      request("/auth/admin/setup/start", adminSetupStartResponseSchema, { method: "POST", body: input }),
+    adminSetupFinish: (input: AdminSetupFinishInput) => request("/auth/admin/setup/finish", authResponseSchema, { method: "POST", body: input }),
+
+    /** The admin team: who has access, and invitations not yet used. */
+    adminTeam: () => request("/admin/team", adminTeamResponseSchema),
+    adminInvite: (input: AdminInviteInput) => request("/admin/team/invites", adminTeamResponseSchema, { method: "POST", body: input }),
+    adminCancelInvite: (id: string) => request(`/admin/team/invites/${id}`, adminTeamResponseSchema, { method: "DELETE" }),
+    /** Their authenticator stops working at once; a link to set up a new one goes to their email. */
+    adminResetAuthenticator: (id: string) => request(`/admin/team/${id}/authenticator`, adminTeamResponseSchema, { method: "POST" }),
+    adminRemoveAdmin: (id: string) => request(`/admin/team/${id}/remove`, adminTeamResponseSchema, { method: "POST" }),
+    adminRestoreAdmin: (id: string) => request(`/admin/team/${id}/restore`, adminTeamResponseSchema, { method: "POST" }),
+
+    /** Appointments across the practice for up to 45 days. Contains patient information. */
+    adminAppointments: (q: AdminAppointmentsQuery) => request(`/admin/appointments${query(q)}`, adminAppointmentsResponseSchema),
+    /** Cancels an upcoming one for the practice; both sides are told. */
+    adminCancelAppointment: (id: string) => request(`/admin/appointments/${id}/cancel`, adminAppointmentResponseSchema, { method: "POST" }),
 
     /** Every therapist's public profile (admins), with why patients can or can't book them. */
     adminProviders: () => request("/admin/providers", adminProvidersResponseSchema),

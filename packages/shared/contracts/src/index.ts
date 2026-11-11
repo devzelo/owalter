@@ -1396,6 +1396,121 @@ export const providerProfileInputSchema = z.object({
 });
 export type ProviderProfileInput = z.infer<typeof providerProfileInputSchema>;
 
+/* ---- Admin: the admin team (plan §7.5) ---- */
+
+/**
+ * The practice's admins, managed in the admin portal so no developer is
+ * needed (BAA 8.2, 14.2): invite one by email, reset a lost authenticator,
+ * remove access or give it back. Every admin signs in with a password and an
+ * authenticator code; an invitation sets up both.
+ */
+export const ADMIN_STATUSES = ["active", "suspended"] as const;
+
+export const adminTeamMemberSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  status: z.enum(ADMIN_STATUSES),
+  lastLoginAt: z.string().nullable(),
+  createdAt: z.string(),
+  /** The admin looking at the list. */
+  you: z.boolean(),
+  /** A reset is waiting for them to set up their authenticator again. */
+  authenticatorReset: z.boolean(),
+});
+export type AdminTeamMember = z.infer<typeof adminTeamMemberSchema>;
+
+export const adminInviteSummarySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string(),
+  expiresAt: z.string(),
+  createdAt: z.string(),
+});
+export type AdminInviteSummary = z.infer<typeof adminInviteSummarySchema>;
+
+export const adminTeamResponseSchema = z.object({
+  admins: z.array(adminTeamMemberSchema),
+  /** Invitations not yet used, newest first. */
+  invites: z.array(adminInviteSummarySchema),
+});
+export type AdminTeamResponse = z.infer<typeof adminTeamResponseSchema>;
+
+export const adminInviteInputSchema = z.object({
+  name: z.string().trim().min(2, "Their name, as the portal should show it").max(80),
+  email: emailSchema,
+});
+export type AdminInviteInput = z.infer<typeof adminInviteInputSchema>;
+
+/** Hours an invitation or reset link works. */
+export const ADMIN_SETUP_HOURS = 72;
+
+export const adminSetupTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{40,64}$/, "This link isn't complete. Open it from the email again.");
+
+export const adminSetupStartInputSchema = z.object({ token: adminSetupTokenSchema });
+export type AdminSetupStartInput = z.infer<typeof adminSetupStartInputSchema>;
+
+/** What the setup page shows: who it's for, and the new authenticator secret to scan. */
+export const adminSetupStartResponseSchema = z.object({
+  /** "new": a new admin chooses a password; "authenticator": an admin confirms theirs. */
+  kind: z.enum(["new", "authenticator"]),
+  name: z.string(),
+  email: z.string(),
+  secret: z.string(),
+  otpauthUri: z.string(),
+  expiresAt: z.string(),
+});
+export type AdminSetupStartResponse = z.infer<typeof adminSetupStartResponseSchema>;
+
+export const adminSetupFinishInputSchema = z.object({
+  token: adminSetupTokenSchema,
+  /** A new password for a new admin (checked against the password rules); the current one for a reset. */
+  password: z.string().min(1, "Enter a password").max(200),
+  code: sixDigitCodeSchema,
+});
+export type AdminSetupFinishInput = z.infer<typeof adminSetupFinishInputSchema>;
+
+/* ---- Admin: appointments across the practice (plan §7.4) ---- */
+
+export const adminAppointmentsQuerySchema = z
+  .object({
+    from: z.iso.datetime(),
+    to: z.iso.datetime(),
+    therapistId: objectIdSchema.optional(),
+    status: appointmentStatusSchema.optional(),
+  })
+  .refine((q) => new Date(q.to).getTime() > new Date(q.from).getTime(), { message: "The range ends before it starts", path: ["to"] })
+  .refine((q) => new Date(q.to).getTime() - new Date(q.from).getTime() <= 45 * 86_400_000, { message: "At most 45 days at a time", path: ["to"] });
+export type AdminAppointmentsQuery = z.infer<typeof adminAppointmentsQuerySchema>;
+
+/**
+ * One appointment as the overview shows it: who, when, what and where it
+ * stands. Never the reason a patient gave: that's for their therapist.
+ */
+export const adminAppointmentSchema = z.object({
+  id: z.string(),
+  startsAt: z.string(),
+  durationMinutes: z.number(),
+  serviceType: z.enum(SERVICE_TYPES),
+  status: appointmentStatusSchema,
+  cancelledBy: z.enum(["patient", "therapist", "practice"]).nullable(),
+  patient: z.object({ id: z.string(), name: z.string() }),
+  therapist: z.object({ id: z.string(), name: z.string() }),
+  createdAt: z.string(),
+});
+export type AdminAppointment = z.infer<typeof adminAppointmentSchema>;
+
+export const adminAppointmentsResponseSchema = z.object({
+  appointments: z.array(adminAppointmentSchema),
+  /** In the range, by status, before the status filter. */
+  counts: z.record(appointmentStatusSchema, z.number()),
+  /** Every therapist, for the filter. */
+  therapists: z.array(z.object({ id: z.string(), name: z.string() })),
+});
+export type AdminAppointmentsResponse = z.infer<typeof adminAppointmentsResponseSchema>;
+export const adminAppointmentResponseSchema = z.object({ appointment: adminAppointmentSchema });
+export type AdminAppointmentResponse = z.infer<typeof adminAppointmentResponseSchema>;
+
 /* ---- Admin: audit log (Agreement §11.1, BAA §8.4) ---- */
 
 export const AUDIT_OUTCOMES = ["success", "failure", "denied"] as const;

@@ -100,7 +100,7 @@ jobs:
           exit 1
 
       # In this order: each later suite builds on the data the earlier ones leave.
-      - name: Regressions, journey, follow-up, account, caseload, messages, programs, blog CMS
+      - name: Regressions, journey, follow-up, account, caseload, messages, programs, CMS, admin team
         working-directory: e2e
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
@@ -114,6 +114,7 @@ jobs:
           node messages.mjs dev.log shots
           node programs.mjs shots
           node cms.mjs shots
+          node admin-ops.mjs dev.log shots
 
       - name: Keep screenshots and the server log when something fails
         if: failure()
