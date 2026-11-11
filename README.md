@@ -104,7 +104,7 @@ exercises, messages, notifications, profile, settings); every therapist screen
 except video, earnings and reports (dashboard, appointments, calendar, patients,
 programs, exercise library, messages, notifications, profile, settings); the
 admin portal (Users, Appointments, Messages, Website: Blog, Reviews, FAQs,
-Videos, Podcast, Resource Hub and Providers; Exercises, Team, Audit log). These screens show only real records.
+Videos, Podcast, Resource Hub, Providers and Pages; Exercises, Team, Audit log). These screens show only real records.
 
 **What isn't yet.** Video visits, earnings and reports show "coming soon" in
 live mode and are left out of the menus. Their sample versions still run in demo
@@ -214,6 +214,8 @@ were removed, and the API refuses to start if either is set).
 | Podcast and videos | `GET /public/podcast` · `GET /public/podcast/:slug` (shown episodes, newest first) · `GET /public/videos` (shown series, in order, with their videos) |
 | Admin podcast | `GET /admin/podcast` · `GET /admin/podcast/:id` · `POST /admin/podcast` · `PUT /admin/podcast/:id` (the player id comes from the rss.com link; web address fixed while shown) · `DELETE /admin/podcast/:id` |
 | Admin videos | `GET /admin/video-categories` · `POST /admin/video-categories` · `PUT /admin/video-categories/:id` (web address fixed while shown) · `PUT /admin/video-categories/order` · `PUT /admin/video-categories/:id/videos` (the whole list, in order) · `DELETE /admin/video-categories/:id` |
+| Page text | `GET /public/pages` (only what admins changed; every other field shows its original from `SITE_PAGES` in the contracts) |
+| Admin page text | `GET /admin/pages` · `PUT /admin/pages/:page` (a text per field, or null for the original; placeholders like `{practitioner}` are filled in on the site) |
 | Resource Hub | `GET /public/resource-hub` (each treated area's articles and episodes, and the Exercises page's series) |
 | Admin Resource Hub | `GET /admin/resource-hub` · `PUT /admin/resource-hub` (the whole set; everything named must exist) |
 | Admin providers | `GET /admin/providers` (every therapist, with why patients can or can't book them) · `GET /admin/providers/:id` · `PUT /admin/providers/:id` (public profile, taking new patients, in the directory; the therapist is notified) |

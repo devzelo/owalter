@@ -5,27 +5,32 @@ import { Button } from "@owalter/ui/components/Button";
 import { ContactForm } from "@/components/marketing/ContactForm";
 import { PageHero } from "@/components/marketing/PageHero";
 import { PRACTICE } from "@/lib/data/site";
+import { getPageText } from "@/lib/content/pages";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/contact" },
-  title: "Contact",
-  description: `Call, email or message the practice of ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}, in ${PRACTICE.serviceAreas.join(" and ")}. ${PRACTICE.hours[0].days}, ${PRACTICE.hours[0].time}.`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: "Contact · Owalter",
-    description: "Book an appointment, or just ask a question.",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = await getPageText("contact");
+  return {
+    alternates: { canonical: "/contact" },
+    title: text["seo.title"],
+    description: text["seo.description"],
+    openGraph: {
+      images: OG_IMAGES,
+      title: `${text["seo.title"]} · Owalter`,
+      description: "Book an appointment, or just ask a question.",
+      type: "website",
+    },
+  };
+}
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const text = await getPageText("contact");
   return (
     <>
       <PageHero
-        label="Contact"
-        title="Book an appointment,"
-        highlight="or just ask a question"
-        body={PRACTICE.contactPromise}
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href="/#book" size="lg" pill>

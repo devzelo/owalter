@@ -34,7 +34,7 @@ export const MODULES: Module[] = [
   { title: "Podcast", body: "Episodes of The OW Podcast and their show notes", icon: Mic, href: "/podcast", website: true },
   { title: "Resource Hub", body: "What the Programs and Exercises pages suggest", icon: Library, href: "/resource-hub", website: true },
   { title: "Providers", body: "Therapists' public profiles, and who's in the directory", icon: Stethoscope, href: "/providers", website: true },
-  { title: "Pages", body: "Website pages and page content", icon: LayoutTemplate, website: true },
+  { title: "Pages", body: "Each page's heading, introduction and search-result text", icon: LayoutTemplate, href: "/pages", website: true },
   { title: "Media library", body: "Images and other uploaded media", icon: ImageIcon, website: true },
   { title: "Programs & exercises", body: "The exercise library therapists build home programs from", icon: Dumbbell, href: "/exercises" },
   { title: "Appointments", body: "Every booking across the practice; cancel for the practice", icon: CalendarDays, href: "/appointments" },

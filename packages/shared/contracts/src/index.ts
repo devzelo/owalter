@@ -1243,6 +1243,268 @@ export const resourceHubInputSchema = z.object({
 });
 export type ResourceHubInput = z.infer<typeof resourceHubInputSchema>;
 
+/* ---- Content: page text (plan §7.1) ---- */
+
+/**
+ * Placeholders a page's text may use, filled in when the page is shown so
+ * the practice's details and live counts never go stale in edited text.
+ */
+export const PAGE_TOKENS = {
+  practitioner: "the practitioner's name",
+  credential: "their credential (DPT)",
+  experience: "the experience line",
+  areas: "the service areas",
+  hours: "weekday office hours",
+  articles: "how many articles are on the blog",
+  episodes: "how many podcast episodes are shown",
+  videoSeries: "how many video series are shown",
+} as const;
+export type PageToken = keyof typeof PAGE_TOKENS;
+
+export type PageField = {
+  label: string;
+  /** The wording the site was built with: the text shown until an admin changes it. */
+  original: string;
+  max: number;
+  multiline?: boolean;
+  hint?: string;
+};
+
+const header = (label: string, title: string, highlight: string, body: string) => ({
+  "hero.label": { label: "Label above the heading", original: label, max: 40 },
+  "hero.title": { label: "Heading, first part", original: title, max: 80, hint: "Shown lighter" },
+  "hero.highlight": { label: "Heading, second part", original: highlight, max: 80, hint: "Shown bold" },
+  "hero.body": { label: "Introduction", original: body, max: 400, multiline: true },
+});
+const seo = (title: string, description: string) => ({
+  "seo.title": { label: "Title in search results and browser tabs", original: title, max: 60, hint: "“· Owalter” is added after it" },
+  "seo.description": { label: "Description in search results", original: description, max: 320, multiline: true, hint: "Around 150 characters reads best" },
+});
+
+/**
+ * Every public page whose text the practice can edit in the admin portal,
+ * with its fields and their original wording. The website shows an admin's
+ * text where there is one, and the original otherwise.
+ */
+export const SITE_PAGES = {
+  home: {
+    name: "Home",
+    path: "/",
+    fields: {
+      "hero.eyebrow": { label: "Line above the heading", original: "Physical therapy · Pembroke Pines & Fort Lauderdale", max: 80 },
+      "hero.light": { label: "Heading, first part", original: "Healing starts", max: 60, hint: "Shown lighter" },
+      "hero.strong": { label: "Heading, second part", original: "from", max: 40, hint: "Shown bold" },
+      "hero.accent": { label: "Heading, last part", original: "within.", max: 40, hint: "Shown in the accent colour" },
+      "hero.body": {
+        label: "Introduction",
+        original:
+          "One-to-one physical therapy led by {practitioner}, {credential}. We find what is causing your pain, treat it with gentle hands-on care and targeted exercise, and leave you with a plan you can keep up on your own.",
+        max: 400,
+        multiline: true,
+      },
+    },
+  },
+  about: {
+    name: "About",
+    path: "/about",
+    fields: {
+      ...header("About", "{practitioner},", "Doctor of Physical Therapy", "{experience}, working one-to-one with patients across {areas}."),
+      ...seo(
+        "About",
+        "Meet {practitioner}, {credential} — a licensed practicing health care provider for more than 15 years, treating patients in Pembroke Pines and Fort Lauderdale, FL.",
+      ),
+    },
+  },
+  "physical-therapy": {
+    name: "Physical Therapy",
+    path: "/physical-therapy",
+    fields: {
+      ...header(
+        "Physical Therapy",
+        "Find the cause first,",
+        "then treat it",
+        "Every plan starts with a thorough assessment. Once the cause of the pain is clear, a specialized combination of physical therapy methods is used to manage and relieve it.",
+      ),
+      ...seo(
+        "Physical Therapy",
+        "Physical therapy evaluation, treatment, movement analysis, biomechanical realignment, home health and chronic pain care with {practitioner}, {credential}, in {areas}.",
+      ),
+    },
+  },
+  "for-patients": {
+    name: "For patients",
+    path: "/for-patients",
+    fields: {
+      ...header(
+        "For patients",
+        "One-to-one care,",
+        "and support in between",
+        "Let's beat pain and get you back to your best, together! Here is what to expect from your first call to the day you no longer need us.",
+      ),
+      ...seo(
+        "For Patients",
+        "What to expect as a patient of {practitioner}, {credential} — how appointments work, and what the Owalter patient portal gives you between visits.",
+      ),
+    },
+  },
+  "for-therapists": {
+    name: "For therapists",
+    path: "/for-therapists",
+    fields: {
+      ...header("For therapists", "The clinician side", "of Owalter", "Caseload, calendar, programs, messaging and reporting: the tooling that keeps admin out of the treatment room."),
+      ...seo("For Therapists", "The Owalter therapist portal — caseload, calendar, programs, messaging and practice reporting in one place."),
+    },
+  },
+  programs: {
+    name: "Programs",
+    path: "/programs",
+    fields: {
+      ...header(
+        "Programs",
+        "Care built around",
+        "what's actually wrong",
+        "There is no one-size program here. Each plan starts from your assessment and is organized around the area being treated.",
+      ),
+      ...seo(
+        "Programs",
+        "Care programs organized around the five areas {practitioner}, {credential} treats — head and neck, upper limb, back and sciatica, knee and hip, and foot and ankle.",
+      ),
+    },
+  },
+  exercises: {
+    name: "Exercises",
+    path: "/exercises",
+    fields: {
+      ...header(
+        "Exercises",
+        "A little knowledge,",
+        "a little effort",
+        "You can do these just about anywhere. Every routine here comes from Dr. Walters' own articles and video series — nothing generic.",
+      ),
+      ...seo("Exercises", "Follow-along exercises from {practitioner}, {credential} — including five simple core exercises you can do at home with no equipment."),
+    },
+  },
+  resources: {
+    name: "Resources",
+    path: "/resources",
+    fields: {
+      ...header(
+        "Resources",
+        "Everything in",
+        "one place",
+        "{articles} articles, {episodes} podcast episodes and {videoSeries} video series — all free, all from {practitioner}.",
+      ),
+      ...seo(
+        "Resources",
+        "Everything {practitioner} publishes in one place — {articles} articles, {episodes} podcast episodes, {videoSeries} video series, plus exercises and programs.",
+      ),
+    },
+  },
+  blog: {
+    name: "Blog",
+    path: "/blog",
+    fields: {
+      ...header(
+        "Blog",
+        "Understand your pain,",
+        "then do something about it",
+        "{articles} articles written by {practitioner} — on what actually causes pain, what to do about it, and how to keep the progress you make.",
+      ),
+      ...seo(
+        "Blog",
+        "Articles on pain, movement and recovery by {practitioner}, {credential} — covering back pain and sciatica, knee and neck pain, core strength and concierge physical therapy.",
+      ),
+    },
+  },
+  podcasts: {
+    name: "Podcast",
+    path: "/podcasts",
+    fields: {
+      ...header(
+        "Podcast",
+        "The OW Podcast,",
+        "every episode",
+        "Conversations with athletes, clinicians and everyday people about movement, injury, recovery and staying in the game — hosted by Dr. Orlando Walters, DPT.",
+      ),
+      ...seo(
+        "Podcasts",
+        "The OW Podcast — {episodes} episodes hosted by {practitioner}. Conversations with athletes, clinicians and everyday people about movement, injury and recovery.",
+      ),
+    },
+  },
+  videos: {
+    name: "Videos",
+    path: "/videos",
+    fields: {
+      ...header(
+        "Videos",
+        "Watch it done,",
+        "then do it yourself",
+        "{videoSeries} series from Dr. Walters — guided stretches, clinic clips, Pilates and conversations about staying well.",
+      ),
+      ...seo("Videos", "Video series from {practitioner}, {credential} — guided stretches, clinic clips, Pilates, and interviews on movement and recovery."),
+    },
+  },
+  reviews: {
+    name: "Reviews",
+    path: "/reviews",
+    fields: {
+      ...header("Reviews", "What patients", "actually say", "Reviews published by patients of the practice, shown exactly as they were written."),
+      ...seo("Reviews", "What patients say about working with {practitioner}, {credential}."),
+    },
+  },
+  contact: {
+    name: "Contact",
+    path: "/contact",
+    fields: {
+      ...header("Contact", "Book an appointment,", "or just ask a question", "Relieving your pain is my priority. Send me a message and I'll be in touch shortly."),
+      ...seo("Contact", "Call, email or message the practice of {practitioner}, {credential}, in {areas}. {hours}."),
+    },
+  },
+} as const satisfies Record<string, { name: string; path: string; fields: Record<string, PageField> }>;
+
+export type SitePageId = keyof typeof SITE_PAGES;
+export const SITE_PAGE_IDS = Object.keys(SITE_PAGES) as SitePageId[];
+export type PageFieldKey<P extends SitePageId> = keyof (typeof SITE_PAGES)[P]["fields"] & string;
+
+/** An admin's text for some fields of some pages. A field not here shows its original. */
+export const pageTextSchema = z.record(z.string(), z.record(z.string(), z.string()));
+export type PageText = z.infer<typeof pageTextSchema>;
+export const pageTextResponseSchema = z.object({ pages: pageTextSchema, updatedAt: z.string().nullable() });
+export type PageTextResponse = z.infer<typeof pageTextResponseSchema>;
+
+/** Placeholders a text uses that aren't known. */
+export const unknownTokens = (text: string) => [...text.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]!).filter((t) => !(t in PAGE_TOKENS));
+
+/** One page's changes: a text per field, or null to go back to the original. */
+export const pageTextInputSchema = z.object({ fields: z.record(z.string(), z.string().nullable()) });
+export type PageTextInput = z.infer<typeof pageTextInputSchema>;
+
+/** Checks one page's changes against its fields; the messages say what to fix, by field. */
+export function checkPageText(page: SitePageId, fields: Record<string, string | null>): Record<string, string> {
+  const known: Record<string, PageField> = SITE_PAGES[page].fields;
+  const problems: Record<string, string> = {};
+  for (const [key, text] of Object.entries(fields)) {
+    const field = known[key];
+    if (!field) {
+      problems[key] = "There's no such text on this page";
+      continue;
+    }
+    if (text === null) continue;
+    if (!text.trim()) problems[key] = "Write something, or put back the original";
+    else if (text.length > field.max) problems[key] = `Keep it to ${field.max} characters`;
+    else {
+      const unknown = unknownTokens(text);
+      if (unknown.length) problems[key] = `Unknown placeholder: {${unknown[0]}}`;
+    }
+  }
+  return problems;
+}
+
+/** Fills a page text's placeholders. */
+export const fillPageText = (text: string, values: Partial<Record<PageToken, string | number>>) =>
+  text.replace(/\{([^{}]*)\}/g, (whole, token: string) => (token in values ? String(values[token as PageToken]) : whole));
+
 /* ---- Admin: user accounts ---- */
 
 export const ACCOUNT_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;

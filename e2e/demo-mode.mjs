@@ -9,6 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe", headless: true });
 const errors = [];
 const page = await browser.newPage();
+page.setDefaultNavigationTimeout(90_000); // `next dev` (CI) compiles a page on its first visit
 await page.setViewport({ width: 1280, height: 900 });
 await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
 page.on("pageerror", (e) => errors.push(e.message));

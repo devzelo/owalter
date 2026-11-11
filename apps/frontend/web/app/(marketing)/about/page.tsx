@@ -14,18 +14,22 @@ import { TeamSection } from "@/components/marketing/TeamSection";
 import { PRACTICE, APPROACH, CONDITIONS, SERVICES } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
 import { getEpisodes, getVideoCategories } from "@/lib/content/media";
+import { getPageText } from "@/lib/content/pages";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/about" },
-  title: "About",
-  description: `Meet ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} — a licensed practicing health care provider for more than 15 years, treating patients in Pembroke Pines and Fort Lauderdale, FL.`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: "About · Owalter",
-    description: PRACTICE.mission,
-    type: "profile",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = await getPageText("about");
+  return {
+    alternates: { canonical: "/about" },
+    title: text["seo.title"],
+    description: text["seo.description"],
+    openGraph: {
+      images: OG_IMAGES,
+      title: `${text["seo.title"]} · Owalter`,
+      description: PRACTICE.mission,
+      type: "profile",
+    },
+  };
+}
 
 /** True facts only, counted from the practice's own lists. */
 const FACTS = [
@@ -38,6 +42,7 @@ const FACTS = [
 const MISSION_ACCENT = "pain-free life, with full mobility.";
 
 export default async function AboutPage() {
+  const text = await getPageText("about");
   const [posts, episodes, videoSeries] = await Promise.all([getPosts(), getEpisodes(), getVideoCategories()]);
   const PUBLISHING = [
     { icon: FileText, href: "/blog", n: posts.length, label: "articles", verb: "Read", cover: "bg-cream-100 text-flame-600" },
@@ -48,10 +53,10 @@ export default async function AboutPage() {
     <>
       <PageHero
         portrait
-        label="About"
-        title={`${PRACTICE.practitioner.name},`}
-        highlight="Doctor of Physical Therapy"
-        body={`${PRACTICE.practitioner.experience}, working one-to-one with patients across ${PRACTICE.serviceAreas.join(" and ")}.`}
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href="/#book" size="lg" pill>

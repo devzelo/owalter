@@ -12,7 +12,7 @@ import { HubLink } from "@/components/resources/HubLink";
 import { getPosts } from "@/lib/content/posts";
 import { getEpisodes, getVideoCategories } from "@/lib/content/media";
 import { PODCAST } from "@/lib/data/media";
-import { PRACTICE } from "@/lib/data/site";
+import { getPageText } from "@/lib/content/pages";
 
 /** What the hub counts: everything the practice shows right now. */
 const counts = async () => {
@@ -22,13 +22,14 @@ const counts = async () => {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { posts: POSTS, episodes, videoSeries } = await counts();
+  const text = await getPageText("resources", { articles: POSTS.length, episodes: episodes.length, videoSeries: videoSeries.length });
   return {
     alternates: { canonical: "/resources" },
-    title: "Resources",
-    description: `Everything Dr. Orlando Walters publishes in one place — ${POSTS.length} articles, ${episodes.length} podcast episodes, ${videoSeries.length} video series, plus exercises and programs.`,
+    title: text["seo.title"],
+    description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: "Resources · Owalter",
+      title: `${text["seo.title"]} · Owalter`,
       description: "Articles, podcast episodes, video series, exercises and programs from Dr. Orlando Walters, DPT.",
       type: "website",
     },
@@ -105,13 +106,14 @@ export default async function ResourcesPage() {
   const latestPosts = POSTS.slice(0, 4);
   const latestEpisodes = episodes.slice(0, 4);
 
+  const text = await getPageText("resources", { articles: POSTS.length, episodes: episodes.length, videoSeries: videoSeries.length });
   return (
     <>
       <PageHero
-        label="Resources"
-        title="Everything in"
-        highlight="one place"
-        body={`${POSTS.length} articles, ${episodes.length} podcast episodes and ${videoSeries.length} video series — all free, all from ${PRACTICE.practitioner.name}.`}
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href="/blog" size="lg">

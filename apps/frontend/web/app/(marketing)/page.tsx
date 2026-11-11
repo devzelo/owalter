@@ -37,6 +37,7 @@ import { CONDITION_IMAGE, IMAGE_BRIEFS, SERVICE_IMAGE } from "@/lib/data/images"
 import { APPROACH, CONDITIONS, PAYMENT, PRACTICE, SERVICES } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
 import { getFaqs, getTestimonials } from "@/lib/content/site-lists";
+import { getPageText } from "@/lib/content/pages";
 import { serviceHrefFor } from "@/lib/data/services";
 import { getEpisodes, getVideoCategories } from "@/lib/content/media";
 import { PODCAST, seasonsOf } from "@/lib/data/media";
@@ -78,7 +79,15 @@ const BENTO = ["lg:col-span-2 lg:row-span-2", "lg:row-span-2", "", "", "lg:col-s
 
 export default async function HomePage() {
   // The blog, reviews and questions are the practice's to edit (admin portal, plan §7.1).
-  const [posts, reviews, faqs, episodes, videoSeries] = await Promise.all([getPosts(), getTestimonials(), getFaqs(), getEpisodes(), getVideoCategories()]);
+  const [posts, reviews, faqs, episodes, videoSeries, text] = await Promise.all([
+    getPosts(),
+    getTestimonials(),
+    getFaqs(),
+    getEpisodes(),
+    getVideoCategories(),
+    // The hero's words, as the practice keeps them (admin portal, Website › Pages).
+    getPageText("home"),
+  ]);
   const seasons = seasonsOf(episodes).length;
   const latestPosts = posts.slice(0, 3);
   const latestEpisodes = episodes.slice(0, 3);
@@ -92,17 +101,13 @@ export default async function HomePage() {
         <div className="relative mx-auto grid max-w-[84rem] items-center gap-10 px-5 pt-10 pb-14 sm:px-8 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_29rem] lg:gap-16 lg:pt-16 lg:pb-24 xl:gap-24">
           <div className="relative z-10 min-w-0 lg:pt-6">
             <Reveal instant>
-              <Eyebrow tone="light">Physical therapy · Pembroke Pines & Fort Lauderdale</Eyebrow>
+              <Eyebrow tone="light">{text["hero.eyebrow"]}</Eyebrow>
             </Reveal>
             <Reveal instant delay={80}>
-              <Headline as="h1" size="xl" tone="white" light="Healing starts" strong="from" accent="within." className="mt-6" />
+              <Headline as="h1" size="xl" tone="white" light={text["hero.light"]} strong={text["hero.strong"]} accent={text["hero.accent"]} className="mt-6" />
             </Reveal>
             <Reveal instant delay={140}>
-              <p className="mt-7 max-w-xl text-lg leading-relaxed text-blue-100">
-                One-to-one physical therapy led by {PRACTICE.practitioner.name}, {PRACTICE.practitioner.credential}. We
-                find what is causing your pain, treat it with gentle hands-on care and targeted exercise, and leave you
-                with a plan you can keep up on your own.
-              </p>
+              <p className="mt-7 max-w-xl text-lg leading-relaxed text-blue-100">{text["hero.body"]}</p>
             </Reveal>
 
             <Reveal instant delay={180} className="mt-8">

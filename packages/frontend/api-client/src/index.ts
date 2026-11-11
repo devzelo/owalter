@@ -41,6 +41,7 @@ import {
   notificationsUnreadResponseSchema,
   okResponseSchema,
   publicTestimonialsResponseSchema,
+  pageTextResponseSchema,
   resourceHubResponseSchema,
   programResponseSchema,
   programsResponseSchema,
@@ -62,6 +63,7 @@ import {
   type AdminSetupFinishInput,
   type AdminSetupStartInput,
   type FaqInput,
+  type PageTextInput,
   type ProviderProfileInput,
   type ResourceHubInput,
   type ReorderInput,
@@ -380,6 +382,12 @@ export function createApiClient(baseUrl: string) {
     /** The therapist is told of every change, in their notifications. */
     adminUpdateProvider: (id: string, input: ProviderProfileInput) =>
       request(`/admin/providers/${id}`, adminProviderResponseSchema, { method: "PUT", body: input }),
+
+    /** The website pages' text that admins changed; every other field shows as built. */
+    adminPageText: () => request("/admin/pages", pageTextResponseSchema),
+    /** One page's changes: a text per field, or null to go back to the original. */
+    adminUpdatePageText: (page: string, input: PageTextInput) =>
+      request(`/admin/pages/${page}`, pageTextResponseSchema, { method: "PUT", body: input }),
 
     /** What the Programs and Exercises pages link to (admins). */
     adminResourceHub: () => request("/admin/resource-hub", resourceHubResponseSchema),

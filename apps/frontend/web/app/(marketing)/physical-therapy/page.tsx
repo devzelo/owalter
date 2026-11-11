@@ -11,29 +11,34 @@ import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { CONDITION_IMAGE, SERVICE_IMAGE } from "@/lib/data/images";
 import { serviceHrefFor } from "@/lib/data/services";
 import { BACK_PAIN_DETAIL, CONDITIONS, PRACTICE, SERVICES } from "@/lib/data/site";
+import { getPageText } from "@/lib/content/pages";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/physical-therapy" },
-  title: "Physical Therapy",
-  description: `Physical therapy evaluation, treatment, movement analysis, biomechanical realignment, home health and chronic pain care with ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}, in ${PRACTICE.serviceAreas.join(" and ")}.`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: "Physical Therapy · Owalter",
-    description: "Six services delivered one-to-one, built around a thorough assessment of what is actually causing your pain.",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = await getPageText("physical-therapy");
+  return {
+    alternates: { canonical: "/physical-therapy" },
+    title: text["seo.title"],
+    description: text["seo.description"],
+    openGraph: {
+      images: OG_IMAGES,
+      title: `${text["seo.title"]} · Owalter`,
+      description: "Six services delivered one-to-one, built around a thorough assessment of what is actually causing your pain.",
+      type: "website",
+    },
+  };
+}
 
-export default function PhysicalTherapyPage() {
+export default async function PhysicalTherapyPage() {
+  const text = await getPageText("physical-therapy");
   return (
     <>
       <PageHero
         image="session-treatment"
         imageRatio="4/3"
-        label="Physical Therapy"
-        title="Find the cause first,"
-        highlight="then treat it"
-        body="Every plan starts with a thorough assessment. Once the cause of the pain is clear, a specialized combination of physical therapy methods is used to manage and relieve it."
+        label={text["hero.label"]}
+        title={text["hero.title"]}
+        highlight={text["hero.highlight"]}
+        body={text["hero.body"]}
         actions={
           <>
             <Button href="/#book" size="lg" pill>

@@ -21,6 +21,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH
 async function session(width = 1280) {
   const ctx = await browser.createBrowserContext();
   const page = await ctx.newPage();
+  page.setDefaultNavigationTimeout(90_000); // `next dev` (CI) compiles a page on its first visit
   await page.setViewport({ width, height: 900 });
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   return page;

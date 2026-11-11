@@ -46,7 +46,7 @@ jobs:
     name: Browser checks
     needs: checks
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
 
@@ -98,6 +98,26 @@ jobs:
           done
           tail -60 e2e/dev.log
           exit 1
+
+      # `next dev` compiles each page on its first visit, which on this runner
+      # can take longer than a browser waits for a page. Visit every page once
+      # first, so the suites test pages, not the compiler. A page another
+      # branch doesn't have just answers 404.
+      - name: Compile every page once
+        run: |
+          web="/ /about /blog /blog/4-ways-to-avoid-core-muscle-injury /contact /exercises /for-patients /for-therapists
+            /forgot-password /login /notice-of-privacy-practices /physical-therapy /podcasts /podcasts/s2e7-the-real-reason-your-shoulder
+            /privacy /programs /resources /reviews /services/back-pain /signup /terms /verify-email /videos /videos/stretches
+            /patient /patient/appointments /patient/exercises /patient/find-therapist /patient/messages /patient/notifications
+            /patient/profile /patient/programs /patient/settings /patient/video
+            /therapist /therapist/appointments /therapist/calendar /therapist/earnings /therapist/exercises /therapist/messages
+            /therapist/notifications /therapist/patients /therapist/profile /therapist/programs /therapist/reports
+            /therapist/settings /therapist/video"
+          admin="/ /login /setup /users /appointments /messages /website /blog /blog/edit /reviews /faqs /videos /videos/series
+            /podcast /podcast/edit /resource-hub /providers /providers/edit /exercises /team /audit"
+          # Only a warm-up: a slow or failed page is for the suites to report, not this step.
+          for path in $web; do curl -s -o /dev/null --max-time 300 -w "web   %{http_code} %{time_total}s $path\n" "http://localhost:3000$path" || true; done
+          for path in $admin; do curl -s -o /dev/null --max-time 300 -w "admin %{http_code} %{time_total}s $path\n" "http://localhost:3001$path" || true; done
 
       # In this order: each later suite builds on the data the earlier ones leave.
       - name: Regressions, journey, follow-up, account, caseload, messages, programs, CMS, admin team
