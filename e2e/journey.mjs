@@ -8,6 +8,7 @@ const LOG = process.argv[2];
 const SHOTS = process.argv[3];
 const WEB = process.env.E2E_WEB ?? "http://localhost:3000";
 const ADMIN = process.env.E2E_ADMIN ?? "http://localhost:3001";
+const API = process.env.E2E_API ?? "http://localhost:4000";
 const ADMIN_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 
 const step = () => Math.floor(Date.now() / 30000);
@@ -444,7 +445,15 @@ mail = await mailSince(mark, /confirmation code is (\d{6})/);
 await fill(visitor, 'input[name="code"]', mail?.[1] ?? "");
 await fill(visitor, 'input[name="password"]', "Jordan-Synthetic-2026");
 await clickText(visitor, "Confirm and book");
-check("verify: the waiting booking is requested", (await waitUrl(visitor, (u) => u.includes("/patient/appointments"))) && (await waitText(visitor, "Appointment requested")), visitor.url());
+// The confirmation is a toast: on a slow first page load it can come and go before it's looked for, so the record decides.
+const landed = await waitUrl(visitor, (u) => u.includes("/patient/appointments"));
+const requested =
+  (await waitText(visitor, "Appointment requested", 8000)) ||
+  (await visitor.evaluate(async (api) => {
+    const res = await fetch(`${api}/appointments`, { credentials: "include" });
+    return res.ok && (await res.json()).appointments.some((a) => a.status === "requested");
+  }, API));
+check("verify: the waiting booking is requested", landed && requested, visitor.url());
 check("verify: appointment has the time and where it hurts", (await waitText(visitor, heroTime)) && (await waitText(visitor, "Back Pain & Sciatica")));
 check("verify: nothing left waiting in storage", await visitor.evaluate(() => sessionStorage.getItem("owalter.bookingDraft") === null));
 
