@@ -45,6 +45,17 @@ async function fill(page, sel, value) {
 const clickText = (page, text) =>
   page.evaluate((t) => { const el = [...document.querySelectorAll("button,a")].find((b) => b.textContent.trim() === t && !b.disabled && b.offsetParent !== null); if (!el) return false; el.click(); return true; }, text);
 /** A tab's text includes its count ("Scheduled 1"), so match the label at the start; true once it's the selected one. */
+/** Sets a controlled input's value as typing would (date inputs can't be typed into reliably). */
+const setValue = (page, sel, value) =>
+  page.evaluate((s, v) => {
+    const el = document.querySelector(s);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }, sel, value);
+/** Flips the on/off switch without aiming the mouse: a toast can sit over it for a moment. */
+const flipSwitch = (page) => page.$eval('[role="switch"]', (el) => el.click());
+const clickLabel = (page, labelText) =>
+  page.evaluate((l) => { const el = [...document.querySelectorAll("a[aria-label],button[aria-label]")].find((b) => b.getAttribute("aria-label") === l); if (!el) return false; el.click(); return true; }, labelText);
 const hasAll = (page, texts) => page.evaluate((ts) => ts.every((t) => document.body.innerText.includes(t)), texts);
 const clickTab = (page, label) =>
   page.evaluate((l) => { const el = [...document.querySelectorAll("button[aria-pressed]")].find((b) => b.textContent.trim().startsWith(l)); if (!el) return false; el.click(); return true; }, label);
@@ -156,7 +167,9 @@ const byLabel = (page, labelText) =>
   page.evaluate((l) => { const el = [...document.querySelectorAll("button[aria-label]")].find((b) => b.getAttribute("aria-label") === l && !b.disabled); if (!el) return false; el.click(); return true; }, labelText);
 // The home page's later sections use content-visibility: auto, so off-screen text isn't in innerText: read the FAQ's own text.
 const faqText = (page) => page.evaluate(() => document.querySelector("#faq")?.textContent ?? "");
-const firstRow = (page) => page.evaluate(() => document.querySelector("main ul li h2")?.textContent ?? "");
+const firstRow = (page) => page.evaluate(() => document.querySelector("main :is(ul, ol) li h2")?.textContent ?? "");
+// The page's own text, sections off screen included (innerText leaves out content-visibility: auto ones).
+const mainText = (page) => page.evaluate(() => document.querySelector("main")?.textContent ?? "");
 await admin.goto(`${ADMIN}/website`, { waitUntil: "networkidle2" });
 check(
   "admin: Website gathers the blog, reviews and FAQs",
@@ -195,7 +208,7 @@ check(
 );
 await byLabel(admin, `Edit "${question}"`);
 await admin.waitForSelector('[role="switch"]');
-await admin.click('[role="switch"]');
+await flipSwitch(admin);
 await clickText(admin, "Save");
 check("admin FAQs: hidden", (await waitText(admin, "Hidden: only admins see it")) && (await waitText(admin, "6 of 7 on the website")));
 check(
@@ -227,7 +240,7 @@ check("website: the Reviews page shows it, with its translation", await untilSit
 check("website: sign-in shows the first review", await untilSite(visitor, "/login", (s, t, page) => page.waitForFunction(() => document.body.innerText.includes("Shanni P."), { timeout: 8000 }).then(() => true, () => false)));
 await byLabel(admin, "Edit the review by Shanni P.");
 await admin.waitForSelector('[role="switch"]');
-await admin.click('[role="switch"]');
+await flipSwitch(admin);
 await clickText(admin, "Save");
 await waitText(admin, "3 of 4 on the website");
 check(
@@ -236,7 +249,7 @@ check(
 );
 await byLabel(admin, "Edit the review by Shanni P.");
 await admin.waitForSelector('[role="switch"]');
-await admin.click('[role="switch"]');
+await flipSwitch(admin);
 await clickText(admin, "Save");
 await waitText(admin, "4 of 4 on the website");
 await byLabel(admin, `Edit the review by ${reviewer}`);
@@ -245,6 +258,100 @@ await clickText(admin, "Yes, delete it");
 check("admin reviews: shown again, the synthetic one deleted", (await waitText(admin, "3 of 3 on the website")) && (await firstRow(admin)) === "Shanni P.");
 check("website: the Reviews page is back to the published three", await untilSite(visitor, "/reviews", (s, t) => !t.includes(reviewer) && t.includes("Shanni P.") && t.includes("Judy N.")));
 await axe(admin, "admin reviews");
+
+// ---------- Podcast ----------
+const episodeTitle = `Synthetic episode ${stamp}`;
+await admin.goto(`${ADMIN}/podcast`, { waitUntil: "networkidle2" });
+check("admin podcast: the 18 migrated episodes, all on the website", await waitText(admin, "18 of 18 on the website"));
+await axe(admin, "admin podcast");
+await clickText(admin, "Add episode");
+await admin.waitForSelector('input[name="title"]', { timeout: 15000 });
+await fill(admin, 'input[name="title"]', episodeTitle);
+await fill(admin, 'input[name="season"]', "3");
+await fill(admin, 'input[name="episode"]', "1");
+await fill(admin, 'input[name="minutes"]', "7");
+await setValue(admin, 'input[name="isoDate"]', new Date().toISOString().slice(0, 10));
+await fill(admin, 'input[name="listenUrl"]', "https://example.com/not-rss");
+await fill(admin, 'textarea[name="notes"]', `Synthetic show notes ${stamp}.`);
+const episodeSlug = await admin.$eval('input[name="slug"]', (i) => i.value);
+check("episode editor: the web address follows season, episode and title", episodeSlug === `s3e1-synthetic-episode-${stamp}`, episodeSlug);
+await clickText(admin, "Save");
+check("episode editor: only an rss.com link will do", await waitText(admin, "Paste the episode's rss.com link"));
+await fill(admin, 'input[name="listenUrl"]', "https://rss.com/podcasts/theowpodcast/9990001/");
+await axe(admin, "episode editor");
+await clickText(admin, "Save");
+check("episode editor: saved, and on the website", await waitText(admin, "Saved, and on the website"));
+check("website: the episode's page, with its notes", await untilSite(visitor, `/podcasts/${episodeSlug}`, async (s, t, page) => s === 200 && (await mainText(page)).includes(episodeTitle) && (await mainText(page)).includes(`Synthetic show notes ${stamp}.`)));
+check("website: and first in the podcast list", await untilSite(visitor, "/podcasts", async (s, t, page) => {
+    const text = await mainText(page);
+    return text.includes(episodeTitle) && text.indexOf(episodeTitle) < text.indexOf("The Real Reason Your Shoulder Hurts When You Sleep");
+  }));
+check("episode editor: its web address is fixed now", await admin.$eval('input[name="slug"]', (i) => i.readOnly));
+await flipSwitch(admin);
+await clickText(admin, "Save");
+check("episode editor: hidden", await waitText(admin, "Saved, hidden"));
+check("website: a hidden episode's page is gone", await untilSite(visitor, `/podcasts/${episodeSlug}`, (s) => s === 404));
+await clickText(admin, "Delete episode");
+await clickText(admin, "Yes, delete the episode");
+check("admin podcast: deleted, back to the 18", (await waitText(admin, "18 of 18 on the website")) && !(await admin.evaluate((t) => document.body.innerText.includes(t), episodeTitle)));
+
+// ---------- Videos ----------
+const seriesName = `Synthetic series ${stamp}`;
+const seriesSlug = `synthetic-series-${stamp}`;
+await admin.goto(`${ADMIN}/videos`, { waitUntil: "networkidle2" });
+check("admin videos: the seven series, in the old site's order", (await waitText(admin, "7 of 7 on the website")) && (await firstRow(admin)) === "The OW Podcast");
+await clickText(admin, "Add series");
+await fill(admin, 'input[name="name"]', seriesName);
+check("series editor: the web address follows the name", (await admin.$eval('input[name="slug"]', (i) => i.value)) === seriesSlug);
+await fill(admin, 'textarea[name="blurb"]', "Synthetic series for the CMS check.");
+await admin.select('select[name="accent"]', "mint");
+await clickText(admin, "Save");
+check("admin videos: series added at the end", (await waitText(admin, "Series added")) && (await waitText(admin, "8 of 8 on the website")));
+await clickLabel(admin, `Videos in the ${seriesName} series`);
+check(
+  "series screen: opens, still under Website",
+  (await waitText(admin, "No videos yet")) && (await admin.evaluate(() => document.querySelector('nav[aria-label="Admin"] a[aria-current="page"]')?.textContent === "Website")),
+);
+const addVideo = async (link, videoTitle) => {
+  await clickText(admin, "Add video");
+  await admin.waitForSelector('input[name="link"]');
+  await fill(admin, 'input[name="link"]', link);
+  await fill(admin, 'input[name="title"]', videoTitle);
+  await clickText(admin, "Save");
+};
+await addVideo("https://www.youtube.com/watch?v=SynthVid001", "Synthetic video one");
+check("series screen: a video added from its YouTube link", (await waitText(admin, "Video added")) && (await waitText(admin, "youtu.be/SynthVid001")));
+await addVideo("https://youtu.be/SynthVid002?si=x", "Synthetic video two");
+await waitText(admin, "youtu.be/SynthVid002");
+await addVideo("https://youtu.be/SynthVid001", "Synthetic duplicate");
+check("series screen: the same video twice is refused", await waitText(admin, "already in this series"));
+await axe(admin, "add-video dialog");
+await clickText(admin, "Cancel");
+await clickLabel(admin, "Move Synthetic video two up");
+await sleep(800);
+check("series screen: reordered", (await firstRow(admin)) === "Synthetic video two");
+check(
+  "website: the series page plays them in that order",
+  await untilSite(visitor, `/videos/${seriesSlug}`, async (s, t, page) => {
+    const text = await mainText(page);
+    return s === 200 && text.includes(seriesName) && text.includes("Synthetic video one") && text.indexOf("Synthetic video two") < text.indexOf("Synthetic video one");
+  }),
+);
+check("website: and /videos lists the series", await untilSite(visitor, "/videos", async (s, t, page) => (await mainText(page)).includes(seriesName)));
+await axe(admin, "series screen");
+await admin.goto(`${ADMIN}/videos`, { waitUntil: "networkidle2" });
+await waitText(admin, "8 of 8 on the website");
+await clickLabel(admin, `Edit the ${seriesName} series`);
+await admin.waitForSelector('[role="switch"]');
+check("series editor: a shown series' web address is fixed", await admin.$eval('input[name="slug"]', (i) => i.readOnly));
+await flipSwitch(admin);
+await clickText(admin, "Save");
+check("admin videos: hidden", await waitText(admin, "7 of 8 on the website"));
+check("website: a hidden series' page is gone", await untilSite(visitor, `/videos/${seriesSlug}`, (s) => s === 404));
+await clickLabel(admin, `Edit the ${seriesName} series`);
+await clickText(admin, "Delete");
+await clickText(admin, "Yes, delete it");
+check("admin videos: deleted, back to the seven", await waitText(admin, "7 of 7 on the website"));
 
 // ---------- Phones ----------
 const phone = await session(375);
@@ -257,6 +364,13 @@ await phone.goto(`${ADMIN}/reviews`, { waitUntil: "networkidle2" });
 await waitText(phone, "Shanni P.");
 await overflow(phone, "admin reviews");
 await axe(phone, "admin reviews on a phone");
+await phone.goto(`${ADMIN}/podcast/edit`, { waitUntil: "networkidle2" });
+await phone.waitForSelector('input[name="title"]', { timeout: 15000 });
+await overflow(phone, "episode editor");
+await axe(phone, "episode editor on a phone");
+await phone.goto(`${ADMIN}/videos`, { waitUntil: "networkidle2" });
+await waitText(phone, "The OW Podcast");
+await overflow(phone, "admin videos");
 
 check("no browser errors", browserErrors.length === 0, browserErrors.slice(0, 3).join(" | "));
 await browser.close();

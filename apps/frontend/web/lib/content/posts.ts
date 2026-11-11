@@ -6,7 +6,7 @@ import {
 } from "@owalter/contracts";
 import { POSTS as SNAPSHOT, type Post } from "@/lib/data/blog";
 import { getPostBody as snapshotBody } from "@/lib/data/blog-body";
-import { NotFound, fromApi, readPublic } from "./api";
+import { NotFound, fromApi, longDate, readPublic } from "./api";
 
 /* The blog, read on the server (plan §7.3): ./api says where it comes from. */
 
@@ -16,7 +16,7 @@ const toPost = (a: ArticleSummary): Post => ({
   subtitle: a.subtitle,
   excerpt: a.excerpt,
   isoDate: a.isoDate,
-  date: new Date(`${a.isoDate}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }),
+  date: longDate(a.isoDate),
   category: a.category,
   author: a.author,
   readingMinutes: a.readingMinutes,

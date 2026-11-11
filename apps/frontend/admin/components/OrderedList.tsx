@@ -40,6 +40,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
   label,
   renderItem,
   renderFields,
+  rowAction,
   editorSubtitle,
 }: {
   title: string;
@@ -54,7 +55,10 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
   /** A short name for the item, in toasts and button labels. */
   label: (item: T) => string;
   renderItem: (item: T) => ReactNode;
-  renderFields: (form: F, set: (patch: Partial<F>) => void, errors: FieldErrors) => ReactNode;
+  /** `item`: the one being edited, as saved; null for a new one. */
+  renderFields: (form: F, set: (patch: Partial<F>) => void, errors: FieldErrors, item: T | null) => ReactNode;
+  /** Another action on a row, beside Edit. */
+  rowAction?: (item: T) => ReactNode;
   editorSubtitle?: string;
 }) {
   const { toast } = useToast();
@@ -193,7 +197,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
             {items.map((item, i) => (
               <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:flex-nowrap sm:p-5">
                 <div className="min-w-0 flex-1 basis-full sm:basis-auto">{renderItem(item)}</div>
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex min-w-0 flex-wrap items-center gap-1 sm:shrink-0 sm:flex-nowrap">
                   <Badge tone={item.published ? "mint" : "neutral"} dot>
                     {item.published ? "On the website" : "Hidden"}
                   </Badge>
@@ -203,6 +207,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
                   <button type="button" className={arrow} disabled={i === items.length - 1} onClick={() => void move(i, 1)} aria-label={`Move ${label(item)} down`}>
                     <ArrowDown size={16} aria-hidden />
                   </button>
+                  {rowAction?.(item)}
                   <Button variant="ghost" size="sm" onClick={() => open(item)} aria-label={`Edit ${label(item)}`}>
                     <Pencil size={13} aria-hidden />
                     Edit
@@ -247,7 +252,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
       >
         {editing && (
           <div className="space-y-4">
-            {renderFields(editing.form, set, errors)}
+            {renderFields(editing.form, set, errors, editing.item)}
             <div className="border-t border-ink-100">
               <Toggle
                 label="Show on the website"

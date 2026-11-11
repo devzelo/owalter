@@ -3,10 +3,14 @@ import {
   accountSessionsResponseSchema,
   adminArticleResponseSchema,
   adminArticlesResponseSchema,
+  adminEpisodeResponseSchema,
+  adminEpisodesResponseSchema,
   adminFaqResponseSchema,
   adminFaqsResponseSchema,
   adminTestimonialResponseSchema,
   adminTestimonialsResponseSchema,
+  adminVideoCategoriesResponseSchema,
+  adminVideoCategoryResponseSchema,
   adminContactRequestResponseSchema,
   adminContactRequestsResponseSchema,
   adminDeleteUserResponseSchema,
@@ -45,9 +49,12 @@ import {
   type AccountUpdateInput,
   type ArticleInput,
   type ArticlePublishInput,
+  type EpisodeInput,
   type FaqInput,
   type ReorderInput,
   type TestimonialInput,
+  type VideoCategoryInput,
+  type VideoListInput,
   type AdminContactRequestsQuery,
   type AdminDeleteUserInput,
   type AdminLoginInput,
@@ -312,6 +319,28 @@ export function createApiClient(baseUrl: string) {
     /** Every question's id, in the new order. */
     adminReorderFaqs: (input: ReorderInput) => request("/admin/faqs/order", adminFaqsResponseSchema, { method: "PUT", body: input }),
     adminDeleteFaq: (id: string) => request(`/admin/faqs/${id}`, okResponseSchema, { method: "DELETE" }),
+
+    /** The podcast (admins): every episode, hidden ones included, newest first. */
+    adminEpisodes: () => request("/admin/podcast", adminEpisodesResponseSchema),
+    adminEpisode: (id: string) => request(`/admin/podcast/${id}`, adminEpisodeResponseSchema),
+    adminCreateEpisode: (input: EpisodeInput) => request("/admin/podcast", adminEpisodeResponseSchema, { method: "POST", body: input }),
+    adminUpdateEpisode: (id: string, input: EpisodeInput) =>
+      request(`/admin/podcast/${id}`, adminEpisodeResponseSchema, { method: "PUT", body: input }),
+    adminDeleteEpisode: (id: string) => request(`/admin/podcast/${id}`, okResponseSchema, { method: "DELETE" }),
+
+    /** Video series (admins), hidden ones included, in the site's order, each with its videos. */
+    adminVideoCategories: () => request("/admin/video-categories", adminVideoCategoriesResponseSchema),
+    adminCreateVideoCategory: (input: VideoCategoryInput) =>
+      request("/admin/video-categories", adminVideoCategoryResponseSchema, { method: "POST", body: input }),
+    adminUpdateVideoCategory: (id: string, input: VideoCategoryInput) =>
+      request(`/admin/video-categories/${id}`, adminVideoCategoryResponseSchema, { method: "PUT", body: input }),
+    /** Every series' id, in the new order. */
+    adminReorderVideoCategories: (input: ReorderInput) =>
+      request("/admin/video-categories/order", adminVideoCategoriesResponseSchema, { method: "PUT", body: input }),
+    adminDeleteVideoCategory: (id: string) => request(`/admin/video-categories/${id}`, okResponseSchema, { method: "DELETE" }),
+    /** A series' videos, in order: the whole list. */
+    adminSetVideos: (id: string, input: VideoListInput) =>
+      request(`/admin/video-categories/${id}/videos`, adminVideoCategoryResponseSchema, { method: "PUT", body: input }),
 
     /** The practice's exercise library (admins), retired ones included. */
     adminExercises: () => request("/admin/exercises", exercisesResponseSchema),

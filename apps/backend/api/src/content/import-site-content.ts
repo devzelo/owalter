@@ -1,28 +1,25 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { faqInputSchema, testimonialInputSchema } from "@owalter/contracts";
-import { Faq, Testimonial } from "@owalter/db";
+import { episodeInputSchema, faqInputSchema, testimonialInputSchema, videoCategoryInputSchema, videoListInputSchema } from "@owalter/contracts";
+import { Faq, PodcastEpisode, Testimonial, VideoCategory } from "@owalter/db";
 
 /** The website's content snapshots (apps/frontend/web/content). */
 export const WEB_CONTENT_DIR = fileURLToPath(new URL("../../../../frontend/web/content/", import.meta.url));
 
 type Result = { added: number; skipped: boolean; invalid: number };
+type Check = (raw: unknown) => { success: true; data: object } | { success: false };
+type Collection = typeof Testimonial | typeof Faq | typeof VideoCategory | typeof PodcastEpisode;
 
 /**
- * Fills an empty list from the website's snapshot, in the snapshot's order,
- * each item checked against the contract the admin portal saves with. A list
- * that already has anything in it is left alone, so running this again
- * never brings back an item an admin deleted or undoes their order.
+ * Fills an empty collection from the website's snapshot, in the snapshot's
+ * order, each item checked against the contract the admin portal saves with
+ * and shown on the site. One that already has anything in it is left alone,
+ * so running this again never brings back an item an admin deleted or
+ * undoes their order. `ordered`: the collection keeps a `position`.
  */
-async function fill(
-  model: typeof Testimonial | typeof Faq,
-  file: string,
-  key: string,
-  check: (raw: unknown) => { success: true; data: object } | { success: false },
-): Promise<Result> {
+async function fill(model: Collection, items: unknown[], check: Check, ordered = true): Promise<Result> {
   if (await model.exists({})) return { added: 0, skipped: true, invalid: 0 };
-  const items = (JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown[]>)[key] ?? [];
   let added = 0;
   let invalid = 0;
   for (const raw of items) {
@@ -31,16 +28,50 @@ async function fill(
       invalid += 1;
       continue;
     }
-    await (model as typeof Faq).create({ ...parsed.data, position: added });
+    await (model as typeof Faq).create({ ...parsed.data, ...(ordered ? { position: added } : {}) });
     added += 1;
   }
   return { added, skipped: false, invalid };
 }
 
-/** The reviews and the home page's questions, from the snapshots. */
+const read = (dir: string, file: string): unknown => JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
+
+/** The reviews, the home page's questions, the podcast and the videos, from the snapshots. */
 export async function importSiteContent(dir = WEB_CONTENT_DIR) {
+  const { testimonials } = read(dir, "testimonials.json") as { testimonials: unknown[] };
+  const { faqs } = read(dir, "faqs.json") as { faqs: unknown[] };
+  // Episodes as migrated from the show's feed; the player id comes from each one's rss.com link.
+  const { episodes } = read(dir, "podcast.json") as { episodes: Record<string, unknown>[] };
+  // The video series, each joined with its videos (the old site's /videos page).
+  const { series } = read(dir, "video-series.json") as { series: { slug: string }[] };
+  const videos = read(dir, "videos.json") as { slug: string; videos: unknown[] }[];
+
   return {
-    testimonials: await fill(Testimonial, path.join(dir, "testimonials.json"), "testimonials", (raw) => testimonialInputSchema.safeParse(raw)),
-    faqs: await fill(Faq, path.join(dir, "faqs.json"), "faqs", (raw) => faqInputSchema.safeParse(raw)),
+    testimonials: await fill(Testimonial, testimonials, (raw) => testimonialInputSchema.safeParse(raw)),
+    faqs: await fill(Faq, faqs, (raw) => faqInputSchema.safeParse(raw)),
+    episodes: await fill(
+      PodcastEpisode,
+      episodes.map(({ slug, season, episode, title, isoDate, listenUrl, durationSeconds, notes }) => ({
+        slug,
+        season,
+        episode,
+        title,
+        isoDate,
+        listenUrl,
+        durationSeconds,
+        notes,
+      })),
+      (raw) => episodeInputSchema.safeParse(raw),
+      false,
+    ),
+    videos: await fill(
+      VideoCategory,
+      series.map((s) => ({ ...s, videos: videos.find((v) => v.slug === s.slug)?.videos ?? [] })),
+      (raw) => {
+        const details = videoCategoryInputSchema.safeParse(raw);
+        const list = videoListInputSchema.safeParse(raw);
+        return details.success && list.success ? { success: true, data: { ...details.data, videos: list.data.videos } } : { success: false };
+      },
+    ),
   };
 }

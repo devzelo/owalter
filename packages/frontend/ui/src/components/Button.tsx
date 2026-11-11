@@ -101,6 +101,11 @@ export function Button({
   );
 
   if (href) {
+    // A link keeps the attributes that mean the same on an anchor (an
+    // accessible name, ids, data hooks); button-only ones don't apply.
+    const linkProps = Object.fromEntries(
+      Object.entries(props).filter(([key]) => key.startsWith("aria-") || key.startsWith("data-") || key === "id" || key === "title"),
+    );
     // Off-site and protocol links (tel:, mailto:) are plain anchors — the
     // Next router has nothing to prefetch for them.
     const isExternal =
@@ -111,6 +116,7 @@ export function Button({
         <a
           href={href}
           className={classes}
+          {...linkProps}
           {...(external || href.startsWith("http")
             ? { target: "_blank", rel: "noopener noreferrer" }
             : {})}
@@ -121,7 +127,7 @@ export function Button({
     }
 
     return (
-      <Link href={href} className={classes}>
+      <Link href={href} className={classes} {...linkProps}>
         {children}
       </Link>
     );

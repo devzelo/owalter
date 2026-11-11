@@ -318,7 +318,7 @@ Build in this order, re-enabling each screen hidden in §1 as it lands:
 
 ## §7 Admin portal and CMS, 12–15 days
 
-**Status (2026-11-11):** in progress. The blog is on `section-7/admin-cms`; reviews and FAQs are on `section-7/site-content`, which builds on it.
+**Status (2026-11-11):** in progress. The blog is merged (PR #10); reviews and FAQs are on `section-7/site-content`, and the podcast and videos on `section-7/media`, which builds on it.
 
 - **7.1 and 7.3 done for the blog:**
   - **Admin portal.** The Blog screen lists published, scheduled and draft articles. Admins write an article as plain text with a few marks and a preview, then save a draft, publish now, schedule a date, edit a live article or take it off the website.
@@ -335,8 +335,14 @@ Build in this order, re-enabling each screen hidden in §1 as it lands:
   - **Audit and refresh.** Every change is audited by id (a reorder by count), and refreshes the website only when what it shows changes.
   - **Verification.** 243 API tests; `e2e/cms.mjs` grows to 52 checks: a new question shows on the home page, moves to first place there, disappears when hidden; a review shows on the Reviews page with its translation; hiding the first review changes the one beside sign-in. Every other suite passes, and demo-mode and the static export use the snapshot.
 - **Fix:** the shared on/off switch drew its knob outside the track (it had no left position, so a button's centring put it off the end). It's pinned now, everywhere the switch is used, and `e2e/cms.mjs` checks it.
+- **7.1 and 7.3 done for the podcast and videos:**
+  - **Admin portal.** Website › Podcast lists every episode, newest first. An episode is added once it's out on rss.com: its link (the player's id comes from it), season and number, release date, length and show notes, written like an article, with a preview. It can be shown or hidden and deleted. Website › Videos keeps the series in order (name, web address, blurb, colour, shown or hidden); each series' own screen adds videos by YouTube link, renames, reorders and removes them. The videos stay on YouTube. The admin portal loads nothing from YouTube.
+  - **Website.** The podcast and video pages, the home page, About, the Resource Hub, Exercises, Programs and the sitemap read them from the API (`GET /public/podcast`, `/public/videos`). Counts are live ("18 episodes across 2 seasons"). A new episode or series gets its own page at once; a hidden one's page is gone.
+  - **Import.** The 18 episodes and the seven series (68 videos) come from the migrated snapshots; the series' names and blurbs moved from code to `content/video-series.json`.
+  - **Verification.** 251 API tests; `e2e/cms.mjs` grows to 82 checks: a new episode shows with its notes and leads the list, hiding it removes its page; a new series' videos play in the order set, and hiding it removes its page. Every other suite passes; demo-mode and the static export use the snapshots.
+- **Fixes:** the shared button dropped a link's accessible name (`aria-label`): links now keep it. Rows in the admin's ordered lists wrap on a phone instead of scrolling sideways.
 - **Already done elsewhere in §7:** user export and delete (Users screen, built in §3), the audit log viewer, and the exercise library (6.5).
-- **Left in 7.1:** pages, videos, podcasts, the Resource Hub and providers. **Left in 7.4:** the appointment overview. **7.5:** inviting and removing admins (resetting a user's authenticator and password already works).
+- **Left in 7.1:** pages, the Resource Hub and providers. **Left in 7.4:** the appointment overview. **7.5:** inviting and removing admins (resetting a user's authenticator and password already works).
 - **7.2 needs the client's AWS account** (S3 in us-east-1). Until then, cover images are paths under `/images/` or `https://` links.
 
 | Task | Agr |

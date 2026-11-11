@@ -6,31 +6,33 @@ import { CalendarDays, ExternalLink, Mic, Play, Search } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
 import { EmptyState } from "@owalter/ui/components/Bits";
 import { cn } from "@owalter/ui/lib/utils";
-import { EPISODES, SEASONS } from "@/lib/data/media";
+import { seasonsOf, type Episode } from "@/lib/data/media";
 import { CARD, EPISODE_COVER, FilterChip, Rings, SearchField } from "./ResourceParts";
 
-export function PodcastList() {
+/** Every shown episode, newest first, to filter by season or search. */
+export function PodcastList({ episodes }: { episodes: Episode[] }) {
   const [season, setSeason] = useState<number | "all">("all");
   const [query, setQuery] = useState("");
+  const seasons = useMemo(() => seasonsOf(episodes), [episodes]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return EPISODES.filter((e) => {
+    return episodes.filter((e) => {
       if (season !== "all" && e.season !== season) return false;
       if (q && !e.title.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [season, query]);
+  }, [episodes, season, query]);
 
   return (
     <>
       <div className="mb-10 flex flex-wrap items-center gap-3">
         <div role="group" aria-label="Filter by season" className="flex flex-wrap gap-2">
-          <FilterChip active={season === "all"} onClick={() => setSeason("all")} count={EPISODES.length}>
+          <FilterChip active={season === "all"} onClick={() => setSeason("all")} count={episodes.length}>
             All episodes
           </FilterChip>
-          {SEASONS.map((s) => (
-            <FilterChip key={s} active={season === s} onClick={() => setSeason(s)} count={EPISODES.filter((e) => e.season === s).length}>
+          {seasons.map((s) => (
+            <FilterChip key={s} active={season === s} onClick={() => setSeason(s)} count={episodes.filter((e) => e.season === s).length}>
               Season {s}
             </FilterChip>
           ))}

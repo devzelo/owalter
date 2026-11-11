@@ -12,7 +12,7 @@ import { HubLink } from "@/components/resources/HubLink";
 import { CONDITION_IMAGE } from "@/lib/data/images";
 import { PRACTICE, CONDITIONS, SERVICES } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
-import { EPISODES } from "@/lib/data/media";
+import { getEpisodes } from "@/lib/content/media";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/programs" },
@@ -76,7 +76,7 @@ const STEPS = [
 ];
 
 export default async function ProgramsPage() {
-  const POSTS = await getPosts();
+  const [POSTS, EPISODES] = await Promise.all([getPosts(), getEpisodes()]);
   return (
     <>
       <PageHero
