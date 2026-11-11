@@ -9,15 +9,19 @@ import { Badge } from "@owalter/ui/components/Badge";
 import { Button } from "@owalter/ui/components/Button";
 import { cn } from "@owalter/ui/lib/utils";
 import { useAdminSession } from "@/components/AdminGate";
+import { WEBSITE_PATHS } from "@/components/Modules";
 
-const NAV = [
+/** `within`: the screens the item is current on, besides its own (Website gathers the content modules). */
+const NAV: { href: string; label: string; within?: string[] }[] = [
   { href: "/", label: "Overview" },
   { href: "/users", label: "Users" },
   { href: "/messages", label: "Messages" },
-  { href: "/blog", label: "Blog" },
+  { href: "/website", label: "Website", within: WEBSITE_PATHS },
   { href: "/exercises", label: "Exercises" },
   { href: "/audit", label: "Audit log" },
 ];
+
+const under = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
 /** Header and navigation around every signed-in admin page. */
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -35,7 +39,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <nav aria-label="Admin" className="flex flex-wrap items-center gap-1">
               {NAV.map((item) => {
                 // A section's own pages count too (the blog's editor is /blog/edit).
-                const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const active = item.href === "/" ? pathname === "/" : [item.href, ...(item.within ?? [])].some((href) => under(pathname, href));
                 return (
                   <Link
                     key={item.href}

@@ -34,8 +34,9 @@ import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { TeamSection } from "@/components/marketing/TeamSection";
 import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { CONDITION_IMAGE, IMAGE_BRIEFS, SERVICE_IMAGE } from "@/lib/data/images";
-import { APPROACH, CONDITIONS, PAYMENT, PRACTICE, SERVICES, TESTIMONIALS } from "@/lib/data/site";
+import { APPROACH, CONDITIONS, PAYMENT, PRACTICE, SERVICES } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
+import { getFaqs, getTestimonials } from "@/lib/content/site-lists";
 import { serviceHrefFor } from "@/lib/data/services";
 import { EPISODES, PODCAST, VIDEO_CATEGORIES } from "@/lib/data/media";
 
@@ -44,33 +45,6 @@ import { EPISODES, PODCAST, VIDEO_CATEGORIES } from "@/lib/data/media";
    reviewer photos the practice hasn't published. */
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
-
-const FAQ_ITEMS = [
-  {
-    q: "What happens at a first appointment?",
-    a: "It starts with a physical therapy evaluation: a thorough assessment to establish what is actually causing your pain. Only once that cause is clear is a treatment plan put together, using a specialized combination of physical therapy methods to manage and relieve it.",
-  },
-  {
-    q: "Where do sessions take place?",
-    a: `Dr. Walters practices in ${PRACTICE.serviceAreas.join(" and ")}, and offers home health visits. Care is delivered one-to-one at a time and place that works for you.`,
-  },
-  {
-    q: "How does payment work?",
-    a: PAYMENT.detail,
-  },
-  {
-    q: "What conditions do you treat?",
-    a: "Head and neck; shoulder, elbow, wrist and hand; back pain and sciatica; knee and hip; and foot and ankle. If you are not sure whether your problem fits, call the practice and ask.",
-  },
-  {
-    q: "What is the treatment approach?",
-    a: "A holistic approach that includes a thorough medical assessment, gentle manual therapy to restore mobility and release muscle tension, and targeted exercise to rebuild strength and flexibility, combined with education so you understand your own body.",
-  },
-  {
-    q: "How do I get started?",
-    a: `Use the booking form at the top of this page, call ${PRACTICE.phone}, or email ${PRACTICE.email}. Office hours are Monday to Friday, 8:00 AM to 7:00 PM, with weekends by appointment.`,
-  },
-];
 
 /** True facts only: each one is on the practice's own site. */
 const FACTS = [
@@ -102,7 +76,8 @@ const STEPS = [
 const BENTO = ["lg:col-span-2 lg:row-span-2", "lg:row-span-2", "", "", "lg:col-span-2", "lg:col-span-2"];
 
 export default async function HomePage() {
-  const posts = await getPosts();
+  // The blog, reviews and questions are the practice's to edit (admin portal, plan §7.1).
+  const [posts, reviews, faqs] = await Promise.all([getPosts(), getTestimonials(), getFaqs()]);
   const latestPosts = posts.slice(0, 3);
   const latestEpisodes = EPISODES.slice(0, 3);
 
@@ -383,23 +358,25 @@ export default async function HomePage() {
       </Section>
 
       {/* ============================= REVIEWS ============================ */}
-      <Section tone="dark">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <Reveal>
-            <Headline light="In their" strong="own words" tone="white" />
-          </Reveal>
-          <Reveal delay={80} className="flex flex-wrap items-center gap-4">
-            <GoogleReviewsBadge tone="dark" />
-            <Link href="/reviews" className="inline-flex items-center gap-2 text-[0.9375rem] font-bold text-white underline-offset-4 hover:underline">
-              All reviews
-              <ArrowRight size={17} aria-hidden />
-            </Link>
-          </Reveal>
-        </div>
-        <div className="mt-12">
-          <ReviewSpotlight reviews={TESTIMONIALS} />
-        </div>
-      </Section>
+      {reviews.length > 0 && (
+        <Section tone="dark">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <Reveal>
+              <Headline light="In their" strong="own words" tone="white" />
+            </Reveal>
+            <Reveal delay={80} className="flex flex-wrap items-center gap-4">
+              <GoogleReviewsBadge tone="dark" />
+              <Link href="/reviews" className="inline-flex items-center gap-2 text-[0.9375rem] font-bold text-white underline-offset-4 hover:underline">
+                All reviews
+                <ArrowRight size={17} aria-hidden />
+              </Link>
+            </Reveal>
+          </div>
+          <div className="mt-12">
+            <ReviewSpotlight reviews={reviews} />
+          </div>
+        </Section>
+      )}
 
       {/* ======================= HOME VISITS & PAYMENT ===================== */}
       <Section tone="cream">
@@ -540,33 +517,35 @@ export default async function HomePage() {
       </Section>
 
       {/* ================================ FAQ ============================= */}
-      <Section id="faq" tone="cream">
-        <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
-          <Reveal className="lg:sticky lg:top-36 lg:self-start">
-            <Headline light="Before" strong="you book" />
-            <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
-              Answers to what people ask most. Anything else, ask Dr. Walters directly.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[1.25rem] bg-white p-5">
-              <p className="text-[0.9375rem] font-semibold text-ink-900">Have a different question?</p>
-              <Button href={PRACTICE.phoneHref} variant="blue" size="md" pill>
-                <Phone size={16} aria-hidden />
-                Call {PRACTICE.phone}
-              </Button>
-            </div>
-          </Reveal>
-          <Reveal delay={100}>
-            <FAQ items={FAQ_ITEMS} />
-            <JsonLd
-              data={{
-                "@context": "https://schema.org",
-                "@type": "FAQPage",
-                mainEntity: FAQ_ITEMS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-              }}
-            />
-          </Reveal>
-        </div>
-      </Section>
+      {faqs.length > 0 && (
+        <Section id="faq" tone="cream">
+          <div className="grid gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+            <Reveal className="lg:sticky lg:top-36 lg:self-start">
+              <Headline light="Before" strong="you book" />
+              <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
+                Answers to what people ask most. Anything else, ask Dr. Walters directly.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[1.25rem] bg-white p-5">
+                <p className="text-[0.9375rem] font-semibold text-ink-900">Have a different question?</p>
+                <Button href={PRACTICE.phoneHref} variant="blue" size="md" pill>
+                  <Phone size={16} aria-hidden />
+                  Call {PRACTICE.phone}
+                </Button>
+              </div>
+            </Reveal>
+            <Reveal delay={100}>
+              <FAQ items={faqs.map((f) => ({ q: f.question, a: f.answer }))} />
+              <JsonLd
+                data={{
+                  "@context": "https://schema.org",
+                  "@type": "FAQPage",
+                  mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })),
+                }}
+              />
+            </Reveal>
+          </div>
+        </Section>
+      )}
 
       {/* ========================== CLOSING CTA ========================== */}
       <ClosingCta />

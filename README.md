@@ -103,29 +103,35 @@ except video (dashboard, appointments, find-a-therapist, home programs,
 exercises, messages, notifications, profile, settings); every therapist screen
 except video, earnings and reports (dashboard, appointments, calendar, patients,
 programs, exercise library, messages, notifications, profile, settings); the
-admin portal (Users, Messages, Blog, Exercises, Audit log). These screens show
-only real records.
+admin portal (Users, Messages, Website: Blog, Reviews and FAQs; Exercises,
+Audit log). These screens show only real records.
 
 **What isn't yet.** Video visits, earnings and reports show "coming soon" in
 live mode and are left out of the menus. Their sample versions still run in demo
 mode. When one is wired up, add its path to `LIVE_SCREENS` in
 `apps/frontend/web/components/portal/AppShell.tsx`.
 
-**The blog** (web) comes from the API (`GET /public/articles`), so the admin
-portal can publish without a redeploy:
+**The blog, reviews and FAQs** (web) come from the API (`GET /public/articles`,
+`/public/testimonials`, `/public/faqs`), so the admin portal (Website) can
+change them without a redeploy:
 
 - Pages are cached for 5 minutes, and the API asks the website to refresh the
-  affected ones the moment an article is published, edited or taken down
+  affected ones the moment anything they show is published, edited, hidden,
+  reordered or taken down
   (`POST /api/revalidate` on the web app, sent with `REVALIDATE_SECRET`). In
   production, set `REVALIDATE_SECRET` on the web app to the same value as the
   API's; without it the endpoint refuses every request and pages refresh on the
   5-minute cycle. `npm run dev` needs nothing: both sides share a public dev
   value (`apps/frontend/web/.env.development`), which production refuses.
-- `apps/frontend/web/content/blog/*.json` (the 43 articles migrated from
-  orlandowalters.com) is the snapshot used by the demo build and by a live
-  build that can't reach the API. `npm run content:import -w @owalter/api`
-  loads it into a database (the dev seed does this on start). It adds missing
-  articles and never overwrites one that exists.
+- `apps/frontend/web/content/` holds the snapshot used by the demo build and
+  by a live build that can't reach the API: `blog/*.json` (the 43 articles
+  migrated from orlandowalters.com), `testimonials.json` (the site's three
+  published reviews) and `faqs.json` (the home page's questions).
+  `npm run content:import -w @owalter/api` loads it into a database (the dev
+  seed does this on start). It adds missing articles and never overwrites one
+  that exists; it fills the reviews and questions only while those lists are
+  empty, so it never brings back one an admin deleted.
+- Either list may be empty: the pages then leave their section out.
 
 **Rule for live mode: never show an invented record, claim or confirmation.**
 Sample figures, offers, reviews and actions that can't really happen yet are
@@ -199,6 +205,8 @@ were removed, and the API refuses to start if either is set).
 | Messages | `GET /messages/threads` · `GET /messages/threads/:withId?before&after` (opening reads it; audited at most every 5 min per thread) · `POST /messages/threads/:withId` (sealed; notice email when the thread goes unread) · `GET /messages/unread` (a count, for the menu badge) |
 | Home programs | `GET /exercises` (the library, therapists) · `GET /therapist/programs` · `POST /therapist/programs` · `PUT /therapist/programs/:id` (only for the therapist's own patients; title and note sealed) · `GET /programs` · `POST /programs/:id/progress` (a patient's tick for a day, with optional pain 0–10) |
 | Blog | `GET /public/articles` · `GET /public/articles/:slug` (published only, signed out) |
+| Reviews and FAQs | `GET /public/testimonials` · `GET /public/faqs` (the shown ones, in order, signed out) |
+| Admin reviews and FAQs | `GET /admin/testimonials` · `POST /admin/testimonials` · `PUT /admin/testimonials/:id` (show or hide with `published`) · `PUT /admin/testimonials/order` (every id, in the new order) · `DELETE /admin/testimonials/:id`; the same under `/admin/faqs` |
 | Admin blog | `GET /admin/articles` · `GET /admin/articles/:id` · `POST /admin/articles` · `PUT /admin/articles/:id` (web address fixed while published or scheduled) · `POST /admin/articles/:id/publish` (now, or `publishAt` later) · `POST /admin/articles/:id/unpublish` |
 | Admin exercise library | `GET /admin/exercises` · `POST /admin/exercises` · `PUT /admin/exercises/:id` (retire, never delete) |
 | Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |

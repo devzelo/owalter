@@ -24,7 +24,8 @@ import { ReviewSpotlight } from "@/components/marketing/ReviewSpotlight";
 import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { api } from "@/lib/api";
-import { PRACTICE, TESTIMONIALS } from "@/lib/data/site";
+import { getTestimonials } from "@/lib/content/site-lists";
+import { PRACTICE } from "@/lib/data/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/for-patients" },
@@ -73,7 +74,8 @@ const JOURNEY = [
   },
 ];
 
-export default function ForPatientsPage() {
+export default async function ForPatientsPage() {
+  const reviews = await getTestimonials();
   return (
     <>
       <PageHero
@@ -181,23 +183,25 @@ export default function ForPatientsPage() {
       </Section>
 
       {/* ================================= REVIEWS ================================= */}
-      <Section tone="dark">
-        <div className="flex flex-wrap items-end justify-between gap-6">
-          <Reveal>
-            <Headline light="In their" strong="own words" tone="white" />
-          </Reveal>
-          <Reveal delay={80} className="flex flex-wrap items-center gap-4">
-            <GoogleReviewsBadge tone="dark" />
-            <Link href="/reviews" className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-bold text-white underline-offset-4 hover:underline">
-              All reviews
-              <ArrowRight size={17} aria-hidden />
-            </Link>
-          </Reveal>
-        </div>
-        <div className="mt-12">
-          <ReviewSpotlight reviews={TESTIMONIALS} />
-        </div>
-      </Section>
+      {reviews.length > 0 && (
+        <Section tone="dark">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <Reveal>
+              <Headline light="In their" strong="own words" tone="white" />
+            </Reveal>
+            <Reveal delay={80} className="flex flex-wrap items-center gap-4">
+              <GoogleReviewsBadge tone="dark" />
+              <Link href="/reviews" className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-bold text-white underline-offset-4 hover:underline">
+                All reviews
+                <ArrowRight size={17} aria-hidden />
+              </Link>
+            </Reveal>
+          </div>
+          <div className="mt-12">
+            <ReviewSpotlight reviews={reviews} />
+          </div>
+        </Section>
+      )}
 
       <ClosingCta light="Ready to" strong="get started?" />
     </>

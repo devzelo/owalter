@@ -95,7 +95,11 @@ await fill(admin, 'input[name="videoUrl"]', "");
 await axe(admin, "admin add-exercise dialog");
 await clickText(admin, "Save exercise");
 check("admin: exercise added", (await waitText(admin, "Exercise added")) && (await waitText(admin, newExercise)));
-await admin.evaluate((n) => { const li = [...document.querySelectorAll("li")].find((x) => x.innerText.includes(n)); [...li.querySelectorAll("button")].find((b) => b.textContent.trim() === "Retire")?.click(); }, newExercise);
+// The toast names it at once; wait for the reloaded list's row, then retire it there.
+const retire = await admin
+  .waitForFunction((n) => [...document.querySelectorAll("main li")].find((x) => x.innerText.includes(n))?.querySelector("button:not([disabled])"), { timeout: 15000 }, newExercise)
+  .then(() => admin.evaluate((n) => { const li = [...document.querySelectorAll("main li")].find((x) => x.innerText.includes(n)); const b = [...li.querySelectorAll("button")].find((x) => x.textContent.trim() === "Retire"); b?.click(); return Boolean(b); }, newExercise), () => false);
+check("admin: the new exercise is in the list", retire);
 check("admin: retired, not deleted", await waitText(admin, "stays in the programs that use it"));
 await shot(admin, "programs-admin-library");
 

@@ -9,7 +9,8 @@ import { GoogleReviewsBadge } from "@/components/marketing/GoogleReviews";
 import { PageHero } from "@/components/marketing/PageHero";
 import { Reveal } from "@/components/marketing/Reveal";
 import { Headline, Section } from "@/components/marketing/Section";
-import { PRACTICE, TESTIMONIALS } from "@/lib/data/site";
+import { getTestimonials } from "@/lib/content/site-lists";
+import { PRACTICE } from "@/lib/data/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/reviews" },
@@ -34,7 +35,8 @@ function QuoteMark({ className }: { className?: string }) {
   );
 }
 
-export default function ReviewsPage() {
+export default async function ReviewsPage() {
+  const reviews = await getTestimonials();
   return (
     <>
       <PageHero
@@ -70,11 +72,16 @@ export default function ReviewsPage() {
         </div>
 
         {/* The first review leads, full width on the brand dark; the rest follow in white. */}
-        <ul className="mt-12 grid gap-5 md:grid-cols-2">
-          {TESTIMONIALS.map((t, i) => {
+        {reviews.length === 0 && (
+          <p className="mt-12 max-w-2xl text-[1.0625rem] leading-relaxed text-ink-600">
+            No reviews are published here at the moment. Call the practice with any question about its care.
+          </p>
+        )}
+        <ul className="mt-12 grid gap-5 md:grid-cols-2 empty:hidden">
+          {reviews.map((t, i) => {
             const lead = i === 0;
             return (
-              <Reveal as="li" key={t.name} delay={i * 80} className={lead ? "md:col-span-2" : ""}>
+              <Reveal as="li" key={`${t.name}-${i}`} delay={i * 80} className={lead ? "md:col-span-2" : ""}>
                 <figure
                   className={cn(
                     "flex h-full flex-col rounded-[1.75rem] p-8 transition-[box-shadow,transform] duration-300 hover:-translate-y-1 motion-reduce:hover:translate-y-0 sm:p-10",
@@ -121,8 +128,8 @@ export default function ReviewsPage() {
             <Info size={20} className="mt-0.5 shrink-0 text-blue-600" aria-hidden />
             <p className="text-sm leading-relaxed text-ink-700">
               These are the reviews the practice publishes. Star ratings and totals are not collected, so none are shown:
-              the words are the whole review. English renderings sit beneath each original and are marked as
-              translations.
+              the words are the whole review. A review not written in English has an English rendering beneath it,
+              marked as a translation.
             </p>
           </div>
         </Reveal>

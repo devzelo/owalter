@@ -214,45 +214,11 @@ export const BACK_PAIN_DETAIL = {
 
 /* ----------------------------- Testimonials ---------------------------- */
 
-export type Testimonial = {
-  name: string;
-  quote: string;
-  language: "es" | "en";
-  translation?: string;
-};
-
 /**
- * The three reviews published on orlandowalters.com/reviews, quoted
- * verbatim. They are in Spanish on the original site; English renderings
- * are provided for accessibility and clearly marked as translations.
- * No star ratings or review counts are published, so none are shown.
+ * Reviews and the home page's questions are edited in the admin portal and
+ * read at runtime: lib/content/site-lists.ts (snapshots in content/).
  */
-export const TESTIMONIALS: Testimonial[] = [
-  {
-    name: "Shanni P.",
-    language: "es",
-    quote:
-      "He trabajado con el Dr. Walters durante muchos años y su objetivo número uno es educarlo, SIEMPRE adoptará un enfoque natural.",
-    translation:
-      "I have worked with Dr. Walters for many years and his number one goal is to educate you — he will ALWAYS take a natural approach.",
-  },
-  {
-    name: "Esa O.",
-    language: "es",
-    quote:
-      "Recomiendo altamente a Orlando Walters DPT a cualquier persona que experimente dolor de espalda, hombros, cadera o rigidez.",
-    translation:
-      "I highly recommend Orlando Walters DPT to anyone experiencing back, shoulder or hip pain, or stiffness.",
-  },
-  {
-    name: "Judy N.",
-    language: "es",
-    quote:
-      "Orlando me ha ayudado con varios problemas, desde espolones en el talón hasta dolor de espalda. Está muy bien informado.",
-    translation:
-      "Orlando has helped me with several problems, from heel spurs to back pain. He is extremely knowledgeable.",
-  },
-];
+export type { Testimonial } from "@owalter/contracts";
 
 /* ------------------------------- Approach ------------------------------ */
 

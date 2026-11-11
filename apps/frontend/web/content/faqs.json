@@ -1,0 +1,29 @@
+{
+  "note": "The home page's questions and answers. The snapshot for the demo and for builds that can't reach the API; the live site reads them from the API (admin portal: Website > FAQs).",
+  "faqs": [
+    {
+      "question": "What happens at a first appointment?",
+      "answer": "It starts with a physical therapy evaluation: a thorough assessment to establish what is actually causing your pain. Only once that cause is clear is a treatment plan put together, using a specialized combination of physical therapy methods to manage and relieve it."
+    },
+    {
+      "question": "Where do sessions take place?",
+      "answer": "Dr. Walters practices in Pembroke Pines, FL and Fort Lauderdale, FL, and offers home health visits. Care is delivered one-to-one at a time and place that works for you."
+    },
+    {
+      "question": "How does payment work?",
+      "answer": "Call before your first visit and we'll go through the cost of your evaluation and whether your insurance plan can be used, so there are no surprises."
+    },
+    {
+      "question": "What conditions do you treat?",
+      "answer": "Head and neck; shoulder, elbow, wrist and hand; back pain and sciatica; knee and hip; and foot and ankle. If you are not sure whether your problem fits, call the practice and ask."
+    },
+    {
+      "question": "What is the treatment approach?",
+      "answer": "A holistic approach that includes a thorough medical assessment, gentle manual therapy to restore mobility and release muscle tension, and targeted exercise to rebuild strength and flexibility, combined with education so you understand your own body."
+    },
+    {
+      "question": "How do I get started?",
+      "answer": "Use the booking form at the top of this page, call (954) 648-3977, or email orlando@orlandowalters.com. Office hours are Monday to Friday, 8:00 AM to 7:00 PM, with weekends by appointment."
+    }
+  ]
+}
