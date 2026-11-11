@@ -1,15 +1,15 @@
 /*
- * One-off, before the public site reads the blog from the API (plan §7.3):
+ * One-off, before the public site reads its content from the API (plan §7.3):
  *
  *   MONGODB_URI=... NODE_ENV=production (and the API's other settings) \
  *     npm run content:import -w @owalter/api
  *
  * Copies the 43 articles migrated from the old site into the database,
- * published on their original dates, and fills the reviews and the home
- * page's questions if those lists are empty. Safe to run again: articles
- * already there, and lists that already have anything, are left alone, so
- * nothing edited in the admin portal is overwritten. Prints counts and file
- * names only.
+ * published on their original dates, and fills the reviews, the home page's
+ * questions, the podcast episodes and the video series where each is empty.
+ * Safe to run again: articles already there, and collections that already
+ * have anything, are left alone, so nothing edited in the admin portal is
+ * overwritten. Prints counts and file names only.
  */
 import { connectDb, disconnectDb } from "@owalter/db";
 import { importArticles } from "../content/import-articles.js";

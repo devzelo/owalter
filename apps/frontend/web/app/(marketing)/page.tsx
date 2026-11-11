@@ -38,7 +38,8 @@ import { APPROACH, CONDITIONS, PAYMENT, PRACTICE, SERVICES } from "@/lib/data/si
 import { getPosts } from "@/lib/content/posts";
 import { getFaqs, getTestimonials } from "@/lib/content/site-lists";
 import { serviceHrefFor } from "@/lib/data/services";
-import { EPISODES, PODCAST, VIDEO_CATEGORIES } from "@/lib/data/media";
+import { getEpisodes, getVideoCategories } from "@/lib/content/media";
+import { PODCAST, seasonsOf } from "@/lib/data/media";
 
 /* Layout follows docs/design/MASTER.md §4. Copy is the practice's own
    (orlandowalters.com); nothing here is invented: no statistics, ratings or
@@ -77,9 +78,10 @@ const BENTO = ["lg:col-span-2 lg:row-span-2", "lg:row-span-2", "", "", "lg:col-s
 
 export default async function HomePage() {
   // The blog, reviews and questions are the practice's to edit (admin portal, plan §7.1).
-  const [posts, reviews, faqs] = await Promise.all([getPosts(), getTestimonials(), getFaqs()]);
+  const [posts, reviews, faqs, episodes, videoSeries] = await Promise.all([getPosts(), getTestimonials(), getFaqs(), getEpisodes(), getVideoCategories()]);
+  const seasons = seasonsOf(episodes).length;
   const latestPosts = posts.slice(0, 3);
-  const latestEpisodes = EPISODES.slice(0, 3);
+  const latestEpisodes = episodes.slice(0, 3);
 
   return (
     <>
@@ -453,7 +455,7 @@ export default async function HomePage() {
             {
               icon: Mic,
               title: PODCAST.name,
-              meta: `${EPISODES.length} episodes across two seasons`,
+              meta: `${episodes.length} episodes across ${seasons === 1 ? "one season" : `${seasons} seasons`}`,
               href: "/podcasts",
               cta: "All episodes",
               cover: "bg-blue-950 text-white",
@@ -463,12 +465,12 @@ export default async function HomePage() {
             {
               icon: PlayCircle,
               title: "Videos",
-              meta: `${VIDEO_CATEGORIES.length} series, from guided stretches to interviews`,
+              meta: `${videoSeries.length} series, from guided stretches to interviews`,
               href: "/videos",
               cta: "Watch now",
               cover: "bg-blue-500 text-white",
               verb: "Watch",
-              items: VIDEO_CATEGORIES.slice(0, 3).map((c) => ({ key: c.slug, href: `/videos/${c.slug}`, title: c.name, sub: "Video series" })),
+              items: videoSeries.slice(0, 3).map((c) => ({ key: c.slug, href: `/videos/${c.slug}`, title: c.name, sub: "Video series" })),
             },
           ].map((card, i) => (
             <Reveal key={card.title} delay={i * 80}>

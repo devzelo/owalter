@@ -10,7 +10,8 @@ import { Headline, Section } from "@/components/marketing/Section";
 import { HUB_CARD, Rings, hubTone } from "@/components/resources/HubCover";
 import { VideoCover } from "@/components/resources/VideoCover";
 import { VideoPresenter } from "@/components/resources/VideoPresenter";
-import { VIDEO_CATEGORIES, YOUTUBE_CHANNEL } from "@/lib/data/media";
+import { getVideoCategories } from "@/lib/content/media";
+import { YOUTUBE_CHANNEL } from "@/lib/data/media";
 import { PRACTICE } from "@/lib/data/site";
 
 export const metadata: Metadata = {
@@ -26,14 +27,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function VideosPage() {
+export default async function VideosPage() {
+  const categories = await getVideoCategories();
   return (
     <>
       <PageHero
         label="Videos"
         title="Watch it done,"
         highlight="then do it yourself"
-        body={`${VIDEO_CATEGORIES.length} series from Dr. Walters — guided stretches, clinic clips, Pilates and conversations about staying well.`}
+        body={`${categories.length} series from Dr. Walters — guided stretches, clinic clips, Pilates and conversations about staying well.`}
         actions={
           <>
             <Button href={YOUTUBE_CHANNEL} size="lg">
@@ -55,7 +57,7 @@ export default function VideosPage() {
         </Reveal>
 
         <ul className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {VIDEO_CATEGORIES.map((c, i) => (
+          {categories.map((c, i) => (
             <Reveal as="li" key={c.slug} delay={(i % 3) * 70}>
               <Link href={`/videos/${c.slug}`} className={`${HUB_CARD} focus-visible:ring-3 focus-visible:ring-blue-400 focus-visible:outline-none`}>
                 <VideoCover tone={hubTone(i)} number={i + 1} className="aspect-video" />

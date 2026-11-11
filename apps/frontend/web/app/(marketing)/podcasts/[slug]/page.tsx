@@ -9,12 +9,13 @@ import { ClosingCta } from "@/components/marketing/ClosingCta";
 import { Reveal } from "@/components/marketing/Reveal";
 import { Headline, Section } from "@/components/marketing/Section";
 import { DarkBand, DarkBreadcrumbs, EpisodeCard, PortraitAvatar, Rings } from "@/components/resources/ResourceParts";
-import { EPISODES, PODCAST, getEpisode, relatedEpisodes } from "@/lib/data/media";
+import { getEpisode, getEpisodes, relatedEpisodes } from "@/lib/content/media";
+import { PODCAST } from "@/lib/data/media";
 import { ArticleBody } from "@/components/resources/ArticleBody";
 import { EpisodePlayer } from "@/components/resources/EpisodePlayer";
 
-export function generateStaticParams() {
-  return EPISODES.map((e) => ({ slug: e.slug }));
+export async function generateStaticParams() {
+  return (await getEpisodes()).map((e) => ({ slug: e.slug }));
 }
 
 export async function generateMetadata({
@@ -23,7 +24,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const ep = getEpisode(slug);
+  const ep = await getEpisode(slug);
   if (!ep) return { title: "Episode not found" };
   return {
     alternates: { canonical: `/podcasts/${ep.slug}` },
@@ -46,10 +47,10 @@ export default async function EpisodePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const ep = getEpisode(slug);
+  const ep = await getEpisode(slug);
   if (!ep) notFound();
 
-  const related = relatedEpisodes(slug);
+  const related = await relatedEpisodes(slug);
 
   return (
     <>

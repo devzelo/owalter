@@ -85,7 +85,7 @@ describe("importing the site's reviews and questions (plan §5.3 → §7)", () =
   it("fills empty lists from the snapshots in order, and never again", async () => {
     const reviews = snapshot<{ name: string; quote: string; translation: string }>("testimonials.json", "testimonials");
     const questions = snapshot<{ question: string; answer: string }>("faqs.json", "faqs");
-    expect(await importSiteContent()).toEqual({
+    expect(await importSiteContent()).toMatchObject({
       testimonials: { added: reviews.length, skipped: false, invalid: 0 },
       faqs: { added: questions.length, skipped: false, invalid: 0 },
     });

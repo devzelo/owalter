@@ -19,14 +19,14 @@ import { fail } from "../lib/http.js";
 import { publicContentLimit } from "./public-limit.js";
 import { revalidateSite } from "./revalidate.js";
 
-type Stored<D> = D & { _id: mongoose.Types.ObjectId; published: boolean; position: number; updatedAt?: Date };
+export type Stored<D> = D & { _id: mongoose.Types.ObjectId; published: boolean; position: number; updatedAt?: Date };
 
 /**
  * A short list the practice keeps in order on its website (plan §7.1):
  * reviews, FAQs. The public site reads the shown ones in order; admins add,
  * edit, hide, reorder and delete. Nothing here is about a patient.
  */
-type ListConfig<D, P> = {
+export type ListConfig<D, P> = {
   model: Model<D>;
   /** Response keys: `{ testimonials: [...] }`, `{ testimonial }`. */
   many: string;
@@ -39,6 +39,8 @@ type ListConfig<D, P> = {
   tag: string;
   input: z.ZodType<Record<string, unknown>>;
   toPublic: (doc: Stored<D>) => P;
+  /** Checks a save beyond the contract (a web address that's taken, say); fails the request if it can't go ahead. */
+  guard?: (input: Record<string, unknown>, current: Stored<D> | null) => Promise<void>;
 };
 
 const testimonials: ListConfig<TestimonialDoc, TestimonialDto> = {
@@ -65,7 +67,7 @@ const faqs: ListConfig<FaqDoc, FaqDto> = {
 
 const ordered = { position: 1, _id: 1 } as const;
 
-function publicList<D, P>(cfg: ListConfig<D, P>) {
+export function publicList<D, P>(cfg: ListConfig<D, P>) {
   const r = new Hono<AppEnv>();
   r.use("*", publicContentLimit);
   r.get("/", async (c) => {
@@ -75,7 +77,7 @@ function publicList<D, P>(cfg: ListConfig<D, P>) {
   return r;
 }
 
-function adminList<D, P>(env: Env, cfg: ListConfig<D, P>) {
+export function adminList<D, P>(env: Env, cfg: ListConfig<D, P>) {
   const r = new Hono<AppEnv>();
   r.use("*", requireRole("admin"));
 
@@ -98,6 +100,7 @@ function adminList<D, P>(env: Env, cfg: ListConfig<D, P>) {
 
   r.post("/", zValidator("json", cfg.input, validationHook), async (c) => {
     const input = c.req.valid("json");
+    await cfg.guard?.(input, null);
     const last = (await cfg.model.findOne().sort({ position: -1 }).select("position").lean()) as { position: number } | null;
     const created = await cfg.model.create({ ...input, position: (last?.position ?? -1) + 1, updatedBy: c.get("user")!.id });
     const doc = created.toObject() as Stored<D>;
@@ -122,6 +125,7 @@ function adminList<D, P>(env: Env, cfg: ListConfig<D, P>) {
   r.put("/:id", zValidator("json", cfg.input, validationHook), async (c) => {
     const current = await find(c);
     const input = c.req.valid("json");
+    await cfg.guard?.(input, current);
     const doc = (await cfg.model
       .findByIdAndUpdate(current._id, { $set: { ...input, updatedBy: c.get("user")!.id } }, { new: true })
       .lean()) as Stored<D>;

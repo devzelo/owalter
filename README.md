@@ -103,17 +103,18 @@ except video (dashboard, appointments, find-a-therapist, home programs,
 exercises, messages, notifications, profile, settings); every therapist screen
 except video, earnings and reports (dashboard, appointments, calendar, patients,
 programs, exercise library, messages, notifications, profile, settings); the
-admin portal (Users, Messages, Website: Blog, Reviews and FAQs; Exercises,
-Audit log). These screens show only real records.
+admin portal (Users, Messages, Website: Blog, Reviews, FAQs, Videos and
+Podcast; Exercises, Audit log). These screens show only real records.
 
 **What isn't yet.** Video visits, earnings and reports show "coming soon" in
 live mode and are left out of the menus. Their sample versions still run in demo
 mode. When one is wired up, add its path to `LIVE_SCREENS` in
 `apps/frontend/web/components/portal/AppShell.tsx`.
 
-**The blog, reviews and FAQs** (web) come from the API (`GET /public/articles`,
-`/public/testimonials`, `/public/faqs`), so the admin portal (Website) can
-change them without a redeploy:
+**The blog, reviews, FAQs, podcast and videos** (web) come from the API
+(`GET /public/articles`, `/public/testimonials`, `/public/faqs`,
+`/public/podcast`, `/public/videos`), so the admin portal (Website) can change
+them without a redeploy:
 
 - Pages are cached for 5 minutes, and the API asks the website to refresh the
   affected ones the moment anything they show is published, edited, hidden,
@@ -126,11 +127,13 @@ change them without a redeploy:
 - `apps/frontend/web/content/` holds the snapshot used by the demo build and
   by a live build that can't reach the API: `blog/*.json` (the 43 articles
   migrated from orlandowalters.com), `testimonials.json` (the site's three
-  published reviews) and `faqs.json` (the home page's questions).
+  published reviews), `faqs.json` (the home page's questions), `podcast.json`
+  (the 18 episodes) and `video-series.json` with `videos.json` (the seven
+  series and their 68 YouTube videos).
   `npm run content:import -w @owalter/api` loads it into a database (the dev
   seed does this on start). It adds missing articles and never overwrites one
-  that exists; it fills the reviews and questions only while those lists are
-  empty, so it never brings back one an admin deleted.
+  that exists; it fills the reviews, questions, episodes and video series
+  only while each is empty, so it never brings back one an admin deleted.
 - Either list may be empty: the pages then leave their section out.
 
 **Rule for live mode: never show an invented record, claim or confirmation.**
@@ -207,6 +210,9 @@ were removed, and the API refuses to start if either is set).
 | Blog | `GET /public/articles` · `GET /public/articles/:slug` (published only, signed out) |
 | Reviews and FAQs | `GET /public/testimonials` · `GET /public/faqs` (the shown ones, in order, signed out) |
 | Admin reviews and FAQs | `GET /admin/testimonials` · `POST /admin/testimonials` · `PUT /admin/testimonials/:id` (show or hide with `published`) · `PUT /admin/testimonials/order` (every id, in the new order) · `DELETE /admin/testimonials/:id`; the same under `/admin/faqs` |
+| Podcast and videos | `GET /public/podcast` · `GET /public/podcast/:slug` (shown episodes, newest first) · `GET /public/videos` (shown series, in order, with their videos) |
+| Admin podcast | `GET /admin/podcast` · `GET /admin/podcast/:id` · `POST /admin/podcast` · `PUT /admin/podcast/:id` (the player id comes from the rss.com link; web address fixed while shown) · `DELETE /admin/podcast/:id` |
+| Admin videos | `GET /admin/video-categories` · `POST /admin/video-categories` · `PUT /admin/video-categories/:id` (web address fixed while shown) · `PUT /admin/video-categories/order` · `PUT /admin/video-categories/:id/videos` (the whole list, in order) · `DELETE /admin/video-categories/:id` |
 | Admin blog | `GET /admin/articles` · `GET /admin/articles/:id` · `POST /admin/articles` · `PUT /admin/articles/:id` (web address fixed while published or scheduled) · `POST /admin/articles/:id/publish` (now, or `publishAt` later) · `POST /admin/articles/:id/unpublish` |
 | Admin exercise library | `GET /admin/exercises` · `POST /admin/exercises` · `PUT /admin/exercises/:id` (retire, never delete) |
 | Admin sign-in | `POST /auth/admin/login` · `POST /auth/admin/logout` · `GET /auth/admin/me` |

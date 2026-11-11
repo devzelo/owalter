@@ -40,3 +40,7 @@ export async function fromApi<T>(read: () => Promise<T>, snapshot: () => T): Pro
     return snapshot();
   }
 }
+
+/** "2025-08-11" → "August 11, 2025": the day as written, in every time zone. */
+export const longDate = (isoDate: string) =>
+  new Date(`${isoDate}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });

@@ -13,10 +13,10 @@ import { HUB_CARD, hubTone } from "@/components/resources/HubCover";
 import { VideoCover } from "@/components/resources/VideoCover";
 import { YouTubeEmbed } from "@/components/resources/YouTubeEmbed";
 import { VideoPresenter } from "@/components/resources/VideoPresenter";
-import { VIDEO_CATEGORIES, getVideoCategory } from "@/lib/data/media";
+import { getVideoCategories } from "@/lib/content/media";
 
-export function generateStaticParams() {
-  return VIDEO_CATEGORIES.map((c) => ({ slug: c.slug }));
+export async function generateStaticParams() {
+  return (await getVideoCategories()).map((c) => ({ slug: c.slug }));
 }
 
 export async function generateMetadata({
@@ -25,7 +25,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const cat = getVideoCategory(slug);
+  const cat = (await getVideoCategories()).find((c) => c.slug === slug);
   if (!cat) return { title: "Series not found" };
   return {
     alternates: { canonical: `/videos/${cat.slug}` },
@@ -42,12 +42,13 @@ export default async function VideoCategoryPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const cat = getVideoCategory(slug);
+  const categories = await getVideoCategories();
+  const index = categories.findIndex((c) => c.slug === slug);
+  const cat = categories[index];
   if (!cat) notFound();
 
-  const index = VIDEO_CATEGORIES.findIndex((c) => c.slug === slug);
   const first = cat.videos[0];
-  const others = VIDEO_CATEGORIES.map((c, i) => ({ c, i })).filter(({ c }) => c.slug !== slug).slice(0, 3);
+  const others = categories.map((c, i) => ({ c, i })).filter(({ c }) => c.slug !== slug).slice(0, 3);
 
   return (
     <>

@@ -13,7 +13,7 @@ import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { TeamSection } from "@/components/marketing/TeamSection";
 import { PRACTICE, APPROACH, CONDITIONS, SERVICES } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
-import { EPISODES, VIDEO_CATEGORIES } from "@/lib/data/media";
+import { getEpisodes, getVideoCategories } from "@/lib/content/media";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/about" },
@@ -38,11 +38,11 @@ const FACTS = [
 const MISSION_ACCENT = "pain-free life, with full mobility.";
 
 export default async function AboutPage() {
-  const POSTS = await getPosts();
+  const [posts, episodes, videoSeries] = await Promise.all([getPosts(), getEpisodes(), getVideoCategories()]);
   const PUBLISHING = [
-    { icon: FileText, href: "/blog", n: POSTS.length, label: "articles", verb: "Read", cover: "bg-cream-100 text-flame-600" },
-    { icon: Mic, href: "/podcasts", n: EPISODES.length, label: "podcast episodes", verb: "Listen", cover: "bg-blue-950 text-white" },
-    { icon: PlayCircle, href: "/videos", n: VIDEO_CATEGORIES.length, label: "video series", verb: "Watch", cover: "bg-blue-500 text-white" },
+    { icon: FileText, href: "/blog", n: posts.length, label: "articles", verb: "Read", cover: "bg-cream-100 text-flame-600" },
+    { icon: Mic, href: "/podcasts", n: episodes.length, label: "podcast episodes", verb: "Listen", cover: "bg-blue-950 text-white" },
+    { icon: PlayCircle, href: "/videos", n: videoSeries.length, label: "video series", verb: "Watch", cover: "bg-blue-500 text-white" },
   ];
   return (
     <>

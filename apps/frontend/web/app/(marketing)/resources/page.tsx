@@ -10,15 +10,22 @@ import { Headline, Section } from "@/components/marketing/Section";
 import { HUB_CARD, HubCover, type HubTone } from "@/components/resources/HubCover";
 import { HubLink } from "@/components/resources/HubLink";
 import { getPosts } from "@/lib/content/posts";
-import { EPISODES, VIDEO_CATEGORIES, PODCAST } from "@/lib/data/media";
+import { getEpisodes, getVideoCategories } from "@/lib/content/media";
+import { PODCAST } from "@/lib/data/media";
 import { PRACTICE } from "@/lib/data/site";
 
+/** What the hub counts: everything the practice shows right now. */
+const counts = async () => {
+  const [posts, episodes, videoSeries] = await Promise.all([getPosts(), getEpisodes(), getVideoCategories()]);
+  return { posts, episodes, videoSeries };
+};
+
 export async function generateMetadata(): Promise<Metadata> {
-  const POSTS = await getPosts();
+  const { posts: POSTS, episodes, videoSeries } = await counts();
   return {
     alternates: { canonical: "/resources" },
     title: "Resources",
-    description: `Everything Dr. Orlando Walters publishes in one place — ${POSTS.length} articles, ${EPISODES.length} podcast episodes, ${VIDEO_CATEGORIES.length} video series, plus exercises and programs.`,
+    description: `Everything Dr. Orlando Walters publishes in one place — ${POSTS.length} articles, ${episodes.length} podcast episodes, ${videoSeries.length} video series, plus exercises and programs.`,
     openGraph: {
       images: OG_IMAGES,
       title: "Resources · Owalter",
@@ -28,8 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** The five parts of the Resource Hub (Agreement §3.4), biggest first; the blog's count is live. */
-const hubs = (articles: number): {
+/** The five parts of the Resource Hub (Agreement §3.4), biggest first, with live counts. */
+const hubs = (articles: number, episodes: number, videoSeries: number): {
   href: string;
   name: string;
   icon: typeof FileText;
@@ -56,7 +63,7 @@ const hubs = (articles: number): {
     icon: Mic,
     tone: "navy",
     verb: "Listen",
-    count: `${EPISODES.length} episodes`,
+    count: `${episodes} episodes`,
     blurb: `${PODCAST.name} — conversations with athletes, clinicians and everyday people about movement and recovery.`,
     span: "lg:col-span-3",
   },
@@ -66,7 +73,7 @@ const hubs = (articles: number): {
     icon: PlayCircle,
     tone: "blue",
     verb: "Watch",
-    count: `${VIDEO_CATEGORIES.length} series`,
+    count: `${videoSeries} series`,
     blurb: "Guided stretches, clinic clips, Pilates and lifestyle interviews you can follow along with.",
     span: "lg:col-span-2",
   },
@@ -93,10 +100,10 @@ const hubs = (articles: number): {
 ];
 
 export default async function ResourcesPage() {
-  const POSTS = await getPosts();
-  const HUBS = hubs(POSTS.length);
+  const { posts: POSTS, episodes, videoSeries } = await counts();
+  const HUBS = hubs(POSTS.length, episodes.length, videoSeries.length);
   const latestPosts = POSTS.slice(0, 4);
-  const latestEpisodes = EPISODES.slice(0, 4);
+  const latestEpisodes = episodes.slice(0, 4);
 
   return (
     <>
@@ -104,7 +111,7 @@ export default async function ResourcesPage() {
         label="Resources"
         title="Everything in"
         highlight="one place"
-        body={`${POSTS.length} articles, ${EPISODES.length} podcast episodes and ${VIDEO_CATEGORIES.length} video series — all free, all from ${PRACTICE.practitioner.name}.`}
+        body={`${POSTS.length} articles, ${episodes.length} podcast episodes and ${videoSeries.length} video series — all free, all from ${PRACTICE.practitioner.name}.`}
         actions={
           <>
             <Button href="/blog" size="lg">

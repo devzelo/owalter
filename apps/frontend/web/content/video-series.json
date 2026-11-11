@@ -1,0 +1,47 @@
+{
+  "note": "The video series on the old /videos page, in its order, with the site's own blurbs. Their videos are in videos.json. The snapshot for the demo and for builds that can't reach the API; the live site reads them from the API (admin portal: Website > Videos).",
+  "series": [
+    {
+      "slug": "the-ow-podcast",
+      "name": "The OW Podcast",
+      "blurb": "Episodes of The OW Podcast on video: the same conversations, filmed.",
+      "accent": "blue"
+    },
+    {
+      "slug": "stretches",
+      "name": "Stretches",
+      "blurb": "Guided stretching you can follow along with, for the areas that most often get stiff and sore.",
+      "accent": "flame"
+    },
+    {
+      "slug": "ow-clips",
+      "name": "OW Clips",
+      "blurb": "Short clips from the practice — quick answers to the questions that come up most in the treatment room.",
+      "accent": "blue"
+    },
+    {
+      "slug": "health-is-wealth",
+      "name": "Health is Wealth",
+      "blurb": "Longer-form conversations on looking after your health as an investment rather than an afterthought.",
+      "accent": "mint"
+    },
+    {
+      "slug": "pilates-with-dorothy",
+      "name": "Pilates with Dorothy",
+      "blurb": "A Pilates series covering controlled, low-impact movement work.",
+      "accent": "magenta"
+    },
+    {
+      "slug": "general-information",
+      "name": "General Information",
+      "blurb": "Explainers on how physical therapy works, what to expect, and how conditions are assessed.",
+      "accent": "violet"
+    },
+    {
+      "slug": "lifestyle-interviews",
+      "name": "Lifestyle Interviews",
+      "blurb": "Interviews on movement, training and recovery with people who live it day to day.",
+      "accent": "amber"
+    }
+  ]
+}

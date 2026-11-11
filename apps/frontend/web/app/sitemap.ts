@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getPosts } from "@/lib/content/posts";
 import { isPublished, LEGAL_DOCS } from "@/lib/data/legal";
-import { EPISODES, VIDEO_CATEGORIES } from "@/lib/data/media";
+import { getEpisodes, getVideoCategories } from "@/lib/content/media";
 import { SERVICE_AREAS } from "@/lib/data/services";
 import { absoluteUrl } from "@/lib/site-url";
 
@@ -10,7 +10,7 @@ export const dynamic = "force-static";
 
 /** Every public page (plan §5.5). Portals and sign-in pages are noindex and left out. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const POSTS = await getPosts();
+  const [POSTS, EPISODES, VIDEO_CATEGORIES] = await Promise.all([getPosts(), getEpisodes(), getVideoCategories()]);
   const pages = [
     "/",
     "/about",

@@ -1062,6 +1062,137 @@ export const faqInputSchema = z.object({
 });
 export type FaqInput = z.input<typeof faqInputSchema>;
 
+/* ---- Content: podcast and videos (plan §7.1) ---- */
+
+const webAddress = z
+  .string()
+  .trim()
+  .min(3, "Give it a web address")
+  .max(120)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Lowercase letters, numbers and dashes, like s2e7-shoulder-pain");
+
+/**
+ * An episode's page on rss.com, where the show is hosted. The number in it
+ * is what the website's embedded player needs.
+ */
+export const RSS_EPISODE_URL = /^https:\/\/rss\.com\/podcasts\/[\w-]+\/(\d{1,12})\/?$/;
+
+export const episodeSummarySchema = z.object({
+  slug: z.string(),
+  season: z.number().int(),
+  episode: z.number().int(),
+  title: z.string(),
+  /** The day it was released, YYYY-MM-DD. */
+  isoDate: z.string(),
+  listenUrl: z.string(),
+  rssId: z.string(),
+  durationSeconds: z.number().int().nullable(),
+});
+export type EpisodeSummary = z.infer<typeof episodeSummarySchema>;
+export const episodeSchema = episodeSummarySchema.extend({ notes: z.array(articleBlockSchema) });
+export type Episode = z.infer<typeof episodeSchema>;
+
+export const publicEpisodesResponseSchema = z.object({ episodes: z.array(episodeSummarySchema) });
+export type PublicEpisodesResponse = z.infer<typeof publicEpisodesResponseSchema>;
+export const publicEpisodeResponseSchema = z.object({ episode: episodeSchema });
+export type PublicEpisodeResponse = z.infer<typeof publicEpisodeResponseSchema>;
+
+export const adminEpisodeSchema = episodeSchema.extend(listItemAdminFields);
+export type AdminEpisode = z.infer<typeof adminEpisodeSchema>;
+export const adminEpisodesResponseSchema = z.object({ episodes: z.array(adminEpisodeSchema.omit({ notes: true })) });
+export type AdminEpisodesResponse = z.infer<typeof adminEpisodesResponseSchema>;
+export const adminEpisodeResponseSchema = z.object({ episode: adminEpisodeSchema });
+export type AdminEpisodeResponse = z.infer<typeof adminEpisodeResponseSchema>;
+
+export const episodeInputSchema = z
+  .object({
+    title: z.string().trim().min(3, "Give it a title").max(200),
+    slug: webAddress,
+    season: z.number({ error: "Which season?" }).int().min(1).max(99),
+    episode: z.number({ error: "Which episode?" }).int().min(1).max(999),
+    isoDate: z.iso.date({ error: "When was it released?" }),
+    listenUrl: z
+      .string()
+      .trim()
+      .regex(RSS_EPISODE_URL, "Paste the episode's rss.com link, like https://rss.com/podcasts/theowpodcast/2087879/"),
+    durationSeconds: z.number().int().min(1).max(36_000).nullable().default(null),
+    notes: z.array(articleBlockSchema).max(200).default([]),
+    published: z.boolean(),
+  })
+  .transform((e) => ({ ...e, rssId: RSS_EPISODE_URL.exec(e.listenUrl)![1]! }));
+export type EpisodeInput = z.input<typeof episodeInputSchema>;
+
+export const VIDEO_ACCENTS = ["flame", "blue", "magenta", "mint", "violet", "amber"] as const;
+export const VIDEO_ACCENT_LABELS: Record<(typeof VIDEO_ACCENTS)[number], string> = {
+  flame: "Orange",
+  blue: "Blue",
+  magenta: "Magenta",
+  mint: "Green",
+  violet: "Violet",
+  amber: "Amber",
+};
+
+/** A YouTube video's id from a link to it (watch, youtu.be, embed, shorts) or the bare id; null if it isn't one. */
+export function youtubeIdFrom(input: string): string | null {
+  const text = input.trim();
+  if (/^[\w-]{11}$/.test(text)) return text;
+  const match = /^https?:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})(?:[?&#/].*)?$/.exec(text);
+  return match ? match[1]! : null;
+}
+
+export const videoSchema = z.object({
+  /** The YouTube id. */
+  id: z.string(),
+  title: z.string(),
+  /** A thumbnail saved with the site (public/images/videos); without one, the site shows a branded poster. */
+  thumbnail: z.string().nullable(),
+});
+export type Video = z.infer<typeof videoSchema>;
+
+export const videoCategorySchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  blurb: z.string(),
+  accent: z.enum(VIDEO_ACCENTS),
+  /** In the series' order. */
+  videos: z.array(videoSchema),
+});
+export type VideoCategory = z.infer<typeof videoCategorySchema>;
+
+export const publicVideosResponseSchema = z.object({ categories: z.array(videoCategorySchema) });
+export type PublicVideosResponse = z.infer<typeof publicVideosResponseSchema>;
+
+export const adminVideoCategorySchema = videoCategorySchema.extend(listItemAdminFields);
+export type AdminVideoCategory = z.infer<typeof adminVideoCategorySchema>;
+export const adminVideoCategoriesResponseSchema = z.object({ categories: z.array(adminVideoCategorySchema) });
+export type AdminVideoCategoriesResponse = z.infer<typeof adminVideoCategoriesResponseSchema>;
+export const adminVideoCategoryResponseSchema = z.object({ category: adminVideoCategorySchema });
+export type AdminVideoCategoryResponse = z.infer<typeof adminVideoCategoryResponseSchema>;
+
+export const videoCategoryInputSchema = z.object({
+  name: z.string().trim().min(2, "Name the series").max(80),
+  slug: webAddress,
+  blurb: z.string().trim().min(10, "Say in a sentence what the series is").max(400),
+  accent: z.enum(VIDEO_ACCENTS, { error: "Pick a colour" }),
+  published: z.boolean(),
+});
+export type VideoCategoryInput = z.input<typeof videoCategoryInputSchema>;
+
+/** A series' videos, in order: the whole list each time. */
+export const videoListInputSchema = z.object({
+  videos: z
+    .array(
+      z.object({
+        id: z.string().regex(/^[\w-]{11}$/, "Not a YouTube video"),
+        title: z.string().trim().min(2, "Give the video a title").max(200),
+        thumbnail: z.string().regex(/^\/images\/videos\/[\w-]+\.(webp|jpg|png)$/).nullable().default(null),
+      }),
+    )
+    .max(200)
+    .refine((list) => new Set(list.map((v) => v.id)).size === list.length, "That video is already in this series"),
+});
+export type VideoListInput = z.input<typeof videoListInputSchema>;
+
 /* ---- Admin: user accounts ---- */
 
 export const ACCOUNT_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;

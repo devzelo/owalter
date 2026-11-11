@@ -6,21 +6,26 @@ import { PageHero } from "@/components/marketing/PageHero";
 import { Section } from "@/components/marketing/Section";
 import { PodcastList } from "@/components/resources/PodcastList";
 import { Button } from "@owalter/ui/components/Button";
-import { PODCAST, EPISODES } from "@/lib/data/media";
+import { getEpisodes } from "@/lib/content/media";
+import { PODCAST } from "@/lib/data/media";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/podcasts" },
-  title: "Podcasts",
-  description: `${PODCAST.name} — ${EPISODES.length} episodes hosted by ${PODCAST.host}. Conversations with athletes, clinicians and everyday people about movement, injury and recovery.`,
-  openGraph: {
-    images: OG_IMAGES,
-    title: `${PODCAST.name} · Owalter`,
-    description: PODCAST.description,
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const episodes = await getEpisodes();
+  return {
+    alternates: { canonical: "/podcasts" },
+    title: "Podcasts",
+    description: `${PODCAST.name} — ${episodes.length} episodes hosted by ${PODCAST.host}. Conversations with athletes, clinicians and everyday people about movement, injury and recovery.`,
+    openGraph: {
+      images: OG_IMAGES,
+      title: `${PODCAST.name} · Owalter`,
+      description: PODCAST.description,
+      type: "website",
+    },
+  };
+}
 
-export default function PodcastsPage() {
+export default async function PodcastsPage() {
+  const episodes = await getEpisodes();
   return (
     <>
       <PageHero
@@ -44,7 +49,7 @@ export default function PodcastsPage() {
 
       <Section tone="cream">
         <div className="mx-auto max-w-5xl">
-          <PodcastList />
+          <PodcastList episodes={episodes} />
         </div>
       </Section>
 
