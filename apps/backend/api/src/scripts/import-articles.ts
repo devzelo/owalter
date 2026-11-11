@@ -5,17 +5,20 @@
  *     npm run content:import -w @owalter/api
  *
  * Copies the 43 articles migrated from the old site into the database,
- * published on their original dates. Safe to run again: articles already
- * there are left alone, so nothing edited in the admin portal is overwritten.
- * Prints counts and file names only.
+ * published on their original dates, and fills the reviews and the home
+ * page's questions if those lists are empty. Safe to run again: articles
+ * already there, and lists that already have anything, are left alone, so
+ * nothing edited in the admin portal is overwritten. Prints counts and file
+ * names only.
  */
 import { connectDb, disconnectDb } from "@owalter/db";
 import { importArticles } from "../content/import-articles.js";
+import { importSiteContent } from "../content/import-site-content.js";
 import { loadEnv } from "../env.js";
 
 const env = loadEnv();
 if (!env.MONGODB_URI) {
-  console.error("Set MONGODB_URI. The dev API's in-memory database imports the articles itself.");
+  console.error("Set MONGODB_URI. The dev API's in-memory database imports the content itself.");
   process.exit(1);
 }
 
@@ -26,6 +29,13 @@ try {
   if (invalid.length) {
     console.error(`[content] ${invalid.length} files didn't pass the article checks: ${invalid.join(", ")}`);
     process.exitCode = 1;
+  }
+  for (const [list, r] of Object.entries(await importSiteContent())) {
+    console.log(r.skipped ? `[content] ${list}: already has items, left alone` : `[content] ${list}: ${r.added} added`);
+    if (r.invalid) {
+      console.error(`[content] ${list}: ${r.invalid} items didn't pass the checks`);
+      process.exitCode = 1;
+    }
   }
 } finally {
   await disconnectDb();

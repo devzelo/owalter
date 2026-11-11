@@ -10,7 +10,7 @@ import { revalidateTag } from "next/cache";
  * Named route.live.ts so only live builds have it: the static demo export
  * can't hold a POST endpoint (next.config.mjs, pageExtensions).
  */
-const TAG = /^(articles|article:[a-z0-9-]{1,120})$/;
+const TAG = /^(articles|article:[a-z0-9-]{1,120}|testimonials|faqs)$/;
 
 /** The public development value (.env.development): never accepted by a production server. */
 const DEV_SECRET = "owalter-dev-only-revalidate-secret-not-for-production";

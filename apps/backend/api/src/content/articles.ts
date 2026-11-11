@@ -21,17 +21,10 @@ import { requireRole } from "../auth/middleware.js";
 import { validationHook } from "../auth/validation.js";
 import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
-import * as limiter from "../lib/rate-limit.js";
+import { publicContentLimit } from "./public-limit.js";
 import { revalidateSite } from "./revalidate.js";
 
 type Doc = ArticleDoc & { _id: mongoose.Types.ObjectId; updatedAt?: Date };
-
-/**
- * Content reads per IP per 15 minutes. The website's own servers fetch
- * through a handful of addresses (a build reads every article), so this is
- * far above the booking reads' limit; it only stops a scraper.
- */
-export const CONTENT_READS_PER_IP = 3000;
 
 /** The day an article went (or goes) live, as the practice's calendar has it. */
 const practiceDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
@@ -68,11 +61,7 @@ const tagsFor = (...slugs: string[]) => ["articles", ...slugs.map((s) => `articl
  */
 export function publicArticleRoutes() {
   const r = new Hono<AppEnv>();
-  r.use("*", async (c, next) => {
-    const { blocked } = await limiter.reserve([{ key: `public:content:${c.get("ip")}`, max: CONTENT_READS_PER_IP, windowSeconds: 15 * 60 }]);
-    if (blocked) fail(429, "rate_limited", "Too many requests. Please wait a few minutes and try again.");
-    await next();
-  });
+  r.use("*", publicContentLimit);
 
   r.get("/", async (c) => {
     const rows = (await Article.find({ publishAt: { $ne: null, $lte: new Date() } })

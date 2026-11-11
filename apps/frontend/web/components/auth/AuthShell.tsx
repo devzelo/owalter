@@ -1,11 +1,14 @@
+"use client";
+
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import type { Testimonial } from "@owalter/contracts";
 import { ArrowLeft, Phone, ShieldCheck, Star } from "lucide-react";
 import { Logo, LogoMark } from "@owalter/ui/brand/Logo";
 import { Avatar } from "@owalter/ui/components/Avatar";
 import { Eyebrow } from "@/components/marketing/Section";
 import { api } from "@/lib/api";
-import { PRACTICE, TESTIMONIALS } from "@/lib/data/site";
+import { PRACTICE } from "@/lib/data/site";
 
 type PanelCopy = { eyebrow: string; title: string; body: string };
 
@@ -20,8 +23,6 @@ const PRACTICE_STATS = [
   { value: "1:1", label: "Every session" },
   { value: "Mon–Fri", label: "8 AM – 7 PM" },
 ];
-
-const REVIEW = TESTIMONIALS[0]!;
 
 /**
  * Split auth layout: a brand-dark panel with the homepage hero's depth, and a
@@ -40,15 +41,32 @@ export function AuthShell({
   panel?: Panel;
   livePanel?: PanelCopy;
 }) {
+  // The first review the practice shows on its site (admin portal, plan §7.1); none if it shows none.
+  const [review, setReview] = useState<Testimonial | null>(null);
+  const showsLivePanel = Boolean(api && livePanel);
+  useEffect(() => {
+    if (!showsLivePanel || !api) return;
+    let current = true;
+    api
+      .publicTestimonials()
+      .then(({ testimonials }) => current && setReview(testimonials[0] ?? null))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [showsLivePanel]);
+
   const panel: Panel | undefined = api
     ? livePanel && {
         ...livePanel,
         stats: PRACTICE_STATS,
-        quote: {
-          text: REVIEW.translation ?? REVIEW.quote,
-          name: REVIEW.name,
-          role: REVIEW.translation ? "Review on orlandowalters.com, translated from Spanish" : "Review on orlandowalters.com",
-        },
+        quote: review
+          ? {
+              text: review.translation ?? review.quote,
+              name: review.name,
+              role: review.translation ? "Review on orlandowalters.com, translated" : "Review on orlandowalters.com",
+            }
+          : undefined,
       }
     : demoPanel;
 

@@ -3,6 +3,10 @@ import {
   accountSessionsResponseSchema,
   adminArticleResponseSchema,
   adminArticlesResponseSchema,
+  adminFaqResponseSchema,
+  adminFaqsResponseSchema,
+  adminTestimonialResponseSchema,
+  adminTestimonialsResponseSchema,
   adminContactRequestResponseSchema,
   adminContactRequestsResponseSchema,
   adminDeleteUserResponseSchema,
@@ -26,6 +30,7 @@ import {
   notificationsResponseSchema,
   notificationsUnreadResponseSchema,
   okResponseSchema,
+  publicTestimonialsResponseSchema,
   programResponseSchema,
   programsResponseSchema,
   publicBookingResponseSchema,
@@ -40,6 +45,9 @@ import {
   type AccountUpdateInput,
   type ArticleInput,
   type ArticlePublishInput,
+  type FaqInput,
+  type ReorderInput,
+  type TestimonialInput,
   type AdminContactRequestsQuery,
   type AdminDeleteUserInput,
   type AdminLoginInput,
@@ -111,7 +119,7 @@ export function createApiClient(baseUrl: string) {
   async function request<T>(
     path: string,
     parser: Parser<T> | null,
-    init: { method?: "GET" | "POST" | "PUT"; body?: unknown } = {},
+    init: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown } = {},
   ): Promise<T> {
     let res: Response;
     try {
@@ -176,6 +184,8 @@ export function createApiClient(baseUrl: string) {
     publicBooking: () => request("/public/booking", publicBookingResponseSchema),
     publicSlots: (therapistId: string, q: PublicSlotsQuery) =>
       request(`/public/therapists/${therapistId}/slots${query(q)}`, slotsResponseSchema),
+    /** The reviews the practice shows on its website, in its order. */
+    publicTestimonials: () => request("/public/testimonials", publicTestimonialsResponseSchema),
     /** The website's contact form. Answers "sent" even when it quietly drops spam. */
     sendContact: (input: ContactInput) => request("/contact", okResponseSchema, { method: "POST", body: input }),
     therapists: () => request("/therapists", therapistsResponseSchema),
@@ -283,6 +293,25 @@ export function createApiClient(baseUrl: string) {
       request(`/admin/articles/${id}/publish`, adminArticleResponseSchema, { method: "POST", body: input }),
     adminUnpublishArticle: (id: string) =>
       request(`/admin/articles/${id}/unpublish`, adminArticleResponseSchema, { method: "POST" }),
+
+    /** The website's reviews (admins), hidden ones included, in the site's order. */
+    adminTestimonials: () => request("/admin/testimonials", adminTestimonialsResponseSchema),
+    adminCreateTestimonial: (input: TestimonialInput) =>
+      request("/admin/testimonials", adminTestimonialResponseSchema, { method: "POST", body: input }),
+    adminUpdateTestimonial: (id: string, input: TestimonialInput) =>
+      request(`/admin/testimonials/${id}`, adminTestimonialResponseSchema, { method: "PUT", body: input }),
+    /** Every review's id, in the new order. */
+    adminReorderTestimonials: (input: ReorderInput) =>
+      request("/admin/testimonials/order", adminTestimonialsResponseSchema, { method: "PUT", body: input }),
+    adminDeleteTestimonial: (id: string) => request(`/admin/testimonials/${id}`, okResponseSchema, { method: "DELETE" }),
+
+    /** The home page's questions (admins), hidden ones included, in the site's order. */
+    adminFaqs: () => request("/admin/faqs", adminFaqsResponseSchema),
+    adminCreateFaq: (input: FaqInput) => request("/admin/faqs", adminFaqResponseSchema, { method: "POST", body: input }),
+    adminUpdateFaq: (id: string, input: FaqInput) => request(`/admin/faqs/${id}`, adminFaqResponseSchema, { method: "PUT", body: input }),
+    /** Every question's id, in the new order. */
+    adminReorderFaqs: (input: ReorderInput) => request("/admin/faqs/order", adminFaqsResponseSchema, { method: "PUT", body: input }),
+    adminDeleteFaq: (id: string) => request(`/admin/faqs/${id}`, okResponseSchema, { method: "DELETE" }),
 
     /** The practice's exercise library (admins), retired ones included. */
     adminExercises: () => request("/admin/exercises", exercisesResponseSchema),

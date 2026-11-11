@@ -127,9 +127,11 @@ export async function seedDevData(dataBox: SecretBox) {
     ]);
   }
 
-  // The blog, as the old site had it (plan §5.3): the public site reads it from here (§7.3).
+  // The blog, reviews and FAQs, as the old site had them (plan §5.3): the public site reads them from here (§7.3).
   const { importArticles } = await import("../content/import-articles.js");
   await importArticles();
+  const { importSiteContent } = await import("../content/import-site-content.js");
+  await importSiteContent();
 
   if (await Appointment.exists({ patientId })) return;
   const book = (startsAt: Date, status: "confirmed" | "requested" | "completed", reason: string) => ({

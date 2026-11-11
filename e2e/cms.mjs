@@ -1,4 +1,5 @@
-// The blog in the admin portal, published to the live site without a redeploy (plan §7.1, §7.3).
+// The website's content in the admin portal (blog, reviews, FAQs), published to the live site
+// without a redeploy (plan §7.1, §7.3).
 // Needs the API to reach the website's revalidation endpoint: start the API with
 // WEB_REVALIDATE_URL=<web>/api/revalidate and REVALIDATE_SECRET, and the web app with the same secret.
 //   node cms.mjs shots
@@ -44,6 +45,7 @@ async function fill(page, sel, value) {
 const clickText = (page, text) =>
   page.evaluate((t) => { const el = [...document.querySelectorAll("button,a")].find((b) => b.textContent.trim() === t && !b.disabled && b.offsetParent !== null); if (!el) return false; el.click(); return true; }, text);
 /** A tab's text includes its count ("Scheduled 1"), so match the label at the start; true once it's the selected one. */
+const hasAll = (page, texts) => page.evaluate((ts) => ts.every((t) => document.body.innerText.includes(t)), texts);
 const clickTab = (page, label) =>
   page.evaluate((l) => { const el = [...document.querySelectorAll("button[aria-pressed]")].find((b) => b.textContent.trim().startsWith(l)); if (!el) return false; el.click(); return true; }, label);
 const tabSelected = (page, label) =>
@@ -82,7 +84,7 @@ async function untilSite(page, path, test, ms = 20000) {
   while (Date.now() - t < ms) {
     const res = await page.goto(`${WEB}${path}`, { waitUntil: "domcontentloaded" });
     const text = await page.evaluate(() => document.body.innerText);
-    if (test(res.status(), text)) return true;
+    if (await test(res.status(), text, page)) return true;
     await sleep(1000);
   }
   return false;
@@ -149,6 +151,101 @@ await waitText(admin, "4 Ways to Avoid Core Muscle Injury");
 await clickTab(admin, "Scheduled");
 check("admin blog: under Scheduled, and the tab says it's selected", (await tabSelected(admin, "Scheduled")) && (await waitText(admin, title)));
 
+// ---------- Reviews and FAQs ----------
+const byLabel = (page, labelText) =>
+  page.evaluate((l) => { const el = [...document.querySelectorAll("button[aria-label]")].find((b) => b.getAttribute("aria-label") === l && !b.disabled); if (!el) return false; el.click(); return true; }, labelText);
+// The home page's later sections use content-visibility: auto, so off-screen text isn't in innerText: read the FAQ's own text.
+const faqText = (page) => page.evaluate(() => document.querySelector("#faq")?.textContent ?? "");
+const firstRow = (page) => page.evaluate(() => document.querySelector("main ul li h2")?.textContent ?? "");
+await admin.goto(`${ADMIN}/website`, { waitUntil: "networkidle2" });
+check(
+  "admin: Website gathers the blog, reviews and FAQs",
+  (await waitText(admin, "Reviews")) && (await hasAll(admin, ["Blog", "FAQs", "Videos", "Planned"])) &&
+    (await admin.evaluate(() => document.querySelector('nav[aria-label="Admin"] a[aria-current="page"]')?.textContent === "Website")),
+);
+await axe(admin, "admin Website");
+
+const question = `Synthetic question ${stamp}?`;
+await admin.goto(`${ADMIN}/faqs`, { waitUntil: "networkidle2" });
+check("admin FAQs: the home page's six questions, in order", (await waitText(admin, "6 of 6 on the website")) && (await firstRow(admin)) === "What happens at a first appointment?");
+check("admin FAQs: still under Website in the menu", await admin.evaluate(() => document.querySelector('nav[aria-label="Admin"] a[aria-current="page"]')?.textContent === "Website"));
+await clickText(admin, "Add question");
+await fill(admin, 'input[name="question"]', question);
+await fill(admin, 'textarea[name="answer"]', "Synthetic answer for the CMS check.");
+check(
+  "editor: the show-on-website switch's knob sits inside its track",
+  await admin.evaluate(() => {
+    const track = document.querySelector('[role="switch"]').getBoundingClientRect();
+    const knob = document.querySelector('[role="switch"] span').getBoundingClientRect();
+    return knob.left >= track.left && knob.right <= track.right;
+  }),
+);
+await axe(admin, "FAQ editor");
+await clickText(admin, "Save");
+check("admin FAQs: added at the end", (await waitText(admin, "Question added")) && (await waitText(admin, "7 of 7 on the website")));
+check("website: the new question is on the home page", await untilSite(visitor, "/", async (s, t, page) => (await faqText(page)).includes(question)));
+for (let i = 0; i < 6; i++) {
+  await byLabel(admin, `Move "${question}" up`);
+  await sleep(700);
+}
+check("admin FAQs: moved to the top", (await firstRow(admin)) === question);
+check(
+  "website: and it's the first question there",
+  await untilSite(visitor, "/", (s, t, page) => page.evaluate((q) => document.querySelector("#faq button")?.textContent.includes(q) ?? false, question)),
+);
+await byLabel(admin, `Edit "${question}"`);
+await admin.waitForSelector('[role="switch"]');
+await admin.click('[role="switch"]');
+await clickText(admin, "Save");
+check("admin FAQs: hidden", (await waitText(admin, "Hidden: only admins see it")) && (await waitText(admin, "6 of 7 on the website")));
+check(
+  "website: a hidden question is off the home page",
+  await untilSite(visitor, "/", async (s, t, page) => {
+    const faq = await faqText(page);
+    return s === 200 && !faq.includes(question) && faq.includes("What happens at a first appointment?");
+  }),
+);
+await byLabel(admin, `Edit "${question}"`);
+await clickText(admin, "Delete");
+await clickText(admin, "Yes, delete it");
+check("admin FAQs: deleted, the old order back", (await waitText(admin, "6 of 6 on the website")) && (await firstRow(admin)) === "What happens at a first appointment?");
+
+const reviewer = `Synthetic Reviewer ${stamp}`;
+await admin.goto(`${ADMIN}/reviews`, { waitUntil: "networkidle2" });
+check("admin reviews: the three published reviews", (await waitText(admin, "3 of 3 on the website")) && (await firstRow(admin)) === "Shanni P.");
+await clickText(admin, "Add review");
+await fill(admin, 'input[name="name"]', reviewer);
+await admin.select('select[name="language"]', "es");
+await fill(admin, 'textarea[name="quote"]', "Reseña sintética para la prueba del CMS.");
+await clickText(admin, "Save");
+check("admin reviews: one not in English needs its translation", await waitText(admin, "Add an English translation"));
+await fill(admin, 'textarea[name="translation"]', "Synthetic review for the CMS check.");
+await axe(admin, "review editor");
+await clickText(admin, "Save");
+check("admin reviews: added", (await waitText(admin, "Review added")) && (await waitText(admin, "4 of 4 on the website")));
+check("website: the Reviews page shows it, with its translation", await untilSite(visitor, "/reviews", (s, t) => t.includes(reviewer) && t.includes("Synthetic review for the CMS check.")));
+check("website: sign-in shows the first review", await untilSite(visitor, "/login", (s, t, page) => page.waitForFunction(() => document.body.innerText.includes("Shanni P."), { timeout: 8000 }).then(() => true, () => false)));
+await byLabel(admin, "Edit the review by Shanni P.");
+await admin.waitForSelector('[role="switch"]');
+await admin.click('[role="switch"]');
+await clickText(admin, "Save");
+await waitText(admin, "3 of 4 on the website");
+check(
+  "website: hide the first review, and sign-in shows the next",
+  await untilSite(visitor, "/login", (s, t, page) => page.waitForFunction(() => document.body.innerText.includes("Esa O.") && !document.body.innerText.includes("Shanni P."), { timeout: 8000 }).then(() => true, () => false)),
+);
+await byLabel(admin, "Edit the review by Shanni P.");
+await admin.waitForSelector('[role="switch"]');
+await admin.click('[role="switch"]');
+await clickText(admin, "Save");
+await waitText(admin, "4 of 4 on the website");
+await byLabel(admin, `Edit the review by ${reviewer}`);
+await clickText(admin, "Delete");
+await clickText(admin, "Yes, delete it");
+check("admin reviews: shown again, the synthetic one deleted", (await waitText(admin, "3 of 3 on the website")) && (await firstRow(admin)) === "Shanni P.");
+check("website: the Reviews page is back to the published three", await untilSite(visitor, "/reviews", (s, t) => !t.includes(reviewer) && t.includes("Shanni P.") && t.includes("Judy N.")));
+await axe(admin, "admin reviews");
+
 // ---------- Phones ----------
 const phone = await session(375);
 check("admin signs in on a phone", await adminSignIn(phone));
@@ -156,6 +253,10 @@ await phone.goto(`${ADMIN}/blog/edit`, { waitUntil: "networkidle2" });
 await phone.waitForSelector('input[name="title"]', { timeout: 15000 });
 await overflow(phone, "article editor");
 await axe(phone, "article editor on a phone");
+await phone.goto(`${ADMIN}/reviews`, { waitUntil: "networkidle2" });
+await waitText(phone, "Shanni P.");
+await overflow(phone, "admin reviews");
+await axe(phone, "admin reviews on a phone");
 
 check("no browser errors", browserErrors.length === 0, browserErrors.slice(0, 3).join(" | "));
 await browser.close();

@@ -45,7 +45,7 @@ export function ReviewSpotlight({ reviews }: { reviews: Testimonial[] }) {
         {/* Every review at a glance, so it's clear there's more than one. */}
         <ul className="hidden gap-2 lg:grid">
           {reviews.map((r, i) => (
-            <li key={r.name}>
+            <li key={`${r.name}-${i}`}>
               <button
                 type="button"
                 aria-pressed={i === index}

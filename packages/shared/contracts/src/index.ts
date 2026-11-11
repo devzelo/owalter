@@ -994,6 +994,74 @@ export function articleTextToBlocks(text: string): ArticleBlock[] {
     });
 }
 
+/* ---- Content: reviews and FAQs (plan §7.1) ---- */
+
+/**
+ * Short website lists the practice keeps in order: the reviews shown on the
+ * site and the home page's questions. Hidden items stay in the admin portal.
+ */
+export const reorderInputSchema = z.object({ ids: z.array(objectIdSchema).min(1).max(200) });
+export type ReorderInput = z.infer<typeof reorderInputSchema>;
+
+const listItemAdminFields = { id: z.string(), published: z.boolean(), updatedAt: z.string() };
+
+export const TESTIMONIAL_LANGUAGES = ["en", "es"] as const;
+export const TESTIMONIAL_LANGUAGE_LABELS: Record<(typeof TESTIMONIAL_LANGUAGES)[number], string> = { en: "English", es: "Spanish" };
+
+export const testimonialSchema = z.object({
+  name: z.string(),
+  quote: z.string(),
+  language: z.enum(TESTIMONIAL_LANGUAGES),
+  /** An English rendering, for a review written in another language. */
+  translation: z.string().nullable(),
+});
+export type Testimonial = z.infer<typeof testimonialSchema>;
+
+export const publicTestimonialsResponseSchema = z.object({ testimonials: z.array(testimonialSchema) });
+export type PublicTestimonialsResponse = z.infer<typeof publicTestimonialsResponseSchema>;
+
+export const adminTestimonialSchema = testimonialSchema.extend(listItemAdminFields);
+export type AdminTestimonial = z.infer<typeof adminTestimonialSchema>;
+export const adminTestimonialsResponseSchema = z.object({ testimonials: z.array(adminTestimonialSchema) });
+export type AdminTestimonialsResponse = z.infer<typeof adminTestimonialsResponseSchema>;
+export const adminTestimonialResponseSchema = z.object({ testimonial: adminTestimonialSchema });
+export type AdminTestimonialResponse = z.infer<typeof adminTestimonialResponseSchema>;
+
+export const testimonialInputSchema = z
+  .object({
+    name: z.string().trim().min(1, "Add the reviewer's name, as they agreed to be shown").max(80),
+    quote: z.string().trim().min(10, "Add the review, in the reviewer's own words").max(1200),
+    language: z.enum(TESTIMONIAL_LANGUAGES, { error: "Pick the language it's written in" }),
+    translation: z.string().trim().max(1200).nullable().default(null),
+    published: z.boolean(),
+  })
+  .transform((t) => ({ ...t, translation: t.language === "en" ? null : t.translation || null }))
+  .refine((t) => t.language === "en" || Boolean(t.translation), {
+    message: "Add an English translation: the site shows it under the original",
+    path: ["translation"],
+  });
+export type TestimonialInput = z.input<typeof testimonialInputSchema>;
+
+export const faqSchema = z.object({ question: z.string(), answer: z.string() });
+export type Faq = z.infer<typeof faqSchema>;
+
+export const publicFaqsResponseSchema = z.object({ faqs: z.array(faqSchema) });
+export type PublicFaqsResponse = z.infer<typeof publicFaqsResponseSchema>;
+
+export const adminFaqSchema = faqSchema.extend(listItemAdminFields);
+export type AdminFaq = z.infer<typeof adminFaqSchema>;
+export const adminFaqsResponseSchema = z.object({ faqs: z.array(adminFaqSchema) });
+export type AdminFaqsResponse = z.infer<typeof adminFaqsResponseSchema>;
+export const adminFaqResponseSchema = z.object({ faq: adminFaqSchema });
+export type AdminFaqResponse = z.infer<typeof adminFaqResponseSchema>;
+
+export const faqInputSchema = z.object({
+  question: z.string().trim().min(5, "Write the question").max(200),
+  answer: z.string().trim().min(10, "Write the answer").max(2000),
+  published: z.boolean(),
+});
+export type FaqInput = z.input<typeof faqInputSchema>;
+
 /* ---- Admin: user accounts ---- */
 
 export const ACCOUNT_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;

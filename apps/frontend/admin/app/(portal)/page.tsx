@@ -2,47 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  ArrowRight,
-  CalendarDays,
-  FileText,
-  Hourglass,
-  Image as ImageIcon,
-  Inbox,
-  Info,
-  LayoutTemplate,
-  Library,
-  MessageSquareQuote,
-  Mic,
-  Stethoscope,
-  Users,
-  Video,
-  Dumbbell,
-  type LucideIcon,
-} from "lucide-react";
-import { Badge } from "@owalter/ui/components/Badge";
+import { ArrowRight, Hourglass, Inbox, Info, type LucideIcon } from "lucide-react";
 import { Band, BandEyebrow, BandTitle } from "@owalter/ui/components/Band";
-import { Card } from "@owalter/ui/components/Card";
 import { firstName } from "@owalter/ui/lib/utils";
 import { useAdminSession } from "@/components/AdminGate";
+import { MODULES, ModuleGrid } from "@/components/Modules";
 import { api } from "@/lib/api";
-
-/* The modules the admin portal must cover (Development Agreement §3.5.1).
-   Those with an href are built; the rest get their own screen as they are. */
-const MODULES: { title: string; body: string; icon: LucideIcon; href?: string }[] = [
-  { title: "Users", body: "Approve therapists, suspend and reactivate accounts", icon: Users, href: "/users" },
-  { title: "Website messages", body: "Read and handle messages from the contact form", icon: Inbox, href: "/messages" },
-  { title: "Pages", body: "Website pages and page content", icon: LayoutTemplate },
-  { title: "Blog", body: "Create, edit, schedule, publish and unpublish articles", icon: FileText, href: "/blog" },
-  { title: "Videos", body: "Videos and video categories", icon: Video },
-  { title: "Podcasts", body: "Podcasts and episodes", icon: Mic },
-  { title: "Programs & exercises", body: "The exercise library therapists build home programs from", icon: Dumbbell, href: "/exercises" },
-  { title: "Providers", body: "Therapist and doctor profiles", icon: Stethoscope },
-  { title: "Testimonials & FAQs", body: "Social proof and common questions", icon: MessageSquareQuote },
-  { title: "Resource Hub", body: "Curate the combined resources area", icon: Library },
-  { title: "Media library", body: "Images and other uploaded media", icon: ImageIcon },
-  { title: "Appointments", body: "Overview of bookings across the practice", icon: CalendarDays },
-];
 
 export default function AdminHome() {
   const { user } = useAdminSession();
@@ -129,35 +94,7 @@ export default function AdminHome() {
         <span aria-hidden className="h-px w-6 bg-accent" />
         Modules
       </h2>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {MODULES.map((m) => {
-          const content = (
-            <Card hover={Boolean(m.href)} className="flex h-full items-start gap-4 p-5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-                <m.icon size={20} aria-hidden />
-              </span>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-display text-base font-bold">{m.title}</h3>
-                  {m.href ? <Badge tone="mint">Live</Badge> : <Badge>Planned</Badge>}
-                </div>
-                <p className="mt-1 text-sm text-ink-500">{m.body}</p>
-              </div>
-            </Card>
-          );
-          return (
-            <li key={m.title} className="min-w-0">
-              {m.href ? (
-                <Link href={m.href} className="block h-full rounded-2xl">
-                  {content}
-                </Link>
-              ) : (
-                content
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <ModuleGrid modules={MODULES} />
     </>
   );
 }

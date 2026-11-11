@@ -318,7 +318,7 @@ Build in this order, re-enabling each screen hidden in §1 as it lands:
 
 ## §7 Admin portal and CMS, 12–15 days
 
-**Status (2026-11-05):** in progress on branch `section-7/admin-cms`.
+**Status (2026-11-11):** in progress. The blog is on `section-7/admin-cms`; reviews and FAQs are on `section-7/site-content`, which builds on it.
 
 - **7.1 and 7.3 done for the blog:**
   - **Admin portal.** The Blog screen lists published, scheduled and draft articles. Admins write an article as plain text with a few marks and a preview, then save a draft, publish now, schedule a date, edit a live article or take it off the website.
@@ -328,7 +328,15 @@ Build in this order, re-enabling each screen hidden in §1 as it lands:
   - **Fallbacks.** The demo export and a build that can't reach the API use the JSON snapshot.
   - **Verification.** 237 API tests and the new 27-check `e2e/cms.mjs`: published, edited and taken-down articles show on the live site within seconds, a draft or scheduled article never does, axe finds nothing and there's no sideways scroll at 375. The suite passes under both `next start` and `next dev`, the mode CI uses. The other seven live suites and demo-mode were rerun and pass.
 - **Accessibility fix:** the shared tabs now tell screen readers which one is selected (`aria-pressed`).
-- **Left in 7.1:** pages, videos, podcasts, testimonials, FAQs, the Resource Hub and providers.
+- **7.1 and 7.3 done for reviews and FAQs:**
+  - **Admin portal.** A new Website tab gathers everything the public site shows: Blog, Reviews and FAQs, plus the planned modules. Reviews and FAQs are each an ordered list: add, edit, show or hide, move up or down, delete. A review not written in English needs an English translation, which the site shows under the original.
+  - **Website.** The home page (reviews and FAQs, with the FAQ structured data), For patients, Reviews and the sign-in panel read them from the API (`GET /public/testimonials`, `/public/faqs`: the shown ones, in order). A section with nothing to show is left out rather than failing.
+  - **Import.** The three published reviews and the home page's six questions are in `apps/frontend/web/content/`. `content:import` and the dev seed fill each list only while it's empty, so a deleted item never comes back.
+  - **Audit and refresh.** Every change is audited by id (a reorder by count), and refreshes the website only when what it shows changes.
+  - **Verification.** 243 API tests; `e2e/cms.mjs` grows to 52 checks: a new question shows on the home page, moves to first place there, disappears when hidden; a review shows on the Reviews page with its translation; hiding the first review changes the one beside sign-in. Every other suite passes, and demo-mode and the static export use the snapshot.
+- **Fix:** the shared on/off switch drew its knob outside the track (it had no left position, so a button's centring put it off the end). It's pinned now, everywhere the switch is used, and `e2e/cms.mjs` checks it.
+- **Already done elsewhere in §7:** user export and delete (Users screen, built in §3), the audit log viewer, and the exercise library (6.5).
+- **Left in 7.1:** pages, videos, podcasts, the Resource Hub and providers. **Left in 7.4:** the appointment overview. **7.5:** inviting and removing admins (resetting a user's authenticator and password already works).
 - **7.2 needs the client's AWS account** (S3 in us-east-1). Until then, cover images are paths under `/images/` or `https://` links.
 
 | Task | Agr |

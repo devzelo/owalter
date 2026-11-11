@@ -26,6 +26,7 @@ import { createSecretBox } from "./lib/secret-box.js";
 import { publicRoutes } from "./public/routes.js";
 import { contactRoutes } from "./contact/routes.js";
 import { adminArticleRoutes, publicArticleRoutes } from "./content/articles.js";
+import { adminFaqRoutes, adminTestimonialRoutes, publicFaqRoutes, publicTestimonialRoutes } from "./content/site-lists.js";
 import { messageRoutes } from "./messages/routes.js";
 import { notificationRoutes } from "./notifications/routes.js";
 import { adminExerciseRoutes, programRoutes } from "./programs/routes.js";
@@ -178,6 +179,8 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/", programRoutes(dataBox));
   app.route("/admin/exercises", adminExerciseRoutes());
   app.route("/admin/articles", adminArticleRoutes(env));
+  app.route("/admin/testimonials", adminTestimonialRoutes(env));
+  app.route("/admin/faqs", adminFaqRoutes(env));
   app.route("/auth/password", passwordRoutes(mailer, hasher));
   app.route("/auth/admin", adminAuthRoutes(env, box, hasher));
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));
@@ -185,6 +188,8 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/therapist", therapistPatientRoutes(dataBox));
   app.route("/public", publicRoutes(env));
   app.route("/public/articles", publicArticleRoutes());
+  app.route("/public/testimonials", publicTestimonialRoutes());
+  app.route("/public/faqs", publicFaqRoutes());
   app.route("/contact", contactRoutes(env, mailer, hasher, dataBox));
   app.route("/appointments", appointmentRoutes(env, mailer, dataBox));
   app.route("/admin/users", adminUserRoutes(env, mailer, hasher, dataBox));

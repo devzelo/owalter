@@ -1,0 +1,78 @@
+import Link from "next/link";
+import {
+  CalendarDays,
+  Dumbbell,
+  FileText,
+  HelpCircle,
+  Image as ImageIcon,
+  Inbox,
+  LayoutTemplate,
+  Library,
+  MessageSquareQuote,
+  Mic,
+  Stethoscope,
+  Users,
+  Video,
+  type LucideIcon,
+} from "lucide-react";
+import { Badge } from "@owalter/ui/components/Badge";
+import { Card } from "@owalter/ui/components/Card";
+
+type Module = { title: string; body: string; icon: LucideIcon; href?: string; website?: boolean };
+
+/* The modules the admin portal must cover (Development Agreement §3.5.1).
+   Those with an href are built; the rest get their own screen as they are.
+   `website`: what the public site shows, gathered under Website. */
+export const MODULES: Module[] = [
+  { title: "Users", body: "Approve therapists, suspend and reactivate accounts", icon: Users, href: "/users" },
+  { title: "Website messages", body: "Read and handle messages from the contact form", icon: Inbox, href: "/messages" },
+  { title: "Blog", body: "Create, edit, schedule, publish and unpublish articles", icon: FileText, href: "/blog", website: true },
+  { title: "Reviews", body: "The patient reviews the website shows, and their order", icon: MessageSquareQuote, href: "/reviews", website: true },
+  { title: "FAQs", body: "The questions and answers on the home page", icon: HelpCircle, href: "/faqs", website: true },
+  { title: "Pages", body: "Website pages and page content", icon: LayoutTemplate, website: true },
+  { title: "Videos", body: "Videos and video categories", icon: Video, website: true },
+  { title: "Podcasts", body: "Podcasts and episodes", icon: Mic, website: true },
+  { title: "Providers", body: "Therapist and doctor profiles", icon: Stethoscope, website: true },
+  { title: "Resource Hub", body: "Curate the combined resources area", icon: Library, website: true },
+  { title: "Media library", body: "Images and other uploaded media", icon: ImageIcon, website: true },
+  { title: "Programs & exercises", body: "The exercise library therapists build home programs from", icon: Dumbbell, href: "/exercises" },
+  { title: "Appointments", body: "Overview of bookings across the practice", icon: CalendarDays },
+];
+
+/** The website's own screens: the Website tab is current on each of them. */
+export const WEBSITE_PATHS = ["/website", ...MODULES.filter((m) => m.website && m.href).map((m) => m.href!)];
+
+/** Module cards: a built one opens its screen; a planned one says so. */
+export function ModuleGrid({ modules }: { modules: Module[] }) {
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {modules.map((m) => {
+        const content = (
+          <Card hover={Boolean(m.href)} className="flex h-full items-start gap-4 p-5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
+              <m.icon size={20} aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-display text-base font-bold">{m.title}</h3>
+                {m.href ? <Badge tone="mint">Live</Badge> : <Badge>Planned</Badge>}
+              </div>
+              <p className="mt-1 text-sm text-ink-500">{m.body}</p>
+            </div>
+          </Card>
+        );
+        return (
+          <li key={m.title} className="min-w-0">
+            {m.href ? (
+              <Link href={m.href} className="block h-full rounded-2xl">
+                {content}
+              </Link>
+            ) : (
+              content
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
