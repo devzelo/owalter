@@ -217,6 +217,19 @@ export const changePasswordInputSchema = z
   });
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
 
+/** An admin changing their own password: the current one and an authenticator code, as at sign-in. */
+export const adminChangePasswordInputSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password").max(200),
+    newPassword: newPasswordSchema,
+    code: sixDigitCodeSchema,
+  })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    path: ["newPassword"],
+    message: "Choose a new password, not the one you have now",
+  });
+export type AdminChangePasswordInput = z.infer<typeof adminChangePasswordInputSchema>;
+
 /** One signed-in browser. `current` is the one making the request. */
 export const accountSessionSchema = z.object({
   id: z.string(),

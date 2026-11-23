@@ -81,6 +81,7 @@ import {
   type AuditQuery,
   type AuthResponse,
   type ChangePasswordInput,
+  type AdminChangePasswordInput,
   type ClinicalNoteInput,
   type ClinicalNoteUpdate,
   type ConfirmAppointmentInput,
@@ -195,6 +196,9 @@ export function createApiClient(baseUrl: string) {
       request("/auth/admin/login", authResponseSchema, { method: "POST", body: input }),
     adminLogout: () => request<void>("/auth/admin/logout", null, { method: "POST" }),
     adminMe: () => currentUser("/auth/admin/me"),
+    /** An admin's own password: needs the current one and an authenticator code; signs out the admin's other browsers. */
+    adminChangePassword: (input: AdminChangePasswordInput) =>
+      request("/auth/admin/password", okResponseSchema, { method: "POST", body: input }),
 
     signup: (input: SignupInput) => request("/auth/signup", okResponseSchema, { method: "POST", body: input }),
     verifyEmail: (input: VerifyEmailInput) =>

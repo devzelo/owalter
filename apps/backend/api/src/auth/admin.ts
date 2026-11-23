@@ -1,17 +1,19 @@
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { zValidator } from "@hono/zod-validator";
-import { adminLoginInputSchema, type AuthResponse } from "@owalter/contracts";
-import { AdminUser, verifyAgainstDummy, verifyPassword } from "@owalter/db";
+import { adminChangePasswordInputSchema, adminLoginInputSchema, type AuthResponse, type OkResponse } from "@owalter/contracts";
+import { AdminUser, WebSession, hashPassword, verifyAgainstDummy, verifyPassword } from "@owalter/db";
 import type { Env } from "../env.js";
 import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
 import type { Hasher } from "../lib/identifiers.js";
+import type { Mailer } from "../lib/mailer.js";
+import { NOTICES, sendNotice } from "../lib/notices.js";
 import * as limiter from "../lib/rate-limit.js";
 import type { SecretBox } from "../lib/secret-box.js";
 import { requireRole } from "./middleware.js";
-import { ADMIN_SESSION_COOKIE, createSession, revokeSession, sessionCookieOptions } from "./session.js";
+import { ADMIN_SESSION_COOKIE, createSession, hashToken, revokeSession, sessionCookieOptions } from "./session.js";
 import { verifyTotp } from "./totp.js";
 import { validationHook } from "./validation.js";
 
@@ -30,6 +32,9 @@ export const ADMIN_LOGIN_LIMITS = {
   codeWindowSeconds: 60 * 60,
 } as const;
 
+/** Wrong current passwords or codes when an admin changes their password, per account. */
+export const ADMIN_PASSWORD_CHANGE_LIMITS = { failures: 5, windowSeconds: 15 * 60 } as const;
+
 /** One message for every failure, so it never says which of the three factors was wrong. */
 const INVALID = "Email, password or authenticator code is incorrect.";
 const TOO_MANY = "Too many sign-in attempts. Please wait and try again.";
@@ -38,7 +43,7 @@ const TOO_MANY = "Too many sign-in attempts. Please wait and try again.";
  * Admin sign-in: password **and** authenticator code, every time — MFA is
  * on by default for admin accounts (Development Agreement §11.1).
  */
-export function adminAuthRoutes(env: Env, box: SecretBox, hasher: Hasher) {
+export function adminAuthRoutes(env: Env, box: SecretBox, hasher: Hasher, mailer: Mailer) {
   const r = new Hono<AppEnv>();
 
   r.post("/login", zValidator("json", adminLoginInputSchema, validationHook), async (c) => {
@@ -129,6 +134,51 @@ export function adminAuthRoutes(env: Env, box: SecretBox, hasher: Hasher) {
     }
     deleteCookie(c, ADMIN_SESSION_COOKIE, { path: "/" });
     return c.body(null, 204);
+  });
+
+  /**
+   * An admin changes their own password (QA S2): the current password and an
+   * authenticator code, as at sign-in. Every other browser signed in to the
+   * account is signed out, and the admin is emailed a notice.
+   */
+  r.post("/password", requireRole("admin"), zValidator("json", adminChangePasswordInputSchema, validationHook), async (c) => {
+    const viewer = c.get("user")!;
+    const { currentPassword, newPassword, code } = c.req.valid("json");
+    const tries = [{ key: `adminpw:${viewer.id}`, max: ADMIN_PASSWORD_CHANGE_LIMITS.failures, windowSeconds: ADMIN_PASSWORD_CHANGE_LIMITS.windowSeconds }];
+    const { blocked, firstRefusal } = await limiter.reserve(tries);
+    if (blocked) {
+      if (firstRefusal) await audit(c, { action: "admin.password_change", outcome: "denied", meta: { reason: "rate_limited" } });
+      fail(429, "rate_limited", "Too many attempts. Please wait 15 minutes and try again.");
+    }
+
+    const WRONG = "That isn't your current password, or the code didn't match. Please try again.";
+    const admin = await AdminUser.findById(viewer.id).select("+password +totpSecretEnc +totpLastStep email").lean();
+    if (!admin || !(await verifyPassword(currentPassword, admin.password))) {
+      await audit(c, { action: "admin.password_change", outcome: "failure", meta: { reason: "bad_password" } });
+      fail(400, "invalid_credentials", WRONG);
+    }
+    const step = verifyTotp(box.open(admin.totpSecretEnc), code, admin.totpLastStep ?? 0);
+    if (step === null) {
+      await audit(c, { action: "admin.password_change", outcome: "failure", meta: { reason: "bad_code" } });
+      fail(400, "invalid_credentials", WRONG);
+    }
+    // The code's time step is claimed with the change, so it can't be replayed.
+    const changed = await AdminUser.updateOne(
+      { _id: admin._id, $or: [{ totpLastStep: { $lt: step } }, { totpLastStep: { $exists: false } }] },
+      { $set: { totpLastStep: step, password: await hashPassword(newPassword) } },
+    );
+    if (changed.modifiedCount !== 1) {
+      await audit(c, { action: "admin.password_change", outcome: "failure", meta: { reason: "code_reused" } });
+      fail(400, "invalid_credentials", "That code was already used. Wait for the next one and try again.");
+    }
+    await limiter.release(tries);
+
+    const current = getCookie(c, ADMIN_SESSION_COOKIE);
+    const { deletedCount } = await WebSession.deleteMany({ userId: admin._id, tokenHash: { $ne: current ? hashToken(current) : "" } });
+    await audit(c, { action: "admin.password_change", outcome: "success", meta: { signedOut: deletedCount } });
+    sendNotice(mailer, admin.email, NOTICES.adminPasswordChanged());
+    const body: OkResponse = { ok: true };
+    return c.json(body);
   });
 
   r.get("/me", requireRole("admin"), (c) => {

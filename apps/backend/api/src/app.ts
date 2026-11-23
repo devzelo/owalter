@@ -198,8 +198,8 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/admin/team", adminTeamRoutes(env, mailer, hasher, box));
   app.route("/admin/appointments", adminAppointmentRoutes(mailer));
   app.route("/auth/password", passwordRoutes(mailer, hasher));
-  app.route("/auth/admin/setup", adminSetupRoutes(env, hasher, box));
-  app.route("/auth/admin", adminAuthRoutes(env, box, hasher));
+  app.route("/auth/admin/setup", adminSetupRoutes(env, mailer, hasher, box));
+  app.route("/auth/admin", adminAuthRoutes(env, box, hasher, mailer));
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));
   app.route("/", therapistRoutes());
   app.route("/therapist", therapistPatientRoutes(dataBox));

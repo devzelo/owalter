@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KeyRound, MailPlus, ShieldCheck, UserMinus, UserPlus, X } from "lucide-react";
+import { KeyRound, LockKeyhole, MailPlus, ShieldCheck, UserMinus, UserPlus, X } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
-import { ADMIN_SETUP_HOURS, adminInviteInputSchema, type AdminTeamMember, type AdminTeamResponse } from "@owalter/contracts";
+import { ADMIN_SETUP_HOURS, adminChangePasswordInputSchema, adminInviteInputSchema, type AdminTeamMember, type AdminTeamResponse } from "@owalter/contracts";
 import { Avatar } from "@owalter/ui/components/Avatar";
 import { Badge } from "@owalter/ui/components/Badge";
 import { EmptyState, PageHeading } from "@owalter/ui/components/Bits";
@@ -14,7 +14,9 @@ import { Modal } from "@owalter/ui/components/Modal";
 import { useToast } from "@owalter/ui/components/Toast";
 import { api } from "@/lib/api";
 
-type Confirm = { admin: AdminTeamMember; action: "authenticator" | "remove" };
+type Confirm = { admin: AdminTeamMember; action: "authenticator" | "remove" | "restore" };
+type PasswordForm = { currentPassword: string; newPassword: string; code: string };
+const NO_PASSWORD: PasswordForm = { currentPassword: "", newPassword: "", code: "" };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -30,6 +32,12 @@ const CONFIRM = {
     title: "Remove their access?",
     body: (a: AdminTeamMember) => `${a.name} is signed out now and can't sign in until an admin gives access back. Their account and history stay.`,
     button: "Remove access",
+  },
+  restore: {
+    title: "Give their access back?",
+    body: (a: AdminTeamMember) =>
+      `${a.name} can sign in again once they set up a new authenticator: a link goes to ${a.email}, and they'll need their password. Their old authenticator doesn't come back.`,
+    button: "Give access back",
   },
 } as const;
 
@@ -47,6 +55,10 @@ export default function TeamPage() {
   const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [busy, setBusy] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [password, setPassword] = useState<PasswordForm>(NO_PASSWORD);
+  const [passwordErrors, setPasswordErrors] = useState<Partial<Record<keyof PasswordForm, string>>>({});
+  const [passwordError, setPasswordError] = useState<string>();
 
   const failed = (err: unknown) => {
     if (err instanceof ApiError && err.status === 401) {
@@ -103,8 +115,43 @@ export default function TeamPage() {
     const ok =
       action === "remove"
         ? await run(() => api!.adminRemoveAdmin(a.id), { title: "Access removed", body: `${a.name} is signed out.` })
-        : await run(() => api!.adminResetAuthenticator(a.id), { title: "Authenticator reset", body: `A setup link went to ${a.email}.` });
+        : action === "restore"
+          ? await run(() => api!.adminRestoreAdmin(a.id), { title: "Access given back", body: `A link to set up a new authenticator went to ${a.email}.` })
+          : await run(() => api!.adminResetAuthenticator(a.id), { title: "Authenticator reset", body: `A setup link went to ${a.email}.` });
     if (ok) setConfirm(null);
+  };
+
+  const closePassword = () => {
+    setChangingPassword(false);
+    setPassword(NO_PASSWORD);
+    setPasswordErrors({});
+    setPasswordError(undefined);
+  };
+
+  /** Your own password: the current one and an authenticator code; your other browsers are signed out. */
+  const changePassword = async () => {
+    if (!api) return;
+    setPasswordError(undefined);
+    const parsed = adminChangePasswordInputSchema.safeParse(password);
+    if (!parsed.success) {
+      const next: typeof passwordErrors = {};
+      for (const issue of parsed.error.issues) next[String(issue.path[0]) as keyof PasswordForm] ??= issue.message;
+      setPasswordErrors(next);
+      return;
+    }
+    setPasswordErrors({});
+    setBusy(true);
+    try {
+      await api.adminChangePassword(parsed.data);
+      closePassword();
+      toast({ title: "Password changed", body: "Any other browser signed in as you was signed out.", tone: "success" });
+    } catch (err) {
+      const message = failed(err);
+      if (message) setPasswordError(message);
+      setPassword((f) => ({ ...f, code: "" }));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -145,10 +192,16 @@ export default function TeamPage() {
                       {a.status === "suspended" && <Badge tone="rose">Access removed</Badge>}
                       {a.authenticatorReset && <Badge tone="amber">Setting up a new authenticator</Badge>}
                     </div>
-                    <p className="mt-0.5 text-xs text-ink-500">
+                    <p className="mt-0.5 text-xs text-ink-500 [overflow-wrap:anywhere]">
                       {a.email} · {a.lastLoginAt ? `last signed in ${when(a.lastLoginAt)}` : "never signed in"}
                     </p>
                   </div>
+                  {a.you && (
+                    <Button variant="ghost" size="sm" disabled={busy} onClick={() => setChangingPassword(true)}>
+                      <LockKeyhole size={13} aria-hidden />
+                      Change your password
+                    </Button>
+                  )}
                   {!a.you && (
                     <div className="flex flex-wrap gap-2">
                       {a.status === "active" ? (
@@ -167,7 +220,7 @@ export default function TeamPage() {
                           variant="outline"
                           size="sm"
                           disabled={busy}
-                          onClick={() => void run(() => api!.adminRestoreAdmin(a.id), { title: "Access given back", body: `${a.name} can sign in again.` })}
+                          onClick={() => setConfirm({ admin: a, action: "restore" })}
                           aria-label={`Give ${a.name} access again`}
                         >
                           Give access back
@@ -190,7 +243,7 @@ export default function TeamPage() {
                   <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4 sm:p-5">
                     <div className="min-w-[12rem] flex-1">
                       <h2 className="font-display text-base font-bold">{i.name}</h2>
-                      <p className="mt-0.5 text-xs text-ink-500">
+                      <p className="mt-0.5 text-xs text-ink-500 [overflow-wrap:anywhere]">
                         {i.email} · sent {day(i.createdAt)} · works until {when(i.expiresAt)}
                       </p>
                     </div>
@@ -243,13 +296,73 @@ export default function TeamPage() {
             <Button variant="ghost" size="md" onClick={() => setConfirm(null)}>
               Keep as is
             </Button>
-            <Button variant="danger" size="md" disabled={busy} onClick={() => void confirmAction()}>
+            <Button variant={confirm?.action === "restore" ? "magenta" : "danger"} size="md" disabled={busy} onClick={() => void confirmAction()}>
               {confirm ? CONFIRM[confirm.action].button : ""}
             </Button>
           </>
         }
       >
         {confirm && <p className="text-sm leading-relaxed text-ink-700">{CONFIRM[confirm.action].body(confirm.admin)}</p>}
+      </Modal>
+
+      <Modal
+        open={changingPassword}
+        onClose={closePassword}
+        title="Change your password"
+        subtitle="You'll need your current password and a code from your authenticator app. Any other browser signed in as you is signed out."
+        footer={
+          <>
+            <Button variant="ghost" size="md" onClick={closePassword}>
+              Cancel
+            </Button>
+            <Button variant="magenta" size="md" disabled={busy} onClick={() => void changePassword()}>
+              {busy ? "Changing…" : "Change password"}
+            </Button>
+          </>
+        }
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void changePassword();
+          }}
+        >
+          {passwordError && (
+            <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              {passwordError}
+            </p>
+          )}
+          <TextInput
+            name="currentPassword"
+            label="Current password"
+            type="password"
+            autoComplete="current-password"
+            value={password.currentPassword}
+            error={passwordErrors.currentPassword}
+            onChange={(e) => setPassword({ ...password, currentPassword: e.target.value })}
+          />
+          <TextInput
+            name="newPassword"
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            value={password.newPassword}
+            error={passwordErrors.newPassword}
+            onChange={(e) => setPassword({ ...password, newPassword: e.target.value })}
+          />
+          <TextInput
+            name="code"
+            label="Authenticator code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            value={password.code}
+            error={passwordErrors.code}
+            onChange={(e) => setPassword({ ...password, code: e.target.value.replace(/\D/g, "") })}
+          />
+          <button type="submit" hidden />
+        </form>
       </Modal>
     </>
   );

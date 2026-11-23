@@ -212,8 +212,23 @@ await clickInDialog(admin, "Remove access");
 check("team: access removed", await waitText(admin, "Access removed"));
 await newcomer.goto(`${ADMIN}/`, { waitUntil: "networkidle2" });
 check("the removed admin is signed out at once", await newcomer.waitForFunction(() => location.pathname === "/login", { timeout: 15000 }).then(() => true, () => false));
+mark = logMark();
 await clickLabel(admin, `Give ${NEW.name} access again`);
-check("team: access given back", await waitText(admin, "can sign in again"));
+check("team: giving access back asks first, and says a new authenticator is needed", await waitText(admin, "Their old authenticator doesn't come back"));
+await clickInDialog(admin, "Give access back");
+check("team: access given back, with a setup link sent", await waitText(admin, "A link to set up a new authenticator went to"));
+const restored = await linkSince(mark, NEW.email);
+const restoredKey = await setUpFrom(newcomer, restored, NEW.password);
+check("restore: a new authenticator key, not the old one", restoredKey !== newKey);
+await clickText(newcomer, "Finish and sign in");
+check("restore: set up again, and signed in", await waitText(newcomer, "Welcome,"));
+
+// ---------- Your own password ----------
+await admin.goto(`${ADMIN}/team`, { waitUntil: "networkidle2" });
+await clickText(admin, "Change your password");
+check("team: you can change your own password, with your authenticator", (await waitText(admin, "Current password")) && (await waitText(admin, "Authenticator code")));
+await axe(admin, "change password dialog");
+await clickInDialog(admin, "Cancel");
 
 // ---------- Phones ----------
 const phone = await session(375);

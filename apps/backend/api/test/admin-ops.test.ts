@@ -104,25 +104,32 @@ describe("inviting an admin (plan §7.5)", () => {
     const start = adminSetupStartResponseSchema.parse(await (await send("POST", "/auth/admin/setup/start", { token })).json());
     expect(start).toMatchObject({ kind: "new", name: NEW.name, email: NEW.email });
     expect(start.otpauthUri).toContain(start.secret);
-    // Opening the link again shows the same secret.
-    expect(adminSetupStartResponseSchema.parse(await (await send("POST", "/auth/admin/setup/start", { token })).json()).secret).toBe(start.secret);
+    // Opening the link again shows a new secret: one copied by whoever opened it first stops working.
+    const again = adminSetupStartResponseSchema.parse(await (await send("POST", "/auth/admin/setup/start", { token })).json());
+    expect(again.secret).not.toBe(start.secret);
+    const stale = await send("POST", "/auth/admin/setup/finish", { token, password: NEW.password, code: totp(start.secret) });
+    expect((await errorOf(stale)).message).toContain("didn't match");
+    expect(await AuditLog.countDocuments({ action: "admin.setup_open", outcome: "success" })).toBe(2);
+    expect(await AuditLog.countDocuments({ action: "admin.setup_complete", outcome: "failure" })).toBe(1);
 
-    expect((await send("POST", "/auth/admin/setup/finish", { token, password: "short", code: totp(start.secret) })).status).toBe(400);
-    const done = await send("POST", "/auth/admin/setup/finish", { token, password: NEW.password, code: totp(start.secret) });
+    expect((await send("POST", "/auth/admin/setup/finish", { token, password: "short", code: totp(again.secret) })).status).toBe(400);
+    const done = await send("POST", "/auth/admin/setup/finish", { token, password: NEW.password, code: totp(again.secret) });
     expect(done.status).toBe(200);
     expect((await send("GET", "/auth/admin/me", undefined, adminCookie(done))).status).toBe(200);
 
     // Used up; and the new admin signs in like any other (with the next code).
     expect((await send("POST", "/auth/admin/setup/start", { token })).status).toBe(400);
     await freshStep(NEW.email);
-    expect((await signIn(NEW.email, NEW.password, start.secret)).status).toBe(200);
+    expect((await signIn(NEW.email, NEW.password, again.secret)).status).toBe(200);
     const team = await teamOf(await send("GET", "/admin/team", undefined, admin));
     expect(team.admins.map((a) => [a.name, a.you])).toEqual([
       [ADMIN.name, true],
       [NEW.name, false],
     ]);
     expect(team.invites).toEqual([]);
-    expect(await AuditLog.countDocuments({ action: { $in: ["admin.team_invite", "admin.setup_complete"] } })).toBe(2);
+    expect(await AuditLog.countDocuments({ action: { $in: ["admin.team_invite", "admin.setup_complete"] }, outcome: "success" })).toBe(2);
+    // The admin who sent it hears that the new admin finished.
+    expect(mail.some((m) => m.to === ADMIN.email && m.text.includes(`${NEW.name} finished setting up`))).toBe(true);
   });
 
   it("stops a link after a few wrong codes, and refuses an existing admin's email", async () => {
@@ -182,14 +189,107 @@ describe("resetting an authenticator and removing access (plan §7.5)", () => {
     await freshStep(NEW.email);
     expect((await signIn(NEW.email, NEW.password, robin.secret)).status).toBe(403);
 
-    await send("POST", `/admin/team/${robin.id}/restore`, undefined, admin);
-    expect((await signIn(NEW.email, NEW.password, robin.secret)).status).toBe(200);
+    // Access comes back only with a new authenticator: the old one may be why they were removed.
+    const restored = await teamOf(await send("POST", `/admin/team/${robin.id}/restore`, undefined, admin));
+    expect(restored.admins.find((a) => a.id === robin.id)).toMatchObject({ status: "active", authenticatorReset: true });
+    await freshStep(NEW.email);
+    expect((await signIn(NEW.email, NEW.password, robin.secret)).status).toBe(401);
+    const { token, text } = linkTo(NEW.email);
+    expect(text).toContain("access to the Owalter admin portal again");
+    const start = adminSetupStartResponseSchema.parse(await (await send("POST", "/auth/admin/setup/start", { token })).json());
+    expect((await send("POST", "/auth/admin/setup/finish", { token, password: NEW.password, code: totp(start.secret) })).status).toBe(200);
+    expect((await send("POST", `/admin/team/${robin.id}/restore`, undefined, admin)).status).toBe(409);
     expect(await AuditLog.countDocuments({ action: { $in: ["admin.team_remove", "admin.team_restore"] }, targetId: robin.id })).toBe(2);
+  });
+
+  for (const action of ["remove", "authenticator"] as const) {
+    it(`${action === "remove" ? "removing an admin" : "resetting an admin's authenticator"} cancels the invitations they sent (QA S1)`, async () => {
+      const robin = await inviteAndSetUp();
+      await send("POST", "/admin/team/invites", { name: "Sky Synthetic", email: "sky.admin@example.com" }, robin.cookie);
+      const { token } = linkTo("sky.admin@example.com");
+      expect((await send("POST", "/auth/admin/setup/start", { token })).status).toBe(200);
+      await send("POST", `/admin/team/${robin.id}/${action}`, undefined, admin);
+      expect((await send("POST", "/auth/admin/setup/start", { token })).status).toBe(400);
+      expect((await teamOf(await send("GET", "/admin/team", undefined, admin))).invites).toEqual([]);
+    });
+  }
+
+  it("an invitation needs its sender to still have access", async () => {
+    const robin = await inviteAndSetUp();
+    await send("POST", "/admin/team/invites", { name: "Sky Synthetic", email: "sky.admin@example.com" }, robin.cookie);
+    const { token } = linkTo("sky.admin@example.com");
+    const start = adminSetupStartResponseSchema.parse(await (await send("POST", "/auth/admin/setup/start", { token })).json());
+    // Suspended some other way than Remove (which would have cancelled the link already).
+    await AdminUser.updateOne({ _id: robin.id }, { $set: { status: "suspended" } });
+    const res = await send("POST", "/auth/admin/setup/finish", { token, password: "Sky-Pass-2026-x", code: totp(start.secret) });
+    expect(res.status).toBe(400);
+    expect(await AdminUser.exists({ email: "sky.admin@example.com" })).toBeNull();
+  });
+
+  it("tells the other admins when someone is invited", async () => {
+    await inviteAndSetUp();
+    mail.length = 0;
+    await send("POST", "/admin/team/invites", { name: "Sky Synthetic", email: "sky.admin@example.com" }, admin);
+    const told = mail.filter((m) => m.subject.includes("who can sign in")).map((m) => m.to);
+    expect(told).toEqual([NEW.email]);
+    expect(mail.find((m) => m.to === NEW.email)!.text).toContain("invited Sky Synthetic (sky.admin@example.com)");
+  });
+
+  it("two admins removing each other at the same moment can't leave nobody with access (QA S9)", async () => {
+    const robin = await inviteAndSetUp();
+    const me = String((await AdminUser.findOne({ email: ADMIN.email }).lean())!._id);
+    const results = await Promise.all([
+      send("POST", `/admin/team/${robin.id}/remove`, undefined, admin),
+      send("POST", `/admin/team/${me}/remove`, undefined, robin.cookie),
+    ]);
+    expect(results.map((r) => r.status)).toContain(409);
+    expect(await AdminUser.countDocuments({ status: { $ne: "suspended" } })).toBeGreaterThanOrEqual(1);
+  });
+
+  it("a link finishes once, even from two tabs at the same moment (QA DB12)", async () => {
+    await send("POST", "/admin/team/invites", { name: NEW.name, email: NEW.email }, admin);
+    const { token } = linkTo(NEW.email);
+    const start = adminSetupStartResponseSchema.parse(await (await send("POST", "/auth/admin/setup/start", { token })).json());
+    const body = { token, password: NEW.password, code: totp(start.secret) };
+    const results = await Promise.all([send("POST", "/auth/admin/setup/finish", body), send("POST", "/auth/admin/setup/finish", body)]);
+    expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+    expect(await AdminUser.countDocuments({ email: NEW.email })).toBe(1);
   });
 
   it("is for admins only", async () => {
     expect((await send("GET", "/admin/team")).status).toBe(401);
     expect((await send("POST", "/admin/team/invites", { name: NEW.name, email: NEW.email })).status).toBe(401);
+  });
+});
+
+describe("an admin's own password (QA S2)", () => {
+  const NEXT = "Admin-Pass-2027";
+  it("needs the current password and a code; signs out the admin's other browsers and emails a notice", async () => {
+    await freshStep(ADMIN.email);
+    const other = adminCookie(await signIn(ADMIN.email, ADMIN.password, ADMIN.secret));
+    expect((await send("GET", "/auth/admin/me", undefined, other)).status).toBe(200);
+
+    await freshStep(ADMIN.email);
+    const wrongPassword = await send("POST", "/auth/admin/password", { currentPassword: "Not-The-Pass-1", newPassword: NEXT, code: totp(ADMIN.secret) }, admin);
+    expect(wrongPassword.status).toBe(400);
+    const wrongCode = await send("POST", "/auth/admin/password", { currentPassword: ADMIN.password, newPassword: NEXT, code: "000000" }, admin);
+    expect(wrongCode.status).toBe(400);
+    expect((await send("POST", "/auth/admin/password", { currentPassword: ADMIN.password, newPassword: NEXT, code: totp(ADMIN.secret) })).status).toBe(401);
+
+    const changed = await send("POST", "/auth/admin/password", { currentPassword: ADMIN.password, newPassword: NEXT, code: totp(ADMIN.secret) }, admin);
+    expect(changed.status).toBe(200);
+    expect((await send("GET", "/auth/admin/me", undefined, admin)).status).toBe(200);
+    expect((await send("GET", "/auth/admin/me", undefined, other)).status).toBe(401);
+    expect(mail.some((m) => m.to === ADMIN.email && m.subject.includes("admin password was changed"))).toBe(true);
+    // The same code can't change it again.
+    expect((await send("POST", "/auth/admin/password", { currentPassword: NEXT, newPassword: "Admin-Pass-2028", code: totp(ADMIN.secret) }, admin)).status).toBe(400);
+
+    await freshStep(ADMIN.email);
+    expect((await signIn(ADMIN.email, ADMIN.password, ADMIN.secret)).status).toBe(401);
+    await freshStep(ADMIN.email);
+    expect((await signIn(ADMIN.email, NEXT, ADMIN.secret)).status).toBe(200);
+    expect(await AuditLog.countDocuments({ action: "admin.password_change", outcome: "success" })).toBe(1);
+    expect(await AuditLog.countDocuments({ action: "admin.password_change", outcome: "failure" })).toBe(3);
   });
 });
 

@@ -54,6 +54,30 @@ export const NOTICES = {
       "If you didn't ask for this, tell another admin straight away.",
     ].join("\n"),
   }),
+  adminAccessRestored: (link: string, hours: number) => ({
+    subject: "Your Owalter admin access is back",
+    text: [
+      "Another admin gave you access to the Owalter admin portal again. Before you can sign in, set up a new authenticator: your old one doesn't work any more.",
+      "",
+      `Set it up here: ${link}`,
+      `The link works for ${hours} hours and only once. You'll need your password.`,
+      "",
+      "If you weren't expecting this, tell another admin straight away.",
+    ].join("\n"),
+  }),
+  /** To the other admins when someone is invited or finishes setting up: who can sign in has changed. */
+  adminTeamChange: (what: string) => ({
+    subject: "A change to who can sign in to the Owalter admin portal",
+    text: [what, "", "You can see everyone with access under Team in the admin portal. If this wasn't expected, look into it straight away."].join("\n"),
+  }),
+  adminPasswordChanged: () => ({
+    subject: "Your Owalter admin password was changed",
+    text: [
+      "The password for your Owalter admin account was just changed, and every other browser signed in to it was signed out.",
+      "",
+      "If you didn't do this, ask another admin to remove your access straight away.",
+    ].join("\n"),
+  }),
   websiteMessage: () => ({
     subject: "New message from the Owalter website",
     text: [
