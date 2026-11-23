@@ -43,6 +43,24 @@ and point the suites at it with `E2E_WEB`, `E2E_ADMIN` and `E2E_API`, for
 example `E2E_WEB=http://localhost:3100 E2E_API=http://localhost:4100`. The
 API must allow those origins (`WEB_ORIGINS`, `ADMIN_ORIGINS`).
 
+## Site crawl (QA)
+
+Every page signed out and as each role, at 1440, 1280, 1024, 768, 375 and 320 px:
+status, one `<h1>`, canonical or noindex, sideways scroll, axe (WCAG 2.2 AA),
+broken images, console errors, failed requests and third-party requests. Run it
+after the suites, so the pages have data. Chrome also saves full-page screenshots
+at 1440 and 375 for a visual review. Pages that fail are listed, and
+`report.json` is written to the output folder.
+
+```bash
+node crawl.mjs chrome shots/crawl
+BROWSER_PATH=<firefox.exe> node crawl.mjs firefox shots/crawl
+CRAWL_ONLY=public node crawl.mjs chrome shots/crawl   # one area: public, patient, therapist, admin
+```
+
+For Firefox, install a test copy with
+`npx @puppeteer/browsers install firefox@stable --path <folder>`.
+
 ## Analytics
 
 Build the web app with a test GA4 ID and serve it, then run the check. It loads

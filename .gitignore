@@ -4,6 +4,8 @@ node_modules
 # build output
 .next
 .next-export
+# a second build beside the first (NEXT_DIST_DIR), e.g. .next-qa
+.next-*
 out
 build
 dist
