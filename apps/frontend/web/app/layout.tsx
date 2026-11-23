@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import { ToastProvider } from "@owalter/ui/components/Toast";
 import { PRACTICE } from "@/lib/data/site";
+import { scriptSafeJson } from "@/components/marketing/JsonLd";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
@@ -122,7 +123,7 @@ export default function RootLayout({
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
+          dangerouslySetInnerHTML={{ __html: scriptSafeJson(JSON_LD) }}
         />
       </head>
       <body className="antialiased">

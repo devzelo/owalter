@@ -186,7 +186,9 @@ check("admin FAQs: the home page's six questions, in order", (await waitText(adm
 check("admin FAQs: still under Website in the menu", await admin.evaluate(() => document.querySelector('nav[aria-label="Admin"] a[aria-current="page"]')?.textContent === "Website"));
 await clickText(admin, "Add question");
 await fill(admin, 'input[name="question"]', question);
-await fill(admin, 'textarea[name="answer"]', "Synthetic answer for the CMS check.");
+// The answer tries to close the structured-data script tag: it must stay text.
+const hostileAnswer = "Synthetic answer for the CMS check. </script><script>window.__cmsInjected = 1</script>";
+await fill(admin, 'textarea[name="answer"]', hostileAnswer);
 check(
   "editor: the show-on-website switch's knob sits inside its track",
   await admin.evaluate(() => {
@@ -199,6 +201,15 @@ await axe(admin, "FAQ editor");
 await clickText(admin, "Save");
 check("admin FAQs: added at the end", (await waitText(admin, "Question added")) && (await waitText(admin, "7 of 7 on the website")));
 check("website: the new question is on the home page", await untilSite(visitor, "/", async (s, t, page) => (await faqText(page)).includes(question)));
+check(
+  "website: an answer with </script> stays text in the search data and runs nothing",
+  await visitor.evaluate((answer) => {
+    if (window.__cmsInjected) return false;
+    const blocks = [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent));
+    const faq = blocks.find((b) => b["@type"] === "FAQPage");
+    return Boolean(faq?.mainEntity?.some((q) => q.acceptedAnswer?.text === answer));
+  }, hostileAnswer),
+);
 for (let i = 0; i < 6; i++) {
   await byLabel(admin, `Move "${question}" up`);
   await sleep(700);

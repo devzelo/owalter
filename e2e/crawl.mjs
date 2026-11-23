@@ -62,7 +62,8 @@ const ownOrigins = new Set([WEB, ADMIN, API].map((u) => new URL(u).origin));
 
 async function context() {
   const ctx = await browser.createBrowserContext();
-  const page = await ctx.newPage();
+  // Firefox, just started, can discard the first tab while creating it; one retry settles it.
+  const page = await ctx.newPage().catch(async () => (await sleep(1500), ctx.newPage()));
   page.setDefaultNavigationTimeout(90_000);
   await page.setViewport({ width: 1440, height: 900 });
   // Reduced motion shows every scroll-reveal section at once, so axe and the screenshots see the whole page.

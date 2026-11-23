@@ -5,6 +5,7 @@
  * running `next dev` is using, and trailingSlash gives every route its own
  * `index.html` — which any plain static server can serve without rewrite rules.
  */
+import { securityHeaders } from "@owalter/ui/security-headers";
 import { legacyRedirects } from "./redirects.mjs";
 
 const isExport = process.env.BUILD_EXPORT === "true";
@@ -16,6 +17,22 @@ const nextConfig = {
   transpilePackages: ["@owalter/ui", "@owalter/contracts", "@owalter/api-client"],
   // Old orlandowalters.com URLs (redirects.mjs). A static export can't redirect, so the demo build skips them.
   ...(isExport ? {} : { redirects: async () => legacyRedirects() }),
+  // Security headers on every page (a static export can't send headers; its host sets them).
+  // Camera and microphone stay allowed here for the portal's video sessions (6.7).
+  ...(isExport
+    ? {}
+    : {
+        headers: async () => [
+          {
+            source: "/:path*",
+            headers: securityHeaders({
+              frames: ["https://www.youtube-nocookie.com", "https://player.rss.com"],
+              analytics: true,
+              permissions: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()",
+            }),
+          },
+        ],
+      }),
   // `*.live.ts` routes exist only in live builds: the static export can't hold a POST endpoint (app/api/revalidate).
   pageExtensions: isExport ? ["tsx", "ts", "jsx", "js"] : ["tsx", "ts", "jsx", "js", "live.ts"],
   ...(isExport

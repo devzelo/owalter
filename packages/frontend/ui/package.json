@@ -13,7 +13,8 @@
     "./charts/palette": "./src/charts/palette.ts",
     "./brand/*": "./src/brand/*.tsx",
     "./lib/utils": "./src/lib/utils.ts",
-    "./lib/idle": "./src/lib/idle.ts"
+    "./lib/idle": "./src/lib/idle.ts",
+    "./security-headers": "./security-headers.mjs"
   },
   "scripts": {
     "check-types": "tsc --noEmit"

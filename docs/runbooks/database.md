@@ -61,16 +61,21 @@ custom role, `owalterApi`, on the `owalter` database:
 
 | Collections | Actions |
 |---|---|
-| `users`, `therapist_profiles`, `appointments`, `web_sessions`, `rate_limits`, `one_time_codes` | `find`, `insert`, `update`, `remove`, `listIndexes` |
-| `admin_users` | `find`, `update`, `listIndexes` |
+| `admin_invites`, `appointments`, `articles`, `clinical_notes`, `contact_requests`, `conversations`, `exercises`, `faqs`, `messages`, `notifications`, `one_time_codes`, `podcast_episodes`, `programs`, `progress_logs`, `rate_limits`, `site_settings`, `testimonials`, `therapist_profiles`, `users`, `video_categories`, `web_sessions` | `find`, `insert`, `update`, `remove`, `listIndexes` |
+| `admin_users` | `find`, `insert`, `update`, `listIndexes` |
 | `audit_logs` | `find`, `insert`, `listIndexes` |
 | `migrations` | none |
 
+At startup the API checks every model's indexes (`listIndexes`), so a
+collection missing from this role stops it starting. A new model needs a row
+here; an API test (`test/runbook.test.ts`) fails until it has one.
+
 `audit_logs` has no `update` or `remove`: through the API, entries can be
 added and read, never changed or deleted. The TTL index still removes them
-after 400 days; the database server does that, not this user. Admin accounts
-are created by `npm run admin:create`, run with the migration user, so the API
-can't create them.
+after 400 days; the database server does that, not this user. `admin_users`
+has no `remove`: admins invite admins (Team), and removing one only suspends
+the account. The first admin is still created by `npm run admin:create`, run
+with the migration user.
 
 **`owalter_migrate`**, used only by the release step (`MONGODB_MIGRATE_URI`):
 built-in roles `readWrite` and `dbAdmin` on `owalter`. It builds and drops
