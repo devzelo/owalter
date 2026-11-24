@@ -60,12 +60,9 @@ export function YouTubeEmbed({
           >
             <Play size={compact ? 20 : 26} className="ml-1 fill-white" aria-hidden />
           </span>
-          {!compact && (
-            <>
-              <span className="relative max-w-md font-display text-lg leading-snug font-bold">{label}</span>
-              <span className="relative text-xs text-blue-100">Plays from YouTube</span>
-            </>
-          )}
+          {/* A real thumbnail carries its own title: printing ours over it doubles it up (QA V3). */}
+          {!compact && !thumbnail && <span className="relative max-w-md font-display text-lg leading-snug font-bold">{label}</span>}
+          {!compact && <span className="relative text-xs text-blue-100">Plays from YouTube</span>}
           <span className="sr-only">Play video: {label}</span>
         </button>
       )}
