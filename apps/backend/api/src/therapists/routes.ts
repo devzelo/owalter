@@ -215,11 +215,11 @@ export function therapistRoutes() {
   r.get("/therapist/profile", requireRole("therapist"), async (c) => {
     const viewer = c.get("user")!;
     const userId = new mongoose.Types.ObjectId(viewer.id);
-    const profile = await TherapistProfile.findOneAndUpdate(
-      { userId },
-      { $setOnInsert: { userId } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    ).lean();
+    // Reading never writes: an upsert would stamp a new updatedAt on every view, and the
+    // admin's version check (QA F10) would then see a change that never happened.
+    const profile =
+      (await TherapistProfile.findOne({ userId }).lean()) ??
+      (await TherapistProfile.findOneAndUpdate({ userId }, { $setOnInsert: { userId } }, { upsert: true, new: true, setDefaultsOnInsert: true }).lean());
     const body: TherapistProfileResponse = { profile: toDto({ _id: viewer.id, name: viewer.name }, profile) };
     return c.json(body);
   });

@@ -182,6 +182,14 @@ describe("providers in the admin portal (plan §7.1)", () => {
     expect((await errorOf(late)).message).toContain("The practice changed your profile");
   });
 
+  it("the therapist only looking at their profile doesn't block the admin's save", async () => {
+    const opened = (await providers()).find((p) => p.id === ids.doc)!.updatedAt;
+    await new Promise((r) => setTimeout(r, 5));
+    expect((await send("GET", "/therapist/profile", undefined, cookies.doc)).status).toBe(200);
+    expect((await providers()).find((p) => p.id === ids.doc)!.updatedAt).toBe(opened);
+    expect((await edit("doc", { bio: "Synthetic bio after the therapist looked.", since: opened })).status).toBe(200);
+  });
+
   it("takes a therapist out of the directory and the booking widget, and back", async () => {
     expect(await directory()).toEqual([ids.doc]);
     expect(await bookingWidget()).toEqual([ids.doc]);
