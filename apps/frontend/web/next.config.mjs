@@ -10,6 +10,9 @@ import { legacyRedirects } from "./redirects.mjs";
 
 const isExport = process.env.BUILD_EXPORT === "true";
 
+/** A preview shared for feedback: every page says noindex, whatever its own metadata says. */
+const noindex = process.env.SITE_NOINDEX === "true";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -25,11 +28,14 @@ const nextConfig = {
         headers: async () => [
           {
             source: "/:path*",
-            headers: securityHeaders({
-              frames: ["https://www.youtube-nocookie.com", "https://player.rss.com"],
-              analytics: true,
-              permissions: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()",
-            }),
+            headers: [
+              ...securityHeaders({
+                frames: ["https://www.youtube-nocookie.com", "https://player.rss.com"],
+                analytics: true,
+                permissions: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()",
+              }),
+              ...(noindex ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
+            ],
           },
         ],
       }),

@@ -98,6 +98,11 @@ The web and admin apps read `NEXT_PUBLIC_API_URL`:
 - `GOOGLE_SITE_VERIFICATION`: the token from Search Console's HTML-tag method.
   Verifying by DNS instead needs nothing here.
 
+**A preview for feedback** (web): `SITE_NOINDEX=true` keeps every page out of
+search engines (a `noindex` header on every response, and a robots file that
+disallows everything). Set it on any deployment that isn't the real site.
+`docs/runbooks/vercel-preview.md` walks through sharing the demo on Vercel.
+
 **What's live.** Sign-up, sign-in and password reset; every patient screen
 except video (dashboard, appointments, find-a-therapist, home programs,
 exercises, messages, notifications, profile, settings); every therapist screen
