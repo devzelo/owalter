@@ -14,6 +14,7 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { BlocksPreview, FormatGuide } from "@/components/BlockText";
 import { api } from "@/lib/api";
 import { slugify } from "@/lib/slug";
+import { useWarnBeforeLeaving } from "@/lib/unsaved";
 
 type Form = {
   title: string;
@@ -60,6 +61,8 @@ export default function EpisodeEditorPage() {
   const [slugTouched, setSlugTouched] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -72,6 +75,8 @@ export default function EpisodeEditorPage() {
       setLoading(false);
       return;
     }
+    setLoading(true);
+    setLoadError(null);
     api
       .adminEpisode(found)
       .then(({ episode: e }) => {
@@ -81,12 +86,15 @@ export default function EpisodeEditorPage() {
       })
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) window.location.assign("/login?expired=1");
-        else toast({ title: "Couldn't open the episode", body: err instanceof ApiError ? err.message : undefined, tone: "warning" });
+        // No form until it loads: a blank one would save over the episode (QA F9).
+        else setLoadError(err instanceof ApiError ? err.message : "Check your connection and try again.");
       })
       .finally(() => setLoading(false));
-  }, [toast]);
+  }, [attempt]);
 
   const blocks = useMemo(() => articleTextToBlocks(form.notes), [form.notes]);
+  // Unsaved: anything different from the episode as last loaded or saved.
+  useWarnBeforeLeaving(!loading && !loadError && JSON.stringify(form) !== JSON.stringify(episode ? fromEpisode(episode) : EMPTY));
   const fixed = Boolean(episode?.published);
   const set = (patch: Partial<Form>) =>
     setForm((f) => {
@@ -161,6 +169,25 @@ export default function EpisodeEditorPage() {
   };
 
   if (loading) return <p className="text-sm text-ink-500">Opening…</p>;
+  if (loadError) {
+    return (
+      <Card>
+        <CardBody>
+          <p role="alert" className="text-sm text-rose-700">
+            Couldn&apos;t open the episode. {loadError}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button variant="magenta" size="md" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </Button>
+            <Button variant="ghost" size="md" href="/podcast">
+              All episodes
+            </Button>
+          </div>
+        </CardBody>
+      </Card>
+    );
+  }
 
   return (
     <>

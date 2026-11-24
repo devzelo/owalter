@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   useEffect,
+  useRef,
   useState,
   type ComponentType,
   type ReactNode,
@@ -128,12 +129,40 @@ export function AppShell({
 
   useEffect(() => setMobileOpen(false), [pathname]);
 
+  // The phone menu is a dialog (QA F15): focus goes to its close button and back to Menu
+  // afterwards; Esc closes it; Tab stays inside while it's open.
+  const drawer = useRef<HTMLElement>(null);
+  const drawerClose = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!mobileOpen) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const frame = requestAnimationFrame(() => drawerClose.current?.focus());
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileOpen(false);
+        return;
+      }
+      if (e.key !== "Tab" || !drawer.current) return;
+      const items = [...drawer.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")];
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
     return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
+      if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
     };
   }, [mobileOpen]);
 
@@ -320,11 +349,19 @@ export function AppShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
+            aria-hidden
             onClick={() => setMobileOpen(false)}
             className="absolute inset-0 animate-[var(--animate-fade-in)] bg-ink-900/50 backdrop-blur-[2px]"
           />
-          <aside className="relative h-full w-[17rem] animate-[var(--animate-slide-down)] bg-white shadow-2xl">
+          <aside
+            ref={drawer}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            className="relative h-full w-[17rem] animate-[var(--animate-slide-down)] bg-white shadow-2xl"
+          >
             <button
+              ref={drawerClose}
               onClick={() => setMobileOpen(false)}
               aria-label="Close menu"
               className="absolute top-5 right-4 z-10 rounded-lg p-2 text-ink-400 hover:bg-ink-100"

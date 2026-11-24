@@ -35,6 +35,8 @@ async function session(width = 1280) {
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   page.on("pageerror", (e) => browserErrors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/status of 4\d\d/.test(m.text())) browserErrors.push(m.text()); });
+  // An editor with unsaved text asks before the page is left; these checks leave on purpose.
+  page.on("dialog", (d) => { if (d.type() === "beforeunload") void d.accept(); });
   return page;
 }
 const waitText = async (page, text, ms = 20000) => { try { await page.waitForFunction((t) => document.body.innerText.toLowerCase().includes(t), { timeout: ms }, text.toLowerCase()); return true; } catch { return false; } };

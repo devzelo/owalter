@@ -121,11 +121,18 @@ function LiveGate({
   }, [client, router, toast]);
 
   // Unattended screen: end the session (best effort) and leave the portal.
-  useIdleTimeout(state.kind === "ready", IDLE_SIGN_OUT_MS, () => {
-    void client.logout().catch(() => undefined);
-    const params = new URLSearchParams({ next: pathname, portal: role, expired: "1" });
-    router.replace(`/login?${params}`);
-  });
+  // Activity in any tab counts (they share one session), and a busy screen that makes no
+  // requests still keeps the session alive.
+  useIdleTimeout(
+    state.kind === "ready",
+    IDLE_SIGN_OUT_MS,
+    () => {
+      void client.logout().catch(() => undefined);
+      const params = new URLSearchParams({ next: pathname, portal: role, expired: "1" });
+      router.replace(`/login?${params}`);
+    },
+    { share: "owalter:portal-activity", keepAlive: { everyMs: 5 * 60_000, ping: () => void client.me().catch(() => undefined) } },
+  );
 
   const refresh = useCallback(() => check(false), [check]);
 

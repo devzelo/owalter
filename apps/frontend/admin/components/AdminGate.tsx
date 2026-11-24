@@ -94,10 +94,18 @@ function LiveAdminGate({ children }: { children: ReactNode }) {
     router.replace("/login?signedout=1");
   }, [client, router, toast]);
 
-  useIdleTimeout(state.kind === "ready", IDLE_SIGN_OUT_MS, () => {
-    void client.adminLogout().catch(() => undefined);
-    router.replace("/login?expired=1");
-  });
+  // Activity in any admin tab counts (they share one session). The admin screens make no
+  // background requests, so while someone works (writing an article) the session is kept
+  // alive here; otherwise the API's 15-minute window could end it before they save (QA F4, F5).
+  useIdleTimeout(
+    state.kind === "ready",
+    IDLE_SIGN_OUT_MS,
+    () => {
+      void client.adminLogout().catch(() => undefined);
+      router.replace("/login?expired=1");
+    },
+    { share: "owalter:admin-activity", keepAlive: { everyMs: 4 * 60_000, ping: () => void client.adminMe().catch(() => undefined) } },
+  );
 
   if (state.kind === "ready") {
     return (

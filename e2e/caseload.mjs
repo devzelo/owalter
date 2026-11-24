@@ -86,6 +86,21 @@ await doc.evaluate((b) => { const li = [...document.querySelectorAll("li")].find
 await fill(doc, 'textarea[name="edit-note"]', `${body} Reviewed.`);
 await clickText(doc, "Save changes");
 check("note: edited, and says so", (await waitText(doc, "Note updated")) && (await waitText(doc, `${body} Reviewed.`)) && (await waitText(doc, "Edited")));
+// An unsaved note: Esc asks first, and saying no keeps it (QA F2).
+await fill(doc, 'textarea[name="note"]', "Synthetic draft not saved yet");
+let asked = "";
+doc.once("dialog", (d) => {
+  asked = d.message();
+  void d.dismiss();
+});
+await doc.keyboard.press("Escape");
+await sleep(400);
+check(
+  "note: an unsaved draft isn't lost to Esc",
+  /without saving/.test(asked) && (await doc.evaluate(() => document.querySelector('textarea[name="note"]')?.value === "Synthetic draft not saved yet")),
+);
+await fill(doc, 'textarea[name="note"]', "");
+await sleep(200);
 await doc.keyboard.press("Escape");
 
 // ---------- Privacy: another therapist ----------

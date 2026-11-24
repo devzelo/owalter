@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import {
+  cloneElement,
+  isValidElement,
   useEffect,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -133,7 +136,8 @@ export function Tabs({
   return (
     <div
       className={cn(
-        "inline-flex flex-wrap gap-1 rounded-xl border border-ink-100 bg-ink-50 p-1",
+        // One row: on a phone it scrolls sideways inside itself rather than wrapping (QA V8).
+        "scroll-slim inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-ink-100 bg-ink-50 p-1",
         className,
       )}
     >
@@ -144,7 +148,7 @@ export function Tabs({
           aria-pressed={value === t.key}
           onClick={() => onChange(t.key)}
           className={cn(
-            "rounded-lg px-3.5 py-2 pointer-coarse:min-h-11 text-[0.8125rem] font-semibold transition-all duration-200",
+            "shrink-0 rounded-lg px-3.5 py-2 whitespace-nowrap pointer-coarse:min-h-11 text-[0.8125rem] font-semibold transition-all duration-200",
             value === t.key
               ? "bg-white text-ink-900 shadow-sm"
               : "text-ink-500 hover:text-ink-800",
@@ -177,26 +181,53 @@ export function Dropdown({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const triggerBox = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  const focusTrigger = () => triggerBox.current?.querySelector<HTMLElement>("button, a[href], [tabindex]")?.focus();
 
   useEffect(() => {
     if (!open) return;
+    // Focus moves into the menu, so keyboard users land on its first item (QA F15).
+    const frame = requestAnimationFrame(() => panel.current?.querySelector<HTMLElement>("a[href], button:not([disabled]), input, [tabindex]")?.focus());
     const onDoc = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      focusTrigger();
+    };
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
 
+  // The trigger says whether the menu is open, and which panel it opens.
+  const labelledTrigger = isValidElement<Record<string, unknown>>(trigger)
+    ? cloneElement(trigger, { "aria-expanded": open, "aria-controls": open ? panelId : undefined })
+    : trigger;
+
   return (
-    <div ref={ref} className={cn("relative", className)}>
-      <div onClick={() => setOpen((o) => !o)}>{trigger}</div>
+    <div
+      ref={ref}
+      className={cn("relative", className)}
+      // Tabbing out of the menu closes it.
+      onBlur={(e) => {
+        if (open && ref.current && e.relatedTarget instanceof Node && !ref.current.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
+      <div ref={triggerBox} onClick={() => setOpen((o) => !o)}>
+        {labelledTrigger}
+      </div>
       {open && (
         <div
+          ref={panel}
+          id={panelId}
           className={cn(
             "absolute z-50 mt-2 min-w-[13rem] animate-[var(--animate-slide-down)] overflow-hidden rounded-2xl border border-ink-100 bg-white p-1.5 shadow-[var(--shadow-lift)]",
             align === "right" ? "right-0" : "left-0",

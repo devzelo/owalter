@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CalendarCheck, CalendarDays, CheckCircle2, Clock, FileText, Mail, Phone, Search, Users } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import {
@@ -17,7 +17,7 @@ import { EmptyState, PageHeading, SearchInput, Tabs } from "@owalter/ui/componen
 import { Button } from "@owalter/ui/components/Button";
 import { Card } from "@owalter/ui/components/Card";
 import { SelectInput, TextArea } from "@owalter/ui/components/Field";
-import { Modal } from "@owalter/ui/components/Modal";
+import { Modal, confirmDiscard } from "@owalter/ui/components/Modal";
 import { useToast } from "@owalter/ui/components/Toast";
 import { ErrorState, LoadingState } from "@/components/portal/DataState";
 import { StatCard } from "@/components/portal/StatCard";
@@ -163,26 +163,33 @@ export function LiveTherapistPatients() {
 /* ----------------------------------- Record ---------------------------------- */
 
 function PatientRecord({ patient, onClose }: { patient: TherapistPatient | null; onClose: () => void }) {
+  // A note being written (or edited) mustn't vanish with a stray click or Esc (QA F2).
+  const [dirty, setDirty] = useState(false);
+  const close = () => {
+    setDirty(false);
+    onClose();
+  };
   return (
     <Modal
       open={Boolean(patient)}
-      onClose={onClose}
+      onClose={close}
+      dirty={dirty}
       size="xl"
       title={patient?.name}
       subtitle={patient ? `Patient since ${monthYear(patient.since)} · only you can read your notes` : undefined}
       footer={
-        <Button variant="ghost" size="md" onClick={onClose}>
+        <Button variant="ghost" size="md" onClick={() => (!dirty || confirmDiscard()) && close()}>
           Close
         </Button>
       }
     >
       {/* Keyed by patient, so each record loads fresh and no note draft carries over. */}
-      {patient && <RecordBody key={patient.id} id={patient.id} />}
+      {patient && <RecordBody key={patient.id} id={patient.id} onDirty={setDirty} />}
     </Modal>
   );
 }
 
-function RecordBody({ id }: { id: string }) {
+function RecordBody({ id, onDirty }: { id: string; onDirty: (dirty: boolean) => void }) {
   const record = useApi(api ? () => api!.therapistPatient(id) : null);
   if (record.error) return <ErrorState message={record.error} onRetry={() => void record.refresh()} />;
   if (!record.data) return <LoadingState label="Opening the record…" />;
@@ -219,7 +226,7 @@ function RecordBody({ id }: { id: string }) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <Notes patientId={patient.id} notes={notes} appointments={appointments} onSaved={() => void record.refresh()} />
+        <Notes patientId={patient.id} notes={notes} appointments={appointments} onSaved={() => void record.refresh()} onDirty={onDirty} />
         <section>
           <h3 className="font-display text-sm font-bold">Appointments with you</h3>
           <ul className="mt-3 divide-y divide-ink-100 rounded-2xl border border-ink-100">
@@ -249,11 +256,13 @@ function Notes({
   notes,
   appointments,
   onSaved,
+  onDirty,
 }: {
   patientId: string;
   notes: ClinicalNote[];
   appointments: TherapistPatientRecord["appointments"];
   onSaved: () => void;
+  onDirty: (dirty: boolean) => void;
 }) {
   const { toast } = useToast();
   const [draft, setDraft] = useState("");
@@ -261,6 +270,8 @@ function Notes({
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
+  // Unsaved: a new note with text in it, or an edit in progress.
+  useEffect(() => onDirty(draft.trim().length > 0 || editing !== null), [draft, editing, onDirty]);
   const sessionLabel = new Map(appointments.map((a) => [a.id, `${when(a.startsAt)} · ${a.status}`]));
   // A note is about a session that was agreed or held: never a lapsed request.
   const noteable = appointments.filter((a) => a.status === "confirmed" || a.status === "completed");
