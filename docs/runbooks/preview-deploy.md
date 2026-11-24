@@ -187,6 +187,18 @@ Render's free plan includes enough hours for one service running all month.
 5. **Invite the client:** admin → Team → **Invite an admin**. The client
    gets an email to set their own password and authenticator.
 
+## If something's wrong
+
+| You see | Why, and the fix |
+|---|---|
+| The Vercel build stops with "API_ORIGIN must be the API's address" | `NEXT_PUBLIC_API_URL` is `/backend` but `API_ORIGIN` is missing on that Vercel project. Add it and redeploy |
+| Render's log says the API is "refusing to start" | It names the setting (never its value). Missing indexes: run step 4's migrate again. A key "must be 32 bytes": make it again with step 3's command |
+| Sign-in "can't reach Owalter" on the first try, then works | Render was asleep. Step 9 keeps it awake |
+| Sign-in says "Too many attempts" for everyone at once | The API is counting everyone as one address. Check `TRUST_PROXY_HOPS` on Render: `2` is right for Vercel then Render; try `1` |
+| Signed in, but the next page asks you to sign in again | The cookie didn't stick: the website or admin was opened at an address other than the one in `WEB_ORIGINS` / `ADMIN_ORIGINS`. Use the exact addresses |
+| No sign-up code arrives | Check the Gmail app password (`SMTP_PASS`, no spaces), and look in spam. Render's log shows `[mail] send failed` with the error type |
+| A blog or FAQ change in admin doesn't show on the website | `REVALIDATE_SECRET` must be the same on Render and on the website's Vercel project, and `WEB_REVALIDATE_URL` must be the website's real address. Pages also refresh by themselves within 5 minutes |
+
 ## What to send the client
 
 > Here's a working preview of the new Owalter platform for your feedback.
