@@ -320,10 +320,10 @@ export default function TherapistAppointmentsPage() {
             <div className="flex flex-wrap items-center gap-3 border-b border-ink-100 p-4">
               <Tabs
                 tabs={[
-                  { key: "upcoming", label: "Upcoming", count: counts.upcoming },
-                  // No number while older history is unloaded: it would undercount.
-                  { key: "completed", label: "Completed", count: live.hasOlder ? undefined : counts.completed },
-                  { key: "cancelled", label: "Cancelled", count: live.hasOlder ? undefined : counts.cancelled },
+                  // No number until the list has loaded, or while older history is unloaded: it would undercount.
+                  { key: "upcoming", label: "Upcoming", count: ready ? counts.upcoming : undefined },
+                  { key: "completed", label: "Completed", count: ready && !live.hasOlder ? counts.completed : undefined },
+                  { key: "cancelled", label: "Cancelled", count: ready && !live.hasOlder ? counts.cancelled : undefined },
                 ]}
                 value={tab}
                 onChange={(k) => {

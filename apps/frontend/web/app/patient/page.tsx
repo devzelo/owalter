@@ -113,7 +113,9 @@ export default function PatientDashboard() {
             <p className="mt-4 max-w-xl text-base leading-relaxed text-blue-100 sm:text-lg">
               {!api
                 ? "Week 9 of your knee rebuild — you're ahead of schedule."
-                : allUpcoming.length > 0
+                : live.loading || live.error
+                  ? "Your appointments and care, in one place."
+                  : allUpcoming.length > 0
                   ? `You have ${allUpcoming.length} upcoming appointment${allUpcoming.length === 1 ? "" : "s"}.`
                   : "Find a therapist to book your next session."}
             </p>
@@ -163,11 +165,12 @@ export default function PatientDashboard() {
                     : "Next appointment · in 45 minutes"}
                 </p>
 
-                <div className="mt-4 flex items-end justify-between gap-4">
-                  <p className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.03em] tabular-nums">{next.time}</p>
-                  <p className="pb-1 text-right text-sm font-semibold text-ink-600">{next.day}</p>
+                {/* "12:00 AM" and "Thu, Nov 26" each stay on one line; on a narrow card the day goes under (QA V5). */}
+                <div className="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                  <p className="font-display text-[2.5rem] leading-none font-bold tracking-[-0.03em] whitespace-nowrap tabular-nums">{next.time}</p>
+                  <p className="pb-1 text-sm font-semibold whitespace-nowrap text-ink-600">{next.day}</p>
                 </div>
-                <h2 className="mt-4 font-display text-xl leading-snug font-bold text-balance">{next.reason}</h2>
+                <h2 className="mt-4 font-display text-xl leading-snug font-bold text-pretty">{next.reason}</h2>
 
                 <div className="mt-4 flex items-center gap-3">
                   <Avatar name={next.therapist} size="md" />

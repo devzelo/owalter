@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import { Badge } from "@owalter/ui/components/Badge";
@@ -146,20 +146,30 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
     }
   };
 
-  const move = async (index: number, by: -1 | 1) => {
+  // Saves run one at a time, each with the newest order on screen, so quick clicks can't
+  // land out of order and leave the site different from the list (QA F12).
+  const saving = useRef<Promise<void>>(Promise.resolve());
+  const latestOrder = useRef<string[]>([]);
+  const move = (index: number, by: -1 | 1) => {
     if (!service) return;
     const next = [...items];
     const [item] = next.splice(index, 1);
     next.splice(index + by, 0, item!);
     setItems(next);
+    latestOrder.current = next.map((i) => i.id);
     setMoved(`Moved ${label(item!)} ${by < 0 ? "up" : "down"}: now ${index + by + 1} of ${next.length}.`);
-    try {
-      setItems(await service.reorder(next.map((i) => i.id)));
-    } catch (err) {
-      const message = failed(err);
-      if (message) toast({ title: "The order didn't save", body: message, tone: "warning" });
-      await load();
-    }
+    saving.current = saving.current.then(async () => {
+      const order = latestOrder.current;
+      try {
+        const saved = await service.reorder(order);
+        // Only the newest order's answer replaces the list; an older one is already superseded.
+        if (order === latestOrder.current) setItems(saved);
+      } catch (err) {
+        const message = failed(err);
+        if (message) toast({ title: "The order didn't save", body: message, tone: "warning" });
+        await load();
+      }
+    });
   };
 
   const shown = items.filter((i) => i.published).length;
@@ -201,10 +211,10 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
                   <Badge tone={item.published ? "mint" : "neutral"} dot>
                     {item.published ? "On the website" : "Hidden"}
                   </Badge>
-                  <button type="button" className={arrow} disabled={i === 0} onClick={() => void move(i, -1)} aria-label={`Move ${label(item)} up`}>
+                  <button type="button" className={arrow} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${label(item)} up`}>
                     <ArrowUp size={16} aria-hidden />
                   </button>
-                  <button type="button" className={arrow} disabled={i === items.length - 1} onClick={() => void move(i, 1)} aria-label={`Move ${label(item)} down`}>
+                  <button type="button" className={arrow} disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${label(item)} down`}>
                     <ArrowDown size={16} aria-hidden />
                   </button>
                   {rowAction?.(item)}

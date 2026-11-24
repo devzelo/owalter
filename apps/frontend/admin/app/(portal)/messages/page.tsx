@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Inbox, Loader2, Mail, Phone, RefreshCw } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import type { AdminContactRequest, AdminContactRequestsQuery } from "@owalter/contracts";
@@ -45,19 +45,25 @@ export default function MessagesPage() {
 
   const query = VIEWS.find((v) => v.key === view)?.query ?? {};
 
+  // Each load (and each "Load older") belongs to the tab it started in: switching tabs
+  // drops any answer still on its way, so "All" never lands in "New" (QA F11).
+  const generation = useRef(0);
   const load = useCallback(async () => {
     if (!api) return;
+    const mine = ++generation.current;
     setLoading(true);
+    setLoadingOlder(false);
     try {
       const page = await api.adminContactRequests(VIEWS.find((v) => v.key === view)?.query ?? {});
+      if (mine !== generation.current) return;
       setRequests(page.requests);
       setCursor(page.nextBefore);
       setUnhandled(page.unhandled);
       setError(null);
     } catch (err) {
-      setError(failed(err));
+      if (mine === generation.current) setError(failed(err));
     } finally {
-      setLoading(false);
+      if (mine === generation.current) setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);
@@ -68,17 +74,19 @@ export default function MessagesPage() {
 
   const loadOlder = async () => {
     if (!api || !cursor) return;
+    const mine = generation.current;
     setLoadingOlder(true);
     try {
       const page = await api.adminContactRequests({ ...query, before: cursor });
+      if (mine !== generation.current) return;
       setRequests((all) => [...all, ...page.requests]);
       setCursor(page.nextBefore);
       setUnhandled(page.unhandled);
     } catch (err) {
-      const message = failed(err);
+      const message = mine === generation.current ? failed(err) : null;
       if (message) toast({ title: "Couldn't load older messages", body: message, tone: "warning" });
     } finally {
-      setLoadingOlder(false);
+      if (mine === generation.current) setLoadingOlder(false);
     }
   };
 

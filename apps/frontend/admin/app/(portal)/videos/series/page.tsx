@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Pencil, PlayCircle, Plus } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import { videoListInputSchema, youtubeIdFrom, type AdminVideoCategory, type Video } from "@owalter/contracts";
@@ -114,13 +114,45 @@ export default function VideoSeriesPage() {
     setBusy(false);
   };
 
-  const move = async (index: number, by: -1 | 1) => {
+  // Saves run one at a time with the newest order; if one fails, the series is reloaded so the
+  // screen never keeps an order the website doesn't have (QA F12).
+  const saving = useRef<Promise<void>>(Promise.resolve());
+  const latestOrder = useRef<Video[]>([]);
+  const reload = async () => {
+    if (!api || !id) return;
+    try {
+      const { categories } = await api.adminVideoCategories();
+      setSeries(categories.find((c) => c.id === id) ?? null);
+    } catch (err) {
+      setError(failed(err));
+    }
+  };
+  const move = (index: number, by: -1 | 1) => {
     const list = [...videos];
     const [v] = list.splice(index, 1);
     list.splice(index + by, 0, v!);
     setSeries((s) => (s ? { ...s, videos: list } : s));
+    latestOrder.current = list;
     setMoved(`Moved ${v!.title} ${by < 0 ? "up" : "down"}: now ${index + by + 1} of ${list.length}.`);
-    await saveList(list, "");
+    saving.current = saving.current.then(async () => {
+      const order = latestOrder.current;
+      if (!api || !id) return;
+      const parsed = videoListInputSchema.safeParse({ videos: order });
+      if (!parsed.success) {
+        toast({ title: "The order didn't save", body: parsed.error.issues[0]?.message, tone: "warning" });
+        await reload();
+        return;
+      }
+      try {
+        const { category } = await api.adminSetVideos(id, parsed.data);
+        // Only the newest order's answer replaces the list; an older one is already superseded.
+        if (order === latestOrder.current) setSeries(category);
+      } catch (err) {
+        const message = failed(err);
+        if (message) toast({ title: "The order didn't save", body: message, tone: "warning" });
+        await reload();
+      }
+    });
   };
 
   const arrow = "flex h-11 w-11 items-center justify-center rounded-full text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900 disabled:pointer-events-none disabled:opacity-35";
@@ -182,10 +214,10 @@ export default function VideoSeriesPage() {
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   {!v.thumbnail && <Badge tone="neutral">Poster</Badge>}
-                  <button type="button" className={arrow} disabled={i === 0} onClick={() => void move(i, -1)} aria-label={`Move ${v.title} up`}>
+                  <button type="button" className={arrow} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${v.title} up`}>
                     <ArrowUp size={16} aria-hidden />
                   </button>
-                  <button type="button" className={arrow} disabled={i === videos.length - 1} onClick={() => void move(i, 1)} aria-label={`Move ${v.title} down`}>
+                  <button type="button" className={arrow} disabled={i === videos.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${v.title} down`}>
                     <ArrowDown size={16} aria-hidden />
                   </button>
                   <Button variant="ghost" size="sm" onClick={() => open(i)} aria-label={`Edit ${v.title}`}>

@@ -64,6 +64,9 @@ const CATEGORY_CHIPS = [
   { label: "Nutrition", icon: Star },
 ];
 
+/** Live mode has no waitlist; the client-approved demo keeps its wording. */
+const NOT_TAKING = api ? "Not taking new patients" : "Waitlist only";
+
 export default function FindTherapistPage() {
   const { toast } = useToast();
   const router = useRouter();
@@ -484,7 +487,7 @@ export default function FindTherapistPage() {
                         onClick={() => setBooking(t)}
                         className={cn("whitespace-nowrap", !t.accepting && "opacity-50")}
                       >
-                        {t.accepting ? "Book Appointment" : "Waitlist only"}
+                        {t.accepting ? "Book Appointment" : NOT_TAKING}
                       </Button>
                     </div>
                   </div>
@@ -531,6 +534,8 @@ export default function FindTherapistPage() {
             )}
             <Button
               size="md"
+              // A therapist not taking new patients can't be booked: don't offer it (QA F8).
+              disabled={!profile?.accepting}
               onClick={() => {
                 const t = profile;
                 setProfile(null);
@@ -556,7 +561,7 @@ export default function FindTherapistPage() {
                     </Badge>
                   )}
                   <Badge tone={profile.accepting ? "blue" : "amber"}>
-                    {profile.accepting ? "Accepting patients" : "Waitlist only"}
+                    {profile.accepting ? "Accepting patients" : NOT_TAKING}
                   </Badge>
                 </div>
               </div>

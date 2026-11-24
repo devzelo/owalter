@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Info } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import { APPOINTMENT_STATUSES, SERVICE_LABELS, type AdminAppointment, type AdminAppointmentsResponse, type AppointmentStatus } from "@owalter/contracts";
@@ -65,18 +65,23 @@ export default function AppointmentsPage() {
     return err instanceof ApiError ? err.message : "Something went wrong. Please try again.";
   };
 
+  // Earlier/Later pressed quickly: only the newest range's answer is shown (QA F11).
+  const latest = useRef(0);
   const load = useCallback(async () => {
     if (!api) return;
+    const request = ++latest.current;
     setLoading(true);
     try {
       const from = new Date(`${start}T00:00`);
       const to = new Date(`${shiftDays(start, days)}T00:00`);
-      setData(await api.adminAppointments({ from: from.toISOString(), to: to.toISOString() }));
+      const res = await api.adminAppointments({ from: from.toISOString(), to: to.toISOString() });
+      if (request !== latest.current) return;
+      setData(res);
       setError(null);
     } catch (err) {
-      setError(failed(err));
+      if (request === latest.current) setError(failed(err));
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
   }, [start, days]);
 
@@ -123,7 +128,7 @@ export default function AppointmentsPage() {
             <Button variant="ghost" size="sm" onClick={() => setStart(shiftDays(start, -days))} aria-label="Earlier">
               <ChevronLeft size={16} aria-hidden />
             </Button>
-            <TextInput name="start" label="From" type="date" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} />
+            <TextInput name="start" label="From" type="date" wrapClassName="w-44" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} />
             <Button variant="ghost" size="sm" onClick={() => setStart(shiftDays(start, days))} aria-label="Later">
               <ChevronRight size={16} aria-hidden />
             </Button>

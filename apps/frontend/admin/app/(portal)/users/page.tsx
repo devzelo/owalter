@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, RefreshCw, Users } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import type { AccountStatus, AdminUser, AdminUsersQuery, AdminUsersResponse } from "@owalter/contracts";
@@ -94,20 +94,33 @@ export default function AdminUsersPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  // Only the newest request's answer is shown: a slow one for the tab just left can't land
+  // under the new one (QA W16).
+  const latest = useRef(0);
   const load = useCallback(async () => {
     if (!api) return;
+    const request = ++latest.current;
+    setLoading(true);
     try {
       const query = VIEWS.find((v) => v.key === view)?.query ?? {};
-      setData(await api.adminUsers({ ...query, q: q || undefined, page }));
+      const res = await api.adminUsers({ ...query, q: q || undefined, page });
+      if (request !== latest.current) return;
+      // The last account on a later page was just approved or moved: show the page before.
+      if (res.users.length === 0 && page > 1) {
+        setPage(Math.max(1, Math.min(page - 1, res.pages)));
+        return;
+      }
+      setData(res);
       setError(null);
     } catch (err) {
+      if (request !== latest.current) return;
       if (err instanceof ApiError && err.status === 401) {
         window.location.assign("/login?expired=1");
         return;
       }
       setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
   }, [view, q, page]);
 
