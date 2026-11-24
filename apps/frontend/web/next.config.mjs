@@ -5,6 +5,7 @@
  * running `next dev` is using, and trailingSlash gives every route its own
  * `index.html` — which any plain static server can serve without rewrite rules.
  */
+import { apiProxy } from "@owalter/ui/api-proxy";
 import { securityHeaders } from "@owalter/ui/security-headers";
 import { legacyRedirects } from "./redirects.mjs";
 
@@ -20,6 +21,8 @@ const nextConfig = {
   transpilePackages: ["@owalter/ui", "@owalter/contracts", "@owalter/api-client"],
   // Old orlandowalters.com URLs (redirects.mjs). A static export can't redirect, so the demo build skips them.
   ...(isExport ? {} : { redirects: async () => legacyRedirects() }),
+  // `/backend/...` → the API, when it's on another domain (a preview; see @owalter/ui/api-proxy).
+  ...(isExport ? {} : apiProxy()),
   // Security headers on every page (a static export can't send headers; its host sets them).
   // Camera and microphone stay allowed here for the portal's video sessions (6.7).
   ...(isExport

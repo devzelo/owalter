@@ -49,6 +49,14 @@ describe("environment", () => {
     }
   });
 
+  it("sends production mail through SES, or (a synthetic-data preview) a complete SMTP account", () => {
+    expect(() => loadEnv({ ...PROD, MAIL_TRANSPORT: "console" })).toThrow(/MAIL_TRANSPORT/);
+    expect(() => loadEnv({ ...PROD, MAIL_TRANSPORT: "smtp" })).toThrow(/MAIL_TRANSPORT/);
+    expect(() => loadEnv({ ...PROD, MAIL_TRANSPORT: "smtp", SMTP_USER: "preview@example.com" })).toThrow(/MAIL_TRANSPORT/);
+    const smtp = loadEnv({ ...PROD, MAIL_TRANSPORT: "smtp", SMTP_USER: "preview@example.com", SMTP_PASS: "synthetic-app-password" });
+    expect(smtp).toMatchObject({ MAIL_TRANSPORT: "smtp", SMTP_HOST: "smtp.gmail.com", SMTP_PORT: 465 });
+  });
+
   it("requires the proxy hop count in production", () => {
     const { TRUST_PROXY_HOPS: _omit, ...rest } = PROD;
     expect(() => loadEnv(rest)).toThrow(/TRUST_PROXY_HOPS/);

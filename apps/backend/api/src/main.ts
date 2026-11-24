@@ -45,6 +45,9 @@ if (env.MONGODB_URI) {
 const app = createApp(env);
 const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   console.log(`[api] listening on http://localhost:${info.port} (${env.NODE_ENV})`);
+  if (env.NODE_ENV === "production" && env.MAIL_TRANSPORT === "smtp") {
+    console.warn("[api] mail goes through SMTP: a preview with synthetic data only. Real patients' mail must go through SES (BAA).");
+  }
 });
 
 /**

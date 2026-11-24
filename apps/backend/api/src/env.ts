@@ -86,9 +86,18 @@ const envSchema = z
      * doesn't reveal it. Separate from the other keys.
      */
     DATA_ENCRYPTION_KEY: z.string().default(DEV_DATA_ENCRYPTION_KEY),
-    /** `console` prints mail to the terminal (development only); `ses` sends via Amazon SES. */
-    MAIL_TRANSPORT: z.enum(["console", "ses"]).default("console"),
+    /**
+     * `console` prints mail to the terminal (development only); `ses` sends via
+     * Amazon SES (production, under the BAA); `smtp` sends through an SMTP
+     * account, such as a Gmail address with an app password, for a preview
+     * with synthetic data only.
+     */
+    MAIL_TRANSPORT: z.enum(["console", "ses", "smtp"]).default("console"),
     MAIL_FROM: z.string().min(3).optional(),
+    SMTP_HOST: z.string().min(1).default("smtp.gmail.com"),
+    SMTP_PORT: z.coerce.number().int().positive().default(465),
+    SMTP_USER: z.string().min(1).optional(),
+    SMTP_PASS: z.string().min(1).optional(),
     /**
      * Where "a website message is waiting" notices go (plan §5.2): the
      * practice's inbox. Notice only; the message itself stays in the admin portal.
@@ -166,10 +175,16 @@ const envSchema = z
       path: ["DATA_ENCRYPTION_KEY"],
     },
   )
-  .refine((e) => e.NODE_ENV !== "production" || (e.MAIL_TRANSPORT === "ses" && Boolean(e.MAIL_FROM)), {
-    message: "Production mail must use MAIL_TRANSPORT=ses with MAIL_FROM set",
-    path: ["MAIL_TRANSPORT"],
-  })
+  .refine(
+    (e) =>
+      e.NODE_ENV !== "production" ||
+      (e.MAIL_TRANSPORT === "ses" && Boolean(e.MAIL_FROM)) ||
+      (e.MAIL_TRANSPORT === "smtp" && Boolean(e.MAIL_FROM && e.SMTP_USER && e.SMTP_PASS)),
+    {
+      message: "Production mail needs MAIL_TRANSPORT=ses with MAIL_FROM, or (a synthetic-data preview) smtp with MAIL_FROM, SMTP_USER and SMTP_PASS",
+      path: ["MAIL_TRANSPORT"],
+    },
+  )
   .refine((e) => e.NODE_ENV !== "production" || e.PATIENT_DATA_ENABLED !== "true" || Boolean(e.PRACTICE_INBOX), {
     message: "Set PRACTICE_INBOX in production once patient data is on, or website messages arrive with no one told",
     path: ["PRACTICE_INBOX"],

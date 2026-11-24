@@ -14,7 +14,8 @@
     "./brand/*": "./src/brand/*.tsx",
     "./lib/utils": "./src/lib/utils.ts",
     "./lib/idle": "./src/lib/idle.ts",
-    "./security-headers": "./security-headers.mjs"
+    "./security-headers": "./security-headers.mjs",
+    "./api-proxy": "./api-proxy.mjs"
   },
   "scripts": {
     "check-types": "tsc --noEmit"

@@ -87,6 +87,12 @@ The web and admin apps read `NEXT_PUBLIC_API_URL`:
 - **Unset → demo mode.** The client-approved clickable prototype: sample data,
   no sign-in, the "Continue with demo account" shortcut. A plain `npm run build`
   (and `npm run dist` in `apps/frontend/web`) produces this.
+- **A path (`/backend`) → live, through this app.** For hosting where the apps
+  and the API are on different domains (a preview on `*.vercel.app` and
+  `*.onrender.com`): the browser calls the app's own `/backend/...`, which
+  passes it to `API_ORIGIN`, so the sign-in cookie belongs to the app's
+  address. Set `API_ORIGIN` to the API's address; the build stops without it.
+  See `docs/runbooks/preview-deploy.md`.
 
 **Analytics and Search Console** (web, both optional, off when unset):
 
@@ -197,7 +203,8 @@ in-memory database. Synthetic data only, and never the production cluster.
 | `MFA_ENCRYPTION_KEY_PREVIOUS` | unset | Only while rotating the key: see "Rotating the MFA key" below |
 | `DATA_ENCRYPTION_KEY` | public dev key | 32 random bytes, base64, different from the other keys; seals what people write in free text (appointment reasons, clinical notes, messages, website messages) with AES-256-GCM. **Production refuses the default.** It can't be rotated yet (QA S10): keep it in the secret manager and never lose it |
 | `HMAC_KEY` | public dev key | 32 random bytes, base64, different from `MFA_ENCRYPTION_KEY`; keys the hashes of emailed codes and of email handles in rate limits and audit rows. **Production refuses the default** |
-| `MAIL_TRANSPORT` / `MAIL_FROM` / `AWS_REGION` | `console` / unset / `us-east-1` | Production requires `ses` + `MAIL_FROM` (Amazon SES, BAA Schedule A) |
+| `MAIL_TRANSPORT` / `MAIL_FROM` / `AWS_REGION` | `console` / unset / `us-east-1` | Production requires `ses` + `MAIL_FROM` (Amazon SES, BAA Schedule A). A synthetic-data preview may use `smtp` instead |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | `smtp.gmail.com` / `465` / unset / unset | With `MAIL_TRANSPORT=smtp`: an SMTP account, such as a Gmail address with an app password. **For a preview with synthetic data only** (not under the BAA); the API warns at startup |
 | `PRACTICE_INBOX` | `practice.inbox@example.com` in development, otherwise unset | Where "a website message is waiting" notices go (notice only; the message is read in the admin portal). **Required in production** once `PATIENT_DATA_ENABLED=true` |
 | `WEB_REVALIDATE_URL` / `REVALIDATE_SECRET` | the first `WEB_ORIGINS` + `/api/revalidate` and a public dev secret in development, otherwise unset | Both or neither. The website's `/api/revalidate` URL and a secret it shares (32+ characters, the same value on the web app) so a published article shows at once. Unset, the blog refreshes within 5 minutes. **Production refuses the dev secret** |
 | `PATIENT_DATA_ENABLED` | `true`, except `false` in production | Patient sign-up, booking and the website contact form. Stays off in production until the client authorizes it in writing (BAA §9.4) |
