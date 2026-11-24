@@ -82,6 +82,8 @@ import {
   type AuthResponse,
   type ChangePasswordInput,
   type AdminChangePasswordInput,
+  type EmailChangeConfirmInput,
+  type EmailChangeStartInput,
   type ClinicalNoteInput,
   type ClinicalNoteUpdate,
   type ConfirmAppointmentInput,
@@ -245,6 +247,11 @@ export function createApiClient(baseUrl: string) {
     /** Signs every other browser out; this one stays signed in. */
     changePassword: (input: ChangePasswordInput) =>
       request("/account/password", okResponseSchema, { method: "POST", body: input }),
+    /** Sends a code to the new address; the same answer whether or not it can be used. */
+    startEmailChange: (input: EmailChangeStartInput) => request("/account/email", okResponseSchema, { method: "POST", body: input }),
+    /** Switches the sign-in email; other browsers are signed out. */
+    confirmEmailChange: (input: EmailChangeConfirmInput) =>
+      request("/account/email/confirm", accountResponseSchema, { method: "POST", body: input }),
     accountSessions: () => request("/account/sessions", accountSessionsResponseSchema),
     revokeAccountSession: (id: string) =>
       request(`/account/sessions/${id}/revoke`, okResponseSchema, { method: "POST" }),

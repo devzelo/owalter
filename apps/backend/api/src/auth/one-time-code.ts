@@ -3,7 +3,10 @@ import type { Types } from "mongoose";
 import { OneTimeCode } from "@owalter/db";
 import type { Hasher } from "../lib/identifiers.js";
 
-export type CodePurpose = "password_reset" | "email_verification";
+export type CodePurpose = "password_reset" | "email_verification" | "email_change";
+
+/** The text that's hashed: the code, bound to a value when the code is for one thing only (a new email address). */
+const codeText = (code: string, bind?: string) => (bind ? `${bind}|${code}` : code);
 
 /** Wrong guesses allowed, across all of a user's live codes, before they're burnt. */
 export const MAX_CODE_ATTEMPTS = 5;
@@ -12,7 +15,7 @@ export const MAX_CODE_ATTEMPTS = 5;
 export const MAX_LIVE_CODES = 3;
 
 /** Adds a code for this user and purpose, keeping the newest few, and returns it for emailing. */
-export async function issueCode(hasher: Hasher, userId: Types.ObjectId, purpose: CodePurpose, ttlMinutes: number) {
+export async function issueCode(hasher: Hasher, userId: Types.ObjectId, purpose: CodePurpose, ttlMinutes: number, bind?: string) {
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const now = Date.now();
   const expiresAt = new Date(now + ttlMinutes * 60_000);
@@ -21,7 +24,7 @@ export async function issueCode(hasher: Hasher, userId: Types.ObjectId, purpose:
   await OneTimeCode.updateOne(
     { userId, purpose },
     {
-      $push: { codes: { $each: [{ hash: hasher.code(String(userId), purpose, code), expiresAt }], $slice: -MAX_LIVE_CODES } },
+      $push: { codes: { $each: [{ hash: hasher.code(String(userId), purpose, codeText(code, bind)), expiresAt }], $slice: -MAX_LIVE_CODES } },
       $set: { expiresAt },
       $setOnInsert: { attempts: 0 },
     },
@@ -42,6 +45,7 @@ export async function consumeCode(
   userId: Types.ObjectId,
   purpose: CodePurpose,
   code: string,
+  bind?: string,
 ): Promise<CodeResult> {
   const now = new Date();
   const pending = await OneTimeCode.findOneAndUpdate(
@@ -54,7 +58,7 @@ export async function consumeCode(
     await OneTimeCode.deleteOne({ _id: pending._id });
     return "too_many_attempts";
   }
-  const given = Buffer.from(hasher.code(String(userId), purpose, code), "hex");
+  const given = Buffer.from(hasher.code(String(userId), purpose, codeText(code, bind)), "hex");
   const matches = pending.codes.filter(
     (c) => c.expiresAt > now && timingSafeEqual(Buffer.from(c.hash, "hex"), given),
   );

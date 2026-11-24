@@ -174,7 +174,7 @@ export function LivePatientProfile() {
                     icon={<Mail size={19} />}
                     value={account.email}
                     readOnly
-                    hint="You sign in with this address. To use a different one, contact the practice."
+                    hint="You sign in with this address. To change it, go to Settings."
                     wrapClassName="sm:col-span-2"
                   />
                 </form>

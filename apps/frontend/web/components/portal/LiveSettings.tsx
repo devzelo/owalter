@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Bell, Copy, Hash, KeyRound, Laptop, Lock, LogOut, ShieldCheck, Smartphone } from "lucide-react";
+import { AtSign, Bell, Copy, Hash, KeyRound, Laptop, Lock, LogOut, ShieldCheck, Smartphone } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import {
   changePasswordInputSchema,
+  emailChangeConfirmInputSchema,
+  emailChangeStartInputSchema,
   mfaChangeInputSchema,
   type AccountSession,
   type MfaSetupResponse,
@@ -21,6 +23,7 @@ import { ErrorState, LoadingState } from "@/components/portal/DataState";
 import { QrCode } from "@owalter/ui/components/QrCode";
 import { api } from "@/lib/api";
 import { formatDay, formatTime } from "@/lib/appointments";
+import { useSessionRefresh } from "@/lib/session";
 import { apiErrorMessage, redirectIfSessionEnded, useApi } from "@/lib/use-api";
 
 /** "ABCD EFGH …": easier to type into an app by hand. */
@@ -77,6 +80,7 @@ export function LiveSettings({ role }: { role: Portal }) {
       {tab === "security" ? (
         <div className="grid gap-6 lg:grid-cols-2">
           <PasswordCard fill={fill} onChanged={() => void sessions.refresh()} />
+          <EmailChangeCard fill={fill} onChanged={() => void sessions.refresh()} />
           <TwoStepCard role={role} fill={fill} />
           <SessionsCard sessions={sessions} />
           <Card>
@@ -168,6 +172,144 @@ function PasswordCard({ fill, onChanged }: { fill: "magenta" | "primary"; onChan
             {busy ? "Changing…" : "Change password"}
           </Button>
         </form>
+      </CardBody>
+    </Card>
+  );
+}
+
+/* ----------------------------- Sign-in email ------------------------------ */
+
+type EmailErrors = Partial<Record<"newEmail" | "currentPassword" | "code", string>>;
+
+/**
+ * The email someone signs in with (plan §6.1): their password, then a code
+ * sent to the new address. Nothing changes until the code is entered; the old
+ * address is told, and other browsers are signed out.
+ */
+function EmailChangeCard({ fill, onChanged }: { fill: "magenta" | "primary"; onChanged: () => void }) {
+  const { toast } = useToast();
+  const refreshSession = useSessionRefresh();
+  const account = useApi(api?.account ?? null);
+  const [step, setStep] = useState<"ask" | "confirm">("ask");
+  const [form, setForm] = useState({ newEmail: "", currentPassword: "", code: "" });
+  const [errors, setErrors] = useState<EmailErrors>({});
+  const [busy, setBusy] = useState(false);
+
+  const start = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!api) return;
+    const parsed = emailChangeStartInputSchema.safeParse(form);
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error.issues));
+      return;
+    }
+    setErrors({});
+    setBusy(true);
+    try {
+      await api.startEmailChange(parsed.data);
+      setForm((f) => ({ ...f, newEmail: parsed.data.newEmail, currentPassword: "", code: "" }));
+      setStep("confirm");
+    } catch (err) {
+      if (redirectIfSessionEnded(err)) return;
+      if (err instanceof ApiError && err.code === "invalid_credentials") setErrors({ currentPassword: err.message });
+      else if (err instanceof ApiError && err.code === "invalid_input") setErrors({ newEmail: err.message });
+      else toast({ title: "That didn't work", body: apiErrorMessage(err), tone: "warning" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirm = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!api) return;
+    const parsed = emailChangeConfirmInputSchema.safeParse({ newEmail: form.newEmail, code: form.code });
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error.issues));
+      return;
+    }
+    setErrors({});
+    setBusy(true);
+    try {
+      const { account: updated } = await api.confirmEmailChange(parsed.data);
+      setForm({ newEmail: "", currentPassword: "", code: "" });
+      setStep("ask");
+      toast({ title: "Email changed", body: `You sign in with ${updated.email} now. Any other browser was signed out.`, tone: "success" });
+      await account.refresh();
+      await refreshSession?.();
+      onChanged();
+    } catch (err) {
+      if (redirectIfSessionEnded(err)) return;
+      if (err instanceof ApiError && (err.code === "invalid_input" || err.code === "invalid_state")) setErrors({ code: err.message });
+      else toast({ title: "That didn't work", body: apiErrorMessage(err), tone: "warning" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        title="Email you sign in with"
+        subtitle={account.data ? account.data.account.email : undefined}
+        icon={<AtSign size={17} />}
+      />
+      <CardBody>
+        {step === "ask" ? (
+          <form onSubmit={start} noValidate className="space-y-3.5">
+            <TextInput
+              name="newEmail"
+              label="New email"
+              type="email"
+              autoComplete="email"
+              value={form.newEmail}
+              error={errors.newEmail}
+              onChange={(e) => setForm({ ...form, newEmail: e.target.value })}
+            />
+            <PasswordInput
+              name="emailPassword"
+              label="Current password"
+              autoComplete="current-password"
+              value={form.currentPassword}
+              error={errors.currentPassword}
+              onChange={(e) => setForm({ ...form, currentPassword: e.target.value })}
+            />
+            <Button type="submit" variant="outline" size="md" fullWidth disabled={busy}>
+              {busy ? "Sending…" : "Send a code to the new address"}
+            </Button>
+          </form>
+        ) : (
+          <form onSubmit={confirm} noValidate className="space-y-3.5">
+            <p role="status" className="text-sm leading-relaxed text-ink-600">
+              If <strong className="font-semibold text-ink-900 [overflow-wrap:anywhere]">{form.newEmail}</strong> can be used, a 6-digit code is on its
+              way there. Nothing changes until you enter it.
+            </p>
+            <TextInput
+              name="emailCode"
+              label="Code from the email"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={form.code}
+              error={errors.code}
+              onChange={(e) => setForm({ ...form, code: e.target.value.replace(/[^0-9]/g, "") })}
+            />
+            <Button type="submit" variant={fill} size="md" fullWidth disabled={busy}>
+              {busy ? "Changing…" : "Change email"}
+            </Button>
+            <Button
+              variant="ghost"
+              size="md"
+              fullWidth
+              onClick={() => {
+                setStep("ask");
+                setErrors({});
+                setForm({ newEmail: "", currentPassword: "", code: "" });
+              }}
+            >
+              Use a different address
+            </Button>
+          </form>
+        )}
       </CardBody>
     </Card>
   );

@@ -217,6 +217,18 @@ export const changePasswordInputSchema = z
   });
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
 
+/**
+ * Changing the email someone signs in with (plan 6.1): the current password,
+ * then a code sent to the new address proves it's theirs.
+ */
+export const emailChangeStartInputSchema = z.object({
+  newEmail: emailSchema,
+  currentPassword: z.string().min(1, "Enter your current password").max(200),
+});
+export type EmailChangeStartInput = z.infer<typeof emailChangeStartInputSchema>;
+export const emailChangeConfirmInputSchema = z.object({ newEmail: emailSchema, code: sixDigitCodeSchema });
+export type EmailChangeConfirmInput = z.infer<typeof emailChangeConfirmInputSchema>;
+
 /** An admin changing their own password: the current one and an authenticator code, as at sign-in. */
 export const adminChangePasswordInputSchema = z
   .object({

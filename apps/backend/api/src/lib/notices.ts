@@ -119,6 +119,33 @@ export const NOTICES = {
       "If you didn't ask for this, contact the practice straight away.",
     ].join("\n"),
   }),
+  emailChangeCode: (code: string, minutes: number) => ({
+    subject: "Confirm your new Owalter email",
+    text: [
+      `Your code: ${code}`,
+      "",
+      `Enter it in Owalter to sign in with this address from now on. It works for ${minutes} minutes.`,
+      "",
+      "If you didn't ask for this, you can ignore this email: nothing changes without the code.",
+    ].join("\n"),
+  }),
+  /** To the new address when it already has an account: nothing changes, and the requester can't tell. */
+  emailChangeInUse: () => ({
+    subject: "This address already has an Owalter account",
+    text: [
+      "Someone asked to move an Owalter account to this email address, but it already has an Owalter account, so nothing has changed.",
+      "",
+      "If that was you, sign in with this address instead. If it wasn't, you can ignore this email.",
+    ].join("\n"),
+  }),
+  emailChanged: () => ({
+    subject: "Your Owalter sign-in email was changed",
+    text: [
+      "The email address you sign in to Owalter with was just changed, and any other browser signed in to your account was signed out. Emails now go to the new address.",
+      "",
+      "If you didn't do this, contact the practice straight away.",
+    ].join("\n"),
+  }),
   passwordChanged: () => ({
     subject: "Your Owalter password was changed",
     text: [

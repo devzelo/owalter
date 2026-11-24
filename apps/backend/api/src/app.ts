@@ -182,7 +182,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   );
   app.route("/auth", authRoutes(env, hasher, box));
   app.route("/auth/mfa", mfaRoutes(box, mailer));
-  app.route("/account", accountRoutes(env, mailer));
+  app.route("/account", accountRoutes(env, mailer, hasher));
   app.route("/notifications", notificationRoutes());
   app.route("/messages", messageRoutes(mailer, dataBox));
   app.route("/", programRoutes(dataBox));

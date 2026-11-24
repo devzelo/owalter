@@ -6,6 +6,8 @@ import {
   GENDERS,
   accountUpdateInputSchema,
   changePasswordInputSchema,
+  emailChangeConfirmInputSchema,
+  emailChangeStartInputSchema,
   type Account,
   type AccountResponse,
   type AccountSessionsResponse,
@@ -25,6 +27,8 @@ import { requireRole } from "../auth/middleware.js";
 import { roleForUserType } from "../auth/roles.js";
 import { SESSION_COOKIE, hashToken } from "../auth/session.js";
 import { validationHook } from "../auth/validation.js";
+import { consumeCode, issueCode } from "../auth/one-time-code.js";
+import type { Hasher } from "../lib/identifiers.js";
 
 /** Wrong current passwords allowed per account while changing it. */
 export const PASSWORD_CHANGE_LIMITS = { failures: 5, windowSeconds: 15 * 60 } as const;
@@ -67,7 +71,10 @@ const ACCOUNT_FIELDS = "name email phoneNumber gender userType createdAt mfaEnab
  * audited by field name only; a changed password is emailed as a notice and
  * signs every other browser out.
  */
-export function accountRoutes(env: Env, mailer: Mailer) {
+/** Changing the sign-in email: code lifetime, and codes sent per account per hour. */
+export const EMAIL_CHANGE_RULES = { codeMinutes: 30, sendsPerHour: 5 } as const;
+
+export function accountRoutes(env: Env, mailer: Mailer, hasher: Hasher) {
   const r = new Hono<AppEnv>();
   r.use("*", requireRole("patient", "therapist"));
 
@@ -120,6 +127,73 @@ export function accountRoutes(env: Env, mailer: Mailer) {
       targetId: viewer.id,
       meta: { fields: Object.keys(input).filter((k) => input[k as keyof typeof input] !== undefined).join(",") },
     });
+    const body: AccountResponse = { account: await load(viewer.id) };
+    return c.json(body);
+  });
+
+  /**
+   * Changing the email someone signs in with (plan 6.1). Their current password,
+   * then a code sent to the new address (bound to it) proves the address is
+   * theirs. An address that already has an account gets a notice instead of a
+   * code, and the answer here is the same either way.
+   */
+  r.post("/email", zValidator("json", emailChangeStartInputSchema, validationHook), async (c) => {
+    const viewer = c.get("user")!;
+    const { newEmail, currentPassword } = c.req.valid("json");
+    // Wrong passwords share the password-change allowance.
+    const tries = [{ key: `pwchange:${viewer.id}`, max: PASSWORD_CHANGE_LIMITS.failures, windowSeconds: PASSWORD_CHANGE_LIMITS.windowSeconds }];
+    const { blocked, firstRefusal } = await limiter.reserve(tries);
+    if (blocked) {
+      if (firstRefusal) await audit(c, { action: "account.email_change", outcome: "denied", meta: { reason: "rate_limited" } });
+      fail(429, "rate_limited", "Too many attempts. Please wait 15 minutes and try again.");
+    }
+    const user = await User.findById(viewer.id).select("+password email").lean();
+    if (!user?.password || !(await verifyPassword(currentPassword, user.password))) {
+      await audit(c, { action: "account.email_change", outcome: "failure", meta: { reason: "bad_password" } });
+      fail(400, "invalid_credentials", "That isn't your current password. Please try again.");
+    }
+    await limiter.release(tries);
+    if (newEmail === user.email) fail(400, "invalid_input", "That's already the email you sign in with.");
+
+    const sends = await limiter.reserve([{ key: `emailchange:${viewer.id}`, max: EMAIL_CHANGE_RULES.sendsPerHour, windowSeconds: 3600 }]);
+    if (sends.blocked) fail(429, "rate_limited", "Too many codes asked for. Please wait an hour and try again.");
+    if (await User.exists({ email: newEmail })) {
+      sendNotice(mailer, newEmail, NOTICES.emailChangeInUse());
+    } else {
+      const code = await issueCode(hasher, user._id, "email_change", EMAIL_CHANGE_RULES.codeMinutes, newEmail);
+      sendNotice(mailer, newEmail, NOTICES.emailChangeCode(code, EMAIL_CHANGE_RULES.codeMinutes));
+    }
+    await audit(c, { action: "account.email_change", outcome: "success", meta: { step: "code_sent" } });
+    const body: OkResponse = { ok: true };
+    return c.json(body);
+  });
+
+  r.post("/email/confirm", zValidator("json", emailChangeConfirmInputSchema, validationHook), async (c) => {
+    const viewer = c.get("user")!;
+    const { newEmail, code } = c.req.valid("json");
+    const userId = new mongoose.Types.ObjectId(viewer.id);
+    const result = await consumeCode(hasher, userId, "email_change", code, newEmail);
+    if (result !== "ok") {
+      await audit(c, { action: "account.email_change", outcome: "failure", meta: { reason: result } });
+      fail(
+        400,
+        "invalid_input",
+        result === "too_many_attempts" ? "Too many wrong codes. Ask for a new one." : "That code didn't work. Check the newest email, or ask for a new code.",
+      );
+    }
+    const before = await User.findById(userId).select("email").lean();
+    if (!before) fail(404, "not_found", "Account not found.");
+    try {
+      await User.updateOne({ _id: userId }, { $set: { email: newEmail, isVerified: true } });
+    } catch (err) {
+      // Taken between the code and now: say so without saying by whom.
+      if ((err as { code?: number }).code === 11000) fail(409, "invalid_state", "That address can't be used now. Try a different one.");
+      throw err;
+    }
+    // Whoever knew the old address may be signed in somewhere: only this browser stays.
+    const { deletedCount } = await WebSession.deleteMany({ userId, tokenHash: { $ne: currentHash(c) } });
+    sendNotice(mailer, before.email, NOTICES.emailChanged());
+    await audit(c, { action: "account.email_change", outcome: "success", meta: { step: "changed", signedOut: deletedCount } });
     const body: AccountResponse = { account: await load(viewer.id) };
     return c.json(body);
   });
