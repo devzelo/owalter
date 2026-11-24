@@ -224,9 +224,17 @@ export function createApp(env: Env, deps: AppDeps = {}) {
       const code = typeof err.cause === "string" ? err.cause : errorCodeFor(err.status);
       return c.json({ error: { code, message: err.message } }, err.status);
     }
+    const code = (err as { code?: unknown }).code;
+    // A unique index refused a write another request beat this one to (two
+    // saves of the same slug at once): a conflict to retry, not a server error.
+    if (code === 11000) {
+      return c.json(
+        { error: { code: "invalid_state", message: "Something with the same name or address was just saved. Change it and try again." } },
+        409,
+      );
+    }
     // Unexpected: log the error type, code and where it was thrown. Never the
     // message or full stack: a database error message can quote an email.
-    const code = (err as { code?: unknown }).code;
     console.error(
       `[api] unhandled ${err.name}${code !== undefined ? ` code=${String(code)}` : ""} ${whereThrown(err)} (request ${c.get("requestId")})`,
     );

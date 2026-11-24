@@ -111,6 +111,7 @@ export function toDto(user: { _id: unknown; name?: string | null }, p: PlainProf
     availability: availabilityOf(p),
     services: servicesOf(p),
     listed: p.listed !== false,
+    updatedAt: (p as { updatedAt?: Date | null }).updatedAt?.toISOString() ?? null,
   };
 }
 
@@ -164,7 +165,7 @@ export function therapistRoutes() {
     for (const user of users) {
       const p = byUser.get(String(user._id));
       if (!p || !isListable(p)) continue;
-      const { registrationNumber: _r, availability: _a, listed: _l, ...rest } = toDto(user, p);
+      const { registrationNumber: _r, availability: _a, listed: _l, updatedAt: _u, ...rest } = toDto(user, p);
       therapists.push({
         ...rest,
         services: rest.services.filter((s) => s.active),
@@ -230,9 +231,17 @@ export function therapistRoutes() {
     async (c) => {
       const viewer = c.get("user")!;
       const userId = new mongoose.Types.ObjectId(viewer.id);
+      const { since, ...input } = c.req.valid("json");
+      // Opened before the practice's last change: refuse rather than undo it (QA F10).
+      if (since) {
+        const stored = await TherapistProfile.findOne({ userId }).select("updatedAt").lean();
+        if (stored?.updatedAt && stored.updatedAt.getTime() > new Date(since).getTime()) {
+          fail(409, "invalid_state", "The practice changed your profile after you opened this page. Reload to see their change, then make yours again.");
+        }
+      }
       const profile = await TherapistProfile.findOneAndUpdate(
         { userId },
-        { $set: c.req.valid("json") },
+        { $set: input },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       ).lean();
       await audit(c, { action: "therapist.profile_update", outcome: "success" });

@@ -89,6 +89,8 @@ export function LiveTherapistProfile() {
   const [services, setServices] = useState<TherapistService[]>([]);
   const [hours, setHours] = useState<Hours>({});
   const [loaded, setLoaded] = useState(false);
+  // The profile's version as this page shows it, sent with each save (QA F10).
+  const [version, setVersion] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   /** What's saved on the server, to tell the therapist when edits aren't live yet. */
@@ -113,11 +115,17 @@ export function LiveTherapistProfile() {
     setServices(p.services);
     setHours(nextHours);
     setSavedSnapshot(JSON.stringify({ form: next, services: p.services, hours: nextHours }));
+    setVersion(p.updatedAt ?? null);
     setLoaded(true);
   }, [live.data, loaded]);
 
   const snapshot = JSON.stringify({ form, services, hours });
   const dirty = loaded && snapshot !== savedSnapshot;
+  // Saved services can be turned off but not deleted: their bookings must stay movable (QA W11).
+  const savedServiceIds = useMemo(
+    () => new Set<string>((savedSnapshot ? (JSON.parse(savedSnapshot) as { services: TherapistService[] }).services : []).map((x) => x.id)),
+    [savedSnapshot],
+  );
 
   const openDays = useMemo(() => Object.values(hours).filter((h) => h.open).length, [hours]);
   const activeServices = services.filter((s) => s.active).length;
@@ -134,7 +142,8 @@ export function LiveTherapistProfile() {
   const addService = () =>
     setServices((all) => [
       ...all,
-      { id: `svc-${Date.now()}`, type: "in_person", durationMinutes: 45, priceCents: 0, active: true },
+      // Off until it has a price and the therapist turns it on: never bookable at $0 by accident (QA W11).
+      { id: `svc-${Date.now()}`, type: "in_person", durationMinutes: 45, priceCents: 0, active: false },
     ]);
 
   const save = async () => {
@@ -155,6 +164,7 @@ export function LiveTherapistProfile() {
         to: hours[day]!.to,
       })),
       services,
+      since: version,
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the form and try again.");
@@ -163,8 +173,9 @@ export function LiveTherapistProfile() {
     if (!api) return;
     setBusy(true);
     try {
-      await api.saveTherapistProfile(parsed.data);
+      const { profile: saved } = await api.saveTherapistProfile(parsed.data);
       setSavedSnapshot(snapshot);
+      setVersion(saved.updatedAt ?? null);
       toast({ title: "Profile saved", body: "Patients now see these details and hours.", tone: "success" });
     } catch (err) {
       if (!redirectIfSessionEnded(err)) setError(apiErrorMessage(err));
@@ -355,14 +366,16 @@ export function LiveTherapistProfile() {
                       checked={s.active}
                       onChange={(active) => updateService(s.id, { active })}
                     />
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Remove ${SERVICE_LABELS[s.type]}`}
-                      onClick={() => setServices((all) => all.filter((x) => x.id !== s.id))}
-                    >
-                      <Trash2 size={16} aria-hidden />
-                    </Button>
+                    {!savedServiceIds.has(s.id) && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Remove ${SERVICE_LABELS[s.type]}`}
+                        onClick={() => setServices((all) => all.filter((x) => x.id !== s.id))}
+                      >
+                        <Trash2 size={16} aria-hidden />
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}

@@ -41,6 +41,9 @@ const auditLogSchema = new Schema(
 auditLogSchema.index({ actorId: 1, at: -1 });
 auditLogSchema.index({ targetType: 1, targetId: 1, at: -1 });
 auditLogSchema.index({ action: 1, at: -1 });
+// The viewer's default order (newest first, then id) and its filter by record id alone.
+auditLogSchema.index({ at: -1, _id: -1 });
+auditLogSchema.index({ targetId: 1, at: -1 });
 
 export type AuditLogDoc = InferSchemaType<typeof auditLogSchema>;
 

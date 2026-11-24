@@ -351,7 +351,7 @@ Build in this order, re-enabling each screen hidden in §1 as it lands:
 - **Verification:** 265 API tests; the new 35-check `e2e/admin-ops.mjs` (book, see and cancel an appointment with the patient told; invite, set up, reset, remove, give back access; axe; phones); every other suite passes.
 - **Already done elsewhere in §7:** user export and delete (Users screen, built in §3), the audit log viewer, and the exercise library (6.5).
 - **Left in §7:** 7.2, the media library, once the client's AWS account exists. Everything else in §7 is built.
-- **7.2 needs the client's AWS account** (S3 in us-east-1). Until then, cover images are paths under `/images/` or `https://` links.
+- **7.2 needs the client's AWS account** (S3 in us-east-1). Until then, cover images are paths under `/images/` only: a remote image would need its host added to the CSP and to `next/image` (QA F13).
 
 | Task | Agr |
 |---|---|

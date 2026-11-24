@@ -105,8 +105,13 @@ export function adminProviderRoutes() {
 
   r.put("/:id", zValidator("json", providerProfileInputSchema, validationHook), async (c) => {
     const user = await findTherapist(c.req.param("id"));
-    const input = c.req.valid("json");
-    const before = ((await TherapistProfile.findOne({ userId: user._id }).lean()) as unknown as Stored | null) ?? BLANK;
+    const { since, ...input } = c.req.valid("json");
+    const stored = (await TherapistProfile.findOne({ userId: user._id }).lean()) as unknown as (Stored & { updatedAt?: Date }) | null;
+    // Opened before the therapist's last change: refuse rather than put their old values back (QA F10).
+    if (since && stored?.updatedAt && stored.updatedAt.getTime() > new Date(since).getTime()) {
+      fail(409, "invalid_state", "The therapist changed this profile after you opened it. Reload to see their change, then make yours again.");
+    }
+    const before = stored ?? BLANK;
     const changed = EDITABLE.filter((k) => JSON.stringify(k === "listed" ? before.listed !== false : before[k]) !== JSON.stringify(input[k]));
     const profile = (await TherapistProfile.findOneAndUpdate(
       { userId: user._id },

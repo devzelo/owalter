@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import mongoose from "mongoose";
 import { zValidator } from "@hono/zod-validator";
 import { SITE_PAGES, checkPageText, pageTextInputSchema, type PageField, type PageText, type PageTextResponse, type SitePageId } from "@owalter/contracts";
 import { SiteSetting } from "@owalter/db";
@@ -57,16 +58,34 @@ export function adminPageTextRoutes(env: Env) {
       fail(400, "invalid_input", `${fieldsOf(page)[key]?.label ?? key}: ${problem}`);
     }
 
-    const { pages } = await current();
-    const next: Record<string, string> = { ...(pages[page] ?? {}) };
+    // Only the fields sent change, in one atomic update, so two admins editing at once never
+    // overwrite each other. Field names hold dots ("hero.title"), which a dotted update path
+    // would read as nesting, so the update is a pipeline: $setField / $unsetField take a name
+    // literally, and $literal keeps text that starts with "$" from being read as a field path.
+    // (Page and field names are both checked against the registry above.)
+    let pageExpr: unknown = { $ifNull: [{ $getField: { field: page, input: { $ifNull: ["$value", {}] } } }, {}] };
     for (const [key, text] of Object.entries(fields)) {
       const trimmed = text?.trim() ?? null;
-      if (trimmed === null || trimmed === fieldsOf(page)[key]!.original) delete next[key];
-      else next[key] = trimmed;
+      pageExpr =
+        trimmed === null || trimmed === fieldsOf(page)[key]!.original
+          ? { $unsetField: { field: key, input: pageExpr } }
+          : { $setField: { field: key, input: pageExpr, value: { $literal: trimmed } } };
     }
-    const all = { ...pages, [page]: next };
-    if (Object.keys(next).length === 0) delete all[page];
-    await SiteSetting.updateOne({ key: PAGE_TEXT_KEY }, { $set: { value: all, updatedBy: c.get("user")!.id } }, { upsert: true });
+    await SiteSetting.updateOne(
+      { key: PAGE_TEXT_KEY },
+      [
+        {
+          $set: {
+            value: { $setField: { field: page, input: { $ifNull: ["$value", {}] }, value: pageExpr } },
+            // A pipeline skips Mongoose's casting and timestamps: both set here.
+            updatedBy: new mongoose.Types.ObjectId(c.get("user")!.id),
+            updatedAt: "$$NOW",
+            createdAt: { $ifNull: ["$createdAt", "$$NOW"] },
+          },
+        },
+      ],
+      { upsert: true, timestamps: false },
+    );
     await audit(c, { action: "admin.page_text_update", outcome: "success", targetType: "page", targetId: page, meta: { fields: Object.keys(fields).join(",") } });
     revalidateSite(env, ["pages"]);
     return c.json(await current());

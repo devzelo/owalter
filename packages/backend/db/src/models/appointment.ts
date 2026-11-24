@@ -60,6 +60,8 @@ appointmentSchema.index(
 // Each side's list: upcoming in time order, history paged newest first.
 appointmentSchema.index({ patientId: 1, startsAt: 1, _id: 1 });
 appointmentSchema.index({ therapistId: 1, startsAt: 1, _id: 1 });
+// The admin overview: every booking in a date range, across therapists.
+appointmentSchema.index({ startsAt: 1, _id: 1 });
 
 export type AppointmentDoc = InferSchemaType<typeof appointmentSchema>;
 
