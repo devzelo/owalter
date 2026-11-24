@@ -24,7 +24,7 @@
     "@hono/zod-validator": "^0.9.1",
     "@owalter/contracts": "*",
     "@owalter/db": "*",
-    "hono": "^4.13.0",
+    "hono": "^4.13.21",
     "luxon": "^3.7.2",
     "mongoose": "^8.24.0",
     "zod": "^4.6.0"
