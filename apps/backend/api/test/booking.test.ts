@@ -896,6 +896,13 @@ describe("admin user management", () => {
       expect(body.appointments.map((a) => a.reason)).toContain("Synthetic knee pain");
       expect(JSON.stringify(body)).not.toMatch(/"password"|totp/i);
       expect(await AuditLog.countDocuments({ action: "admin.user_export", targetId: String(patient!._id) })).toBe(1);
+
+      // The therapist's export lists the same appointment, without the patient's reason (QA S3).
+      const doc = await User.findOne({ email: "doc@example.com" }).lean();
+      const theirs = adminUserExportSchema.parse(await (await get(`/admin/users/${doc!._id}/export`, cookie)).json());
+      expect(theirs.appointments.length).toBeGreaterThan(0);
+      expect(theirs.appointments.every((a) => a.reason === "")).toBe(true);
+      expect(JSON.stringify(theirs)).not.toContain("Synthetic knee pain");
       expect((await get(`/admin/users/${patient!._id}/export`, patientCookie)).status).toBe(401);
     });
 

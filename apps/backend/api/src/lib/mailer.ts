@@ -41,8 +41,31 @@ export function sesMailer(region: string, from: string): Mailer {
   };
 }
 
+/**
+ * An SMTP account, such as a Gmail address with an app password. For a
+ * preview with synthetic data only: it isn't covered by the BAA, so real
+ * patients' mail goes through SES.
+ */
+export function smtpMailer(opts: { host: string; port: number; user: string; pass: string; from: string }): Mailer {
+  let transport: import("nodemailer").Transporter | undefined;
+  return {
+    async send(m) {
+      const nodemailer = await import("nodemailer");
+      transport ??= nodemailer.createTransport({
+        host: opts.host,
+        port: opts.port,
+        secure: opts.port === 465,
+        auth: { user: opts.user, pass: opts.pass },
+      });
+      await transport.sendMail({ from: opts.from, to: m.to, subject: m.subject, text: m.text });
+    },
+  };
+}
+
 export function createMailer(env: Env): Mailer {
-  return env.MAIL_TRANSPORT === "ses" && env.MAIL_FROM
-    ? sesMailer(env.AWS_REGION, env.MAIL_FROM)
-    : consoleMailer();
+  if (env.MAIL_TRANSPORT === "ses" && env.MAIL_FROM) return sesMailer(env.AWS_REGION, env.MAIL_FROM);
+  if (env.MAIL_TRANSPORT === "smtp" && env.MAIL_FROM && env.SMTP_USER && env.SMTP_PASS) {
+    return smtpMailer({ host: env.SMTP_HOST, port: env.SMTP_PORT, user: env.SMTP_USER, pass: env.SMTP_PASS, from: env.MAIL_FROM });
+  }
+  return consoleMailer();
 }

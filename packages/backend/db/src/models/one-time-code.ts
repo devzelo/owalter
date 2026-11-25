@@ -3,7 +3,8 @@ import mongoose, { type InferSchemaType, type Model } from "mongoose";
 const { Schema, model, models } = mongoose;
 
 /**
- * Pending emailed codes: password resets and email verification, one row per
+ * Pending emailed codes: password resets, email verification and a change of
+ * sign-in email (bound to the new address), one row per
  * user per purpose. A new request adds a code instead of replacing the last
  * one, so someone requesting codes for another person's address can't
  * invalidate the code that person is about to type. Only a keyed hash (HMAC)
@@ -12,7 +13,7 @@ const { Schema, model, models } = mongoose;
 const oneTimeCodeSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, required: true },
-    purpose: { type: String, enum: ["password_reset", "email_verification"], required: true },
+    purpose: { type: String, enum: ["password_reset", "email_verification", "email_change"], required: true },
     /** Newest last; at most a few, each with its own expiry. */
     codes: {
       type: [{ _id: false, hash: { type: String, required: true }, expiresAt: { type: Date, required: true } }],

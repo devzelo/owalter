@@ -135,7 +135,8 @@ export default function LoginPage() {
       }}
       livePanel={{
         eyebrow: "Welcome back",
-        title: "Your appointments with Dr. Walters' practice",
+        // A non-breaking space keeps "Dr." with the name on narrow lines (QA V11).
+        title: "Your appointments with Dr.\u00a0Walters' practice",
         body: "Patients can request, move and cancel sessions. Therapists manage requests, hours and services.",
       }}
     >

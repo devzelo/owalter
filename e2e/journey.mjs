@@ -143,6 +143,17 @@ check("booking: real open times load", await waitText(patient, "Available times"
 await patient.waitForSelector('input[name="booking-slot"]', { timeout: 15000 });
 await axe(patient, "booking dialog");
 await shot(patient, "booking-dialog");
+// Late in the day today may have only a time or two left: move on to the next day with three.
+for (let i = 0; i < 7 && (await patient.$$('input[name="booking-slot"]')).length < 3; i++) {
+  const moved = await patient.evaluate(() => {
+    const days = [...document.querySelectorAll('[role="dialog"] button[aria-pressed]:not(:disabled)')];
+    const next = days[days.findIndex((b) => b.getAttribute("aria-pressed") === "true") + 1];
+    next?.click();
+    return Boolean(next);
+  });
+  if (!moved) break;
+  await sleep(300);
+}
 await patient.evaluate(() => [...document.querySelectorAll("textarea")].at(-1).focus());
 await patient.keyboard.type("Synthetic knee pain when climbing stairs");
 const pickedTime = await patient.evaluate(() => { const r = document.querySelectorAll('input[name="booking-slot"]')[2]; r.click(); return r.parentElement.textContent.trim(); });

@@ -155,6 +155,41 @@ describe("providers in the admin portal (plan §7.1)", () => {
     expect(await AuditLog.countDocuments({ action: "admin.provider_update" })).toBe(1);
   });
 
+  it("never puts back what the other side changed after a form was opened (QA F10)", async () => {
+    const own = async () => therapistProfileResponseSchema.parse(await (await send("GET", "/therapist/profile", undefined, cookies.doc)).json()).profile;
+    const opened = (await providers()).find((p) => p.id === ids.doc)!.updatedAt;
+    const theirs = await own();
+    await new Promise((r) => setTimeout(r, 5));
+
+    // The therapist stops taking new patients...
+    const { availability, services, timeZone, title, bio, location, languages, focusAreas, experienceYears, education } = theirs;
+    const mine = { availability, services, timeZone, title, bio, location, languages, focusAreas, experienceYears, education };
+    const paused = await send("PUT", "/therapist/profile", { ...mine, acceptingPatients: false, since: theirs.updatedAt }, cookies.doc);
+    expect(paused.status).toBe(200);
+
+    // ...then the admin saves a bio fix from the page they opened earlier: refused, not overwritten.
+    const stale = await edit("doc", { bio: "Synthetic bio, edited from an old page.", since: opened });
+    expect(stale.status).toBe(409);
+    expect((await errorOf(stale)).message).toContain("changed this profile after you opened it");
+    expect((await own()).acceptingPatients).toBe(false);
+
+    // Reopened, the admin's save goes through; the therapist's old page is now the stale one.
+    const fresh = (await providers()).find((p) => p.id === ids.doc)!.updatedAt;
+    await new Promise((r) => setTimeout(r, 5));
+    expect((await edit("doc", { bio: "Synthetic bio, edited after reloading.", acceptingPatients: false, since: fresh })).status).toBe(200);
+    const late = await send("PUT", "/therapist/profile", { ...mine, acceptingPatients: true, since: theirs.updatedAt }, cookies.doc);
+    expect(late.status).toBe(409);
+    expect((await errorOf(late)).message).toContain("The practice changed your profile");
+  });
+
+  it("the therapist only looking at their profile doesn't block the admin's save", async () => {
+    const opened = (await providers()).find((p) => p.id === ids.doc)!.updatedAt;
+    await new Promise((r) => setTimeout(r, 5));
+    expect((await send("GET", "/therapist/profile", undefined, cookies.doc)).status).toBe(200);
+    expect((await providers()).find((p) => p.id === ids.doc)!.updatedAt).toBe(opened);
+    expect((await edit("doc", { bio: "Synthetic bio after the therapist looked.", since: opened })).status).toBe(200);
+  });
+
   it("takes a therapist out of the directory and the booking widget, and back", async () => {
     expect(await directory()).toEqual([ids.doc]);
     expect(await bookingWidget()).toEqual([ids.doc]);

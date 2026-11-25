@@ -1,63 +1,76 @@
 # Audit coverage matrix
 
-One cell = module × role × platform. Status as of the 2026-11-03 review ([report](2026-11-03-review-and-qa.md)).
+One cell = module × role × platform. Status as of the 2026-11-23 pre-deployment QA ([report](2026-11-23-qa.md)); the 2026-11-03 review is [here](2026-11-03-review-and-qa.md).
 
-`✅ pass` · `❌ has findings` · `🟡 works on real data, with findings` · `⬜ sample-data UI only (no backend)` · `— not applicable`
+`✅ pass` · `🟡 works on real data, with findings` · `❌ blocking finding` · `⬜ not built (waits on the client)` · `— not applicable`
+
+"Pass" means every browser check and crawl check passes and no finding above ⚪ is open.
 
 ## Web: public site (visitor)
 
 | Module | Status | Main findings |
 |---|---|---|
-| Home, About | 🟡 | Static content; template look (UI 5–6/10); no portrait |
-| Physical therapy, For patients, For therapists, Programs, Exercises | ❌ | Demo copy (W5); no condition pages (P1); performance 56 on `/physical-therapy` |
-| Reviews | 🟡 | 3 reviews, Spanish first |
-| Contact | ❌ | Form sends nothing (W4) |
-| Blog, Podcasts, Videos, Resources | ❌ | 11/43 articles; no players or embeds; placeholder imagery (P1, P4, P5) |
-| Legal pages, sitemap, robots, redirects | ❌ | Missing (W3, P2) |
-| 404 | ❌ | Demo copy, no header |
+| Home | 🟡 | JSON-LD injection (F1); GA4 on a page with a form (C4) |
+| About, Physical therapy, For patients, For therapists, Programs, Exercises, Reviews | ✅ | Page text editable in admin (headings and introductions) |
+| Contact | 🟡 | Email fallback until patient data is authorised (C5); GA4 (C4) |
+| Blog, Podcasts, Videos, Resources | 🟡 | From the CMS with on-demand refresh; `https://` covers break articles (F13); JSON-LD (F1) |
+| Legal pages | ❌ | Pages exist, text is empty: waits on the client (W3) |
+| Sitemap, robots, redirects, 404 | ✅ | |
 
 ## Web: auth (visitor)
 
 | Module | Status | Main findings |
 |---|---|---|
-| Sign up and verify email | 🟡 | Works; false claims (W2); account oracle (B3); password overwrite (B10) |
-| Log in | 🟡 | Works; false claims (W2); rate-limit gaps (B2, B4) |
-| Forgot / reset password | 🟡 | Works; recovery DoS (B16) |
+| Sign up and verify email | 🟡 | Consent to legal pages that are still empty (W3); allowance can be used up by a stranger (B16) |
+| Log in, two-step sign-in | 🟡 | Targeted lockout possible (S7) |
+| Forgot / reset password | 🟡 | B16 |
 
 ## Web: patient portal
 
 | Module | Status | Main findings |
 |---|---|---|
-| Dashboard | 🟡 | Real appointments; blank lower half; zeros while loading |
-| Appointments (book, reschedule, cancel) | 🟡 | Works; 500-row cutoff (B5); no payment |
-| Find therapist | 🟡 | Works; hard-coded "Verified" (W15) |
-| Messages, Video, Programs, Exercises, Notifications, Profile, Settings | ⬜ | Fake behaviour in live mode (W1) |
-| Payments and history | ⬜ | No backend, no page |
+| Dashboard | 🟡 | "Find a therapist" shown while loading (F7) |
+| Appointments (book, reschedule, cancel) | ✅ | |
+| Find therapist | 🟡 | "Waitlist only" with no waitlist; Book enabled when not accepting (F8) |
+| Messages, Programs, Exercises, Notifications, Settings | 🟡 | Shared dialog and toast accessibility (F3, F15); idle tab signs out all tabs (F5); stale filter (F11, notifications) |
+| Profile | 🟡 | Email change and own name/phone (therapist) not built yet (6.1) |
+| Payments, Video | ⬜ | Waits on Stripe (6.6) and the video provider (6.7) |
 
 ## Web: therapist portal
 
 | Module | Status | Main findings |
 |---|---|---|
-| Dashboard | 🟡 | Zeros during load or outage (W7) |
-| Appointments | 🟡 | Works; 500-row cutoff (B5); suspension cascade missing (B9) |
-| Profile, hours and services | 🟡 | Works; toggle state (W8); toggle visual bug; service deletion (W11) |
-| Calendar, Patients, Messages, Video, Programs, Exercises, Earnings, Reports, Notifications, Settings | ⬜ | Fake behaviour in live mode (W1); Earnings table clipped |
+| Dashboard | 🟡 | "0 sessions · 0 minutes" while loading (F7) |
+| Appointments | 🟡 | "Mark as completed" has no confirmation (F14) |
+| Calendar | 🟡 | States differ by colour only (F18) |
+| Patients and clinical notes | 🟡 | Unsaved note lost on a stray click (F2); note edits overwrite (DB8) |
+| Programs | 🟡 | Builder lost on a stray click (F2); "library empty" while loading (F7) |
+| Exercises, Messages, Notifications, Settings | 🟡 | F3, F5, F15 |
+| Profile, hours and services | 🟡 | Deleting a service breaks its bookings' rescheduling (W11); admin edits overwrite (F10) |
+| Earnings, Reports, Video | ⬜ | Wait on payments (6.6) and video (6.7) |
 
 ## Admin portal
 
 | Module | Status | Main findings |
 |---|---|---|
-| Sign-in (password + authenticator) | 🟡 | Distributed TOTP guessing (B4); no admin self-service tools (B20) |
-| Users (approve, reject, suspend, reactivate) | 🟡 | Stale-tab race (W16); suspension doesn't cancel appointments (B9) |
-| Pages, Blog, Videos, Podcasts, Programs & exercises, Providers, Testimonials & FAQs, Resource Hub, Media, Appointments overview | ⬜ | Not built (Agr §3.5.1) |
-| Export and delete a user | ⬜ | Not built (B8) |
+| Sign-in (password + authenticator) | 🟡 | No security headers, so frameable (S5, W14) |
+| Overview | 🟡 | "Nothing right now" while loading or down (F6) |
+| Users (approve, suspend, export, delete) | 🟡 | Stale results, empty page after last approval (W16); export includes patients' reasons (S3) |
+| Appointments overview | 🟡 | Stale range (F11); no date index (DB2) |
+| Messages (contact requests) | 🟡 | Stale tab (F11) |
+| Website: blog, podcast, videos, reviews, FAQs, Resource Hub, providers, pages | 🟡 | Edits lost after 15 quiet minutes (F4); failed load saves over the record (F9); reorder race (F12); page-text race (DB12) |
+| Exercises | 🟡 | Buttons don't name the exercise (F16) |
+| Team | 🟡 | Invitations outlive their sender (S1); setup-link audit (S4); last-admin race (S9); no self password change (S2); long emails overflow (X1) |
+| Audit log | 🟡 | No supporting indexes (DB5) |
+| Media library | ⬜ | Waits on the client's AWS account (7.2) |
 
 ## API and database
 
 | Area | Status | Main findings |
 |---|---|---|
-| Auth and sessions | 🟡 | B1–B4, B10, B16, B18, B20 |
-| Appointments and slots | 🟡 | B5, B9, B11, B12 |
-| Admin | 🟡 | B13, B8 |
-| Data layer | 🟡 | D1–D9 |
-| Production readiness | ❌ | No deployment, activation gate, backups or CI (B7, D1, G1) |
+| Auth and sessions | 🟡 | B16, S6–S8, S10, S13 |
+| Appointments and slots | 🟡 | DB2 |
+| Admin | 🟡 | S1–S4, S9, S11, S12 |
+| Content and revalidation | 🟡 | DB12 |
+| Data layer | 🟡 | DB3–DB13 |
+| Production readiness | ❌ | Runbook role (DB1); hono and next advisories; email on Cloud Run (B17); deployment (§8) not started |

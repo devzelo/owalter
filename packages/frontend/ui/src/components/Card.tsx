@@ -45,18 +45,19 @@ export function CardHeader({
   return (
     <div
       className={cn(
-        "flex items-start justify-between gap-4 border-b border-ink-100 px-5 py-4",
+        // On a phone the action drops under the title rather than squeezing it to "Today's s…" (QA V4).
+        "flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b border-ink-100 px-5 py-4",
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-[min(100%,12rem)] flex-1 items-center gap-3">
         {icon && (
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
             {icon}
           </span>
         )}
         <div className="min-w-0">
-          <h2 className="truncate font-display text-base font-bold tracking-[-0.01em]">{title}</h2>
+          <h2 className="font-display text-base font-bold tracking-[-0.01em] break-words">{title}</h2>
           {subtitle && (
             /* Wraps rather than truncating — on mobile these were being cut to
                things like "6 sessions · 4h 30m …". */

@@ -126,6 +126,8 @@ export default function TherapistAppointmentsPage() {
   const [handled, setHandled] = useState<string[]>([]);
   const [rescheduling, setRescheduling] = useState<Row | null>(null);
   const [cancelling, setCancelling] = useState<Row | null>(null);
+  // Marking a session held can't be undone and tells the patient: it's confirmed first (QA F14).
+  const [completing, setCompleting] = useState<Row | null>(null);
   const [acting, setActing] = useState(false);
 
   // Live: this therapist's appointments from the API. Demo: the sample rows.
@@ -237,7 +239,7 @@ export default function TherapistAppointmentsPage() {
                 icon={<CheckCircle2 size={15} />}
                 onClick={() => {
                   close();
-                  void act(() => api!.completeAppointment(r.id), { title: "Marked as completed", body: r.patient });
+                  setCompleting(r);
                 }}
               >
                 Mark as completed
@@ -320,10 +322,10 @@ export default function TherapistAppointmentsPage() {
             <div className="flex flex-wrap items-center gap-3 border-b border-ink-100 p-4">
               <Tabs
                 tabs={[
-                  { key: "upcoming", label: "Upcoming", count: counts.upcoming },
-                  // No number while older history is unloaded: it would undercount.
-                  { key: "completed", label: "Completed", count: live.hasOlder ? undefined : counts.completed },
-                  { key: "cancelled", label: "Cancelled", count: live.hasOlder ? undefined : counts.cancelled },
+                  // No number until the list has loaded, or while older history is unloaded: it would undercount.
+                  { key: "upcoming", label: "Upcoming", count: ready ? counts.upcoming : undefined },
+                  { key: "completed", label: "Completed", count: ready && !live.hasOlder ? counts.completed : undefined },
+                  { key: "cancelled", label: "Cancelled", count: ready && !live.hasOlder ? counts.cancelled : undefined },
                 ]}
                 value={tab}
                 onChange={(k) => {
@@ -653,6 +655,34 @@ export default function TherapistAppointmentsPage() {
         <p className="text-sm leading-relaxed text-ink-600">
           The patient will be told, and the time opens up for other bookings.
         </p>
+      </Modal>
+
+      <Modal
+        open={!!completing}
+        onClose={() => setCompleting(null)}
+        title="Mark this session as held?"
+        subtitle={completing ? `${completing.day} at ${completing.time} with ${completing.patient}` : ""}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" size="md" onClick={() => setCompleting(null)}>
+              Not yet
+            </Button>
+            <Button
+              size="md"
+              disabled={acting}
+              onClick={() => {
+                const row = completing;
+                if (!row) return;
+                void act(() => api!.completeAppointment(row.id), { title: "Marked as completed", body: row.patient }).then(() => setCompleting(null));
+              }}
+            >
+              {acting ? "Saving…" : "Yes, it was held"}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-ink-600">The patient is told, and this can&apos;t be changed back.</p>
       </Modal>
 
       {/* --------------------------- New appointment --------------------------- */}

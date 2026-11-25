@@ -89,6 +89,21 @@ describe("page text in the admin portal (plan §7.1, §7.3)", () => {
     expect(await AuditLog.countDocuments({ action: "admin.page_text_update", targetId: "about" })).toBe(2);
   });
 
+  it("keeps every admin's change when saves arrive at the same moment (QA DB12)", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
+    const results = await Promise.all([
+      save("about", { "hero.title": "Synthetic about heading" }),
+      save("contact", { "hero.title": "Synthetic contact heading" }),
+      save("about", { "hero.body": "$Synthetic intro that starts with a dollar sign." }),
+    ]);
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200]);
+    expect(await publicText()).toEqual({
+      about: { "hero.title": "Synthetic about heading", "hero.body": "$Synthetic intro that starts with a dollar sign." },
+      contact: { "hero.title": "Synthetic contact heading" },
+    });
+    await backgroundSettled();
+  });
+
   it("checks what's saved", async () => {
     for (const [fields, message] of [
       [{ "hero.nothing": "Synthetic" }, "no such text"],

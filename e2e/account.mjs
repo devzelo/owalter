@@ -209,6 +209,27 @@ check("restored: the seeded name and phone", await waitText(here, "Profile saved
 const again = await session();
 check("restored: signs in as before", await signIn(again));
 
+// ---------- Changing the sign-in email (plan 6.1), and back ----------
+const moveEmail = async (to) => {
+  await goSettings(here);
+  await fill(here, 'input[name="newEmail"]', to);
+  await fill(here, 'input[name="emailPassword"]', PATIENT.password);
+  const sent = logMark();
+  await clickText(here, "Send a code to the new address");
+  const escaped = to.replace(/[.+]/g, "\\$&");
+  const code = (await mailSince(sent, new RegExp(`\\[mail\\] to: ${escaped}[\\s\\S]*?Your code: (\\d{6})`)))?.[1];
+  if (!code) return false;
+  await fill(here, 'input[name="emailCode"]', code);
+  await clickText(here, "Change email");
+  return waitText(here, `You sign in with ${to} now`);
+};
+const MOVED = "patient.demo.moved@example.com";
+check("email: a code to the new address changes it", await moveEmail(MOVED));
+check("email: the old address is told", Boolean(await mailSince(0, /\[mail\] to: patient\.demo@example\.com\n[^\n]*\[mail\] subject: Your Owalter sign-in email was changed/)));
+check("email: the settings show the new address", await waitText(here, MOVED));
+await axe(here, "patient settings after an email change");
+check("restored: the seeded email", await moveEmail(PATIENT.email));
+
 check("no browser errors", browserErrors.length === 0, browserErrors.slice(0, 3).join(" | "));
 await browser.close();
 console.log(`\n${results.filter(Boolean).length}/${results.length} passed`);

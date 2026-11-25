@@ -13,7 +13,9 @@
     "./charts/palette": "./src/charts/palette.ts",
     "./brand/*": "./src/brand/*.tsx",
     "./lib/utils": "./src/lib/utils.ts",
-    "./lib/idle": "./src/lib/idle.ts"
+    "./lib/idle": "./src/lib/idle.ts",
+    "./security-headers": "./security-headers.mjs",
+    "./api-proxy": "./api-proxy.mjs"
   },
   "scripts": {
     "check-types": "tsc --noEmit"
@@ -31,7 +33,7 @@
     "@owalter/typescript-config": "*",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "next": "^15.5.23",
+    "next": "^15.5.29",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.7.0"

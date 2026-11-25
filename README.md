@@ -87,6 +87,12 @@ The web and admin apps read `NEXT_PUBLIC_API_URL`:
 - **Unset → demo mode.** The client-approved clickable prototype: sample data,
   no sign-in, the "Continue with demo account" shortcut. A plain `npm run build`
   (and `npm run dist` in `apps/frontend/web`) produces this.
+- **A path (`/backend`) → live, through this app.** For hosting where the apps
+  and the API are on different domains (a preview on `*.vercel.app` and
+  `*.onrender.com`): the browser calls the app's own `/backend/...`, which
+  passes it to `API_ORIGIN`, so the sign-in cookie belongs to the app's
+  address. Set `API_ORIGIN` to the API's address; the build stops without it.
+  See `docs/runbooks/preview-deploy.md`.
 
 **Analytics and Search Console** (web, both optional, off when unset):
 
@@ -98,6 +104,11 @@ The web and admin apps read `NEXT_PUBLIC_API_URL`:
 - `GOOGLE_SITE_VERIFICATION`: the token from Search Console's HTML-tag method.
   Verifying by DNS instead needs nothing here.
 
+**A preview for feedback** (web): `SITE_NOINDEX=true` keeps every page out of
+search engines (a `noindex` header on every response, and a robots file that
+disallows everything). Set it on any deployment that isn't the real site.
+`docs/runbooks/vercel-preview.md` walks through sharing the demo on Vercel.
+
 **What's live.** Sign-up, sign-in and password reset; every patient screen
 except video (dashboard, appointments, find-a-therapist, home programs,
 exercises, messages, notifications, profile, settings); every therapist screen
@@ -106,10 +117,14 @@ programs, exercise library, messages, notifications, profile, settings); the
 admin portal (Users, Appointments, Messages, Website: Blog, Reviews, FAQs,
 Videos, Podcast, Resource Hub, Providers and Pages; Exercises, Team, Audit log). These screens show only real records.
 
-**What isn't yet.** Video visits, earnings and reports show "coming soon" in
-live mode and are left out of the menus. Their sample versions still run in demo
+**What isn't yet.** Payments (Stripe, plan 6.6), video visits (6.7), earnings
+and reports wait on the client's accounts: in live mode they show "coming soon"
+and are left out of the menus, while their sample versions still run in demo
 mode. When one is wired up, add its path to `LIVE_SCREENS` in
-`apps/frontend/web/components/portal/AppShell.tsx`.
+`apps/frontend/web/components/portal/AppShell.tsx`. The media library (7.2)
+waits on the client's AWS account; until then cover images are paths under
+`/images/`. Changing the sign-in email, and a therapist editing their own name
+and phone (6.1), are still to come.
 
 **The blog, reviews, FAQs, podcast, videos and the Resource Hub's picks** (web)
 come from the API (`GET /public/articles`, `/public/testimonials`,
@@ -176,7 +191,8 @@ in-memory database. Synthetic data only, and never the production cluster.
 | API env var | Default | Notes |
 |---|---|---|
 | `NODE_ENV` | `development` | Must be set explicitly whenever `MONGODB_URI` is set, and must be `production` on Cloud Run (`K_SERVICE`); otherwise the API refuses to start |
-| `MONGODB_URI` | in-memory (dev only) | Required in production, over TLS (`mongodb+srv://` or `tls=true`) |
+| `MONGODB_URI` | in-memory (dev only) | Required in production, over TLS (`mongodb+srv://` or `tls=true`). The API's own database user (runbook §4) |
+| `MONGODB_MIGRATE_URI` | unset | The migration user, for `npm run db:migrate` only (it builds indexes; the API's user can't). Over TLS in production |
 | `PORT` | `4000` | |
 | `WEB_ORIGINS` | `http://localhost:3000` | Comma-separated origins of the public site, allowed to call the portal routes with credentials |
 | `ADMIN_ORIGINS` | `http://localhost:3001` | Origins of the admin site; the only ones allowed to call `/admin/*` and `/auth/admin/*` |
@@ -185,11 +201,14 @@ in-memory database. Synthetic data only, and never the production cluster.
 | `ADMIN_SESSION_IDLE_MINUTES` / `ADMIN_SESSION_MAX_HOURS` | `15` / `8` | Admin sessions |
 | `MFA_ENCRYPTION_KEY` | public dev key | 32 random bytes, base64; encrypts admin TOTP secrets. **Production refuses the default** |
 | `MFA_ENCRYPTION_KEY_PREVIOUS` | unset | Only while rotating the key: see "Rotating the MFA key" below |
+| `DATA_ENCRYPTION_KEY` | public dev key | 32 random bytes, base64, different from the other keys; seals what people write in free text (appointment reasons, clinical notes, messages, website messages) with AES-256-GCM. **Production refuses the default.** It can't be rotated yet (QA S10): keep it in the secret manager and never lose it |
 | `HMAC_KEY` | public dev key | 32 random bytes, base64, different from `MFA_ENCRYPTION_KEY`; keys the hashes of emailed codes and of email handles in rate limits and audit rows. **Production refuses the default** |
-| `MAIL_TRANSPORT` / `MAIL_FROM` / `AWS_REGION` | `console` / unset / `us-east-1` | Production requires `ses` + `MAIL_FROM` (Amazon SES, BAA Schedule A) |
+| `MAIL_TRANSPORT` / `MAIL_FROM` / `AWS_REGION` | `console` / unset / `us-east-1` | Production requires `ses` + `MAIL_FROM` (Amazon SES, BAA Schedule A). A synthetic-data preview may use `smtp` instead |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | `smtp.gmail.com` / `465` / unset / unset | With `MAIL_TRANSPORT=smtp`: an SMTP account, such as a Gmail address with an app password. **For a preview with synthetic data only** (not under the BAA); the API warns at startup |
 | `PRACTICE_INBOX` | `practice.inbox@example.com` in development, otherwise unset | Where "a website message is waiting" notices go (notice only; the message is read in the admin portal). **Required in production** once `PATIENT_DATA_ENABLED=true` |
 | `WEB_REVALIDATE_URL` / `REVALIDATE_SECRET` | the first `WEB_ORIGINS` + `/api/revalidate` and a public dev secret in development, otherwise unset | Both or neither. The website's `/api/revalidate` URL and a secret it shares (32+ characters, the same value on the web app) so a published article shows at once. Unset, the blog refreshes within 5 minutes. **Production refuses the dev secret** |
 | `PATIENT_DATA_ENABLED` | `true`, except `false` in production | Patient sign-up, booking and the website contact form. Stays off in production until the client authorizes it in writing (BAA §9.4) |
+| `DELETED_ACCOUNT_APPOINTMENTS` | unset | `anonymise` or `delete`: what happens to a deleted patient's appointment history, from the client's retention rule. Until it's set in production, accounts can't be deleted |
 
 Session cookies are host-only: they belong to the API's own host and are never
 set for a parent domain (the old `COOKIE_DOMAIN` and `TRUST_PROXY` variables
@@ -318,9 +337,8 @@ task:
 ## Planned
 
 - Video visits, earnings and reports from the API; payments through Stripe; the
-  other CMS collections (pages, videos, podcasts, testimonials, FAQs, Resource
-  Hub, providers) and the media library; data export and deletion; legal pages;
-  Cloud Run image via `turbo prune @owalter/api --docker`.
+  media library; the legal pages' text (from the practice); Cloud Run image via
+  `turbo prune @owalter/api --docker` and the rest of plan §8.
 - Purging sign-ups that never confirm their email.
 - Shared ESLint config (`packages/eslint-config`); `next lint` is deprecated
   in Next 15.5, so this will use the ESLint CLI.

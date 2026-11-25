@@ -63,7 +63,12 @@ export async function exportAccount(id: string, dataBox: SecretBox): Promise<Adm
       termsAcceptedAt: user.termsAcceptedAt?.toISOString() ?? null,
     },
     therapistProfile: profile ? therapistProfileDto(user, profile as unknown as PlainProfile) : null,
-    appointments: await appointmentDtos(appointments, dataBox),
+    // A patient's reasons for booking are in their own export. A therapist's leaves them out (never
+    // decrypted): they belong to each patient's record, and this export names only the therapist.
+    appointments: await appointmentDtos(
+      role === "therapist" ? appointments.map(({ reasonEnc: _reason, ...rest }) => rest as Lean) : appointments,
+      dataBox,
+    ),
     clinicalNotes: notes.map((n) => ({
       id: String(n._id),
       body: dataBox.open(n.bodyEnc),

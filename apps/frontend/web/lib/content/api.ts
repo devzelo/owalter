@@ -15,8 +15,14 @@
  */
 export const REVALIDATE_SECONDS = 300;
 
-const API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
-export const LIVE = Boolean(API) && process.env.BUILD_EXPORT !== "true";
+const PUBLIC_API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+/**
+ * Where the server itself reads from. When the browser goes through this
+ * site's `/backend` proxy (NEXT_PUBLIC_API_URL is a path, for hosts on
+ * different domains), API_ORIGIN is the API's own address.
+ */
+const API = process.env.API_ORIGIN?.replace(/\/+$/, "") || (PUBLIC_API && /^https?:\/\//.test(PUBLIC_API) ? PUBLIC_API : undefined);
+export const LIVE = Boolean(PUBLIC_API) && process.env.BUILD_EXPORT !== "true";
 const BUILDING = process.env.NEXT_PHASE === "phase-production-build";
 
 export class NotFound extends Error {}

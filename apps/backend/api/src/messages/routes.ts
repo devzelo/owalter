@@ -139,8 +139,12 @@ export function messageRoutes(mailer: Mailer, dataBox: SecretBox) {
         messages = page.slice(0, MESSAGES_PAGE).reverse();
         olderBefore = page.length > MESSAGES_PAGE ? String(messages[0]!._id) : null;
       }
-      // Opening the thread reads it.
-      await Conversation.updateOne({ _id: convo._id }, { $set: { [readField(role)]: new Date() } });
+      // Opening the thread reads it: written only when something arrived since the last read, so a
+      // thread left open (polling) doesn't rewrite the conversation every few seconds.
+      const readAt = convo[readField(role)];
+      if (!readAt || (convo.lastMessageAt && convo.lastMessageAt > readAt)) {
+        await Conversation.updateOne({ _id: convo._id }, { $set: { [readField(role)]: new Date() } });
+      }
     }
     if (!after || messages.length > 0) {
       await auditRead(c, party.id, { action: "message.read", outcome: "success", targetType: "user", targetId: party.id, meta: { count: messages.length } });

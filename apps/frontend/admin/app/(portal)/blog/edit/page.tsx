@@ -20,6 +20,7 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { BlocksPreview as Preview, FormatGuide } from "@/components/BlockText";
 import { api } from "@/lib/api";
 import { slugify } from "@/lib/slug";
+import { useWarnBeforeLeaving } from "@/lib/unsaved";
 
 type Form = { title: string; slug: string; subtitle: string; excerpt: string; category: string; author: string; image: string; text: string };
 type Errors = Partial<Record<keyof Form | "body", string>>;
@@ -54,6 +55,8 @@ export default function ArticleEditorPage() {
   const [slugTouched, setSlugTouched] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
   const [scheduleAt, setScheduleAt] = useState(() => localInput(new Date(Date.now() + 86_400_000)));
@@ -66,6 +69,8 @@ export default function ArticleEditorPage() {
       setLoading(false);
       return;
     }
+    setLoading(true);
+    setLoadError(null);
     api
       .adminArticle(found)
       .then(({ article: a }) => {
@@ -75,12 +80,15 @@ export default function ArticleEditorPage() {
       })
       .catch((err) => {
         if (err instanceof ApiError && err.status === 401) window.location.assign("/login?expired=1");
-        else toast({ title: "Couldn't open the article", body: err instanceof ApiError ? err.message : undefined, tone: "warning" });
+        // No form until it loads: a blank one would save over the article (QA F9).
+        else setLoadError(err instanceof ApiError ? err.message : "Check your connection and try again.");
       })
       .finally(() => setLoading(false));
-  }, [toast]);
+  }, [attempt]);
 
   const blocks = useMemo(() => articleTextToBlocks(form.text), [form.text]);
+  // Unsaved: anything different from the article as last loaded or saved.
+  useWarnBeforeLeaving(!loading && !loadError && JSON.stringify(form) !== JSON.stringify(article ? fromArticle(article) : EMPTY));
   const live = Boolean(article?.publishAt);
   const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }));
 
@@ -165,6 +173,25 @@ export default function ArticleEditorPage() {
   };
 
   if (loading) return <p className="text-sm text-ink-500">Opening…</p>;
+  if (loadError) {
+    return (
+      <Card>
+        <CardBody>
+          <p role="alert" className="text-sm text-rose-700">
+            Couldn&apos;t open the article. {loadError}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button variant="magenta" size="md" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </Button>
+            <Button variant="ghost" size="md" href="/blog">
+              All articles
+            </Button>
+          </div>
+        </CardBody>
+      </Card>
+    );
+  }
 
   return (
     <>

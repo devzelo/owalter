@@ -217,6 +217,31 @@ export const changePasswordInputSchema = z
   });
 export type ChangePasswordInput = z.infer<typeof changePasswordInputSchema>;
 
+/**
+ * Changing the email someone signs in with (plan 6.1): the current password,
+ * then a code sent to the new address proves it's theirs.
+ */
+export const emailChangeStartInputSchema = z.object({
+  newEmail: emailSchema,
+  currentPassword: z.string().min(1, "Enter your current password").max(200),
+});
+export type EmailChangeStartInput = z.infer<typeof emailChangeStartInputSchema>;
+export const emailChangeConfirmInputSchema = z.object({ newEmail: emailSchema, code: sixDigitCodeSchema });
+export type EmailChangeConfirmInput = z.infer<typeof emailChangeConfirmInputSchema>;
+
+/** An admin changing their own password: the current one and an authenticator code, as at sign-in. */
+export const adminChangePasswordInputSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Enter your current password").max(200),
+    newPassword: newPasswordSchema,
+    code: sixDigitCodeSchema,
+  })
+  .refine((v) => v.currentPassword !== v.newPassword, {
+    path: ["newPassword"],
+    message: "Choose a new password, not the one you have now",
+  });
+export type AdminChangePasswordInput = z.infer<typeof adminChangePasswordInputSchema>;
+
 /** One signed-in browser. `current` is the one making the request. */
 export const accountSessionSchema = z.object({
   id: z.string(),
@@ -308,6 +333,8 @@ export const therapistProfileInputSchema = z
     acceptingPatients: z.boolean(),
     availability: z.array(availabilityWindowSchema).max(28),
     services: z.array(therapistServiceSchema).max(8),
+    /** The profile's `updatedAt` when the form was opened: a later change by the practice is refused (409), not overwritten. */
+    since: z.iso.datetime().nullable().optional(),
   })
   .superRefine((v, ctx) => {
     const byDay = new Map<number, AvailabilityWindow[]>();
@@ -345,6 +372,8 @@ export const therapistProfileSchema = z.object({
   services: z.array(therapistServiceSchema),
   /** False when the practice has taken them out of the directory (admin portal, Providers). */
   listed: z.boolean(),
+  /** When it last changed; sent back as `since` with an edit. */
+  updatedAt: z.string().nullable().optional(),
 });
 export type TherapistProfile = z.infer<typeof therapistProfileSchema>;
 
@@ -918,7 +947,9 @@ export const articleInputSchema = z.object({
     .string()
     .trim()
     .max(500)
-    .regex(/^(\/images\/[\w./-]+|https:\/\/\S+)$/, "Use an image path like /images/blog/name.webp")
+    // Paths on this site only, until the media library (7.2): a remote image would need its
+    // host in the CSP and next/image's remotePatterns, or the article page breaks (QA F13).
+    .regex(/^\/images\/[\w./-]+$/, "Use an image path like /images/blog/name.webp")
     .nullable()
     .optional(),
   body: z.array(articleBlockSchema).min(1, "Write the article first").max(400),
@@ -1655,6 +1686,8 @@ export const providerProfileInputSchema = z.object({
   ...therapistPublicProfileFields,
   acceptingPatients: z.boolean(),
   listed: z.boolean(),
+  /** The profile's `updatedAt` when the form was opened: a later change by the therapist is refused (409), not overwritten. */
+  since: z.iso.datetime().nullable().optional(),
 });
 export type ProviderProfileInput = z.infer<typeof providerProfileInputSchema>;
 

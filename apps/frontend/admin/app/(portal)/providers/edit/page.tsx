@@ -88,6 +88,8 @@ export default function ProviderEditorPage() {
       experienceYears: form.experienceYears.trim() === "" ? 0 : Number(form.experienceYears),
       languages: list(form.languages),
       focusAreas: list(form.focusAreas),
+      // The version this form shows: if the therapist has saved since, the API refuses (QA F10).
+      since: provider.updatedAt,
     });
     if (!parsed.success) {
       const next: Errors = {};

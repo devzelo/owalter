@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Briefcase, CheckCircle2, Clock, Info, Plus, Save, Trash2, User } from "lucide-react";
+import { Briefcase, CheckCircle2, Clock, Info, Phone, Plus, Save, Trash2, User, UserRound } from "lucide-react";
 import {
   SERVICE_LABELS,
   SERVICE_TYPES,
   SESSION_LENGTHS,
+  accountUpdateInputSchema,
   therapistProfileInputSchema,
   type ServiceType,
   type TherapistProfile,
@@ -18,7 +19,7 @@ import { SelectInput, TextArea, TextInput, Toggle } from "@owalter/ui/components
 import { useToast } from "@owalter/ui/components/Toast";
 import { ErrorState, LoadingState } from "@/components/portal/DataState";
 import { api } from "@/lib/api";
-import { useSessionUser } from "@/lib/session";
+import { useSessionRefresh, useSessionUser } from "@/lib/session";
 import { apiErrorMessage, redirectIfSessionEnded, useApi } from "@/lib/use-api";
 
 /** Monday first, the order people read a week in. Sunday is stored as 0. */
@@ -89,6 +90,8 @@ export function LiveTherapistProfile() {
   const [services, setServices] = useState<TherapistService[]>([]);
   const [hours, setHours] = useState<Hours>({});
   const [loaded, setLoaded] = useState(false);
+  // The profile's version as this page shows it, sent with each save (QA F10).
+  const [version, setVersion] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   /** What's saved on the server, to tell the therapist when edits aren't live yet. */
@@ -113,11 +116,17 @@ export function LiveTherapistProfile() {
     setServices(p.services);
     setHours(nextHours);
     setSavedSnapshot(JSON.stringify({ form: next, services: p.services, hours: nextHours }));
+    setVersion(p.updatedAt ?? null);
     setLoaded(true);
   }, [live.data, loaded]);
 
   const snapshot = JSON.stringify({ form, services, hours });
   const dirty = loaded && snapshot !== savedSnapshot;
+  // Saved services can be turned off but not deleted: their bookings must stay movable (QA W11).
+  const savedServiceIds = useMemo(
+    () => new Set<string>((savedSnapshot ? (JSON.parse(savedSnapshot) as { services: TherapistService[] }).services : []).map((x) => x.id)),
+    [savedSnapshot],
+  );
 
   const openDays = useMemo(() => Object.values(hours).filter((h) => h.open).length, [hours]);
   const activeServices = services.filter((s) => s.active).length;
@@ -134,7 +143,8 @@ export function LiveTherapistProfile() {
   const addService = () =>
     setServices((all) => [
       ...all,
-      { id: `svc-${Date.now()}`, type: "in_person", durationMinutes: 45, priceCents: 0, active: true },
+      // Off until it has a price and the therapist turns it on: never bookable at $0 by accident (QA W11).
+      { id: `svc-${Date.now()}`, type: "in_person", durationMinutes: 45, priceCents: 0, active: false },
     ]);
 
   const save = async () => {
@@ -155,6 +165,7 @@ export function LiveTherapistProfile() {
         to: hours[day]!.to,
       })),
       services,
+      since: version,
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "Check the form and try again.");
@@ -163,8 +174,9 @@ export function LiveTherapistProfile() {
     if (!api) return;
     setBusy(true);
     try {
-      await api.saveTherapistProfile(parsed.data);
+      const { profile: saved } = await api.saveTherapistProfile(parsed.data);
       setSavedSnapshot(snapshot);
+      setVersion(saved.updatedAt ?? null);
       toast({ title: "Profile saved", body: "Patients now see these details and hours.", tone: "success" });
     } catch (err) {
       if (!redirectIfSessionEnded(err)) setError(apiErrorMessage(err));
@@ -236,6 +248,8 @@ export function LiveTherapistProfile() {
               </span>
             </p>
           )}
+
+          <NameAndPhoneCard />
 
           <Card>
             <CardHeader title="Practice details" icon={<User size={17} />} subtitle="Shown on your directory listing" />
@@ -355,14 +369,16 @@ export function LiveTherapistProfile() {
                       checked={s.active}
                       onChange={(active) => updateService(s.id, { active })}
                     />
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Remove ${SERVICE_LABELS[s.type]}`}
-                      onClick={() => setServices((all) => all.filter((x) => x.id !== s.id))}
-                    >
-                      <Trash2 size={16} aria-hidden />
-                    </Button>
+                    {!savedServiceIds.has(s.id) && (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Remove ${SERVICE_LABELS[s.type]}`}
+                        onClick={() => setServices((all) => all.filter((x) => x.id !== s.id))}
+                      >
+                        <Trash2 size={16} aria-hidden />
+                      </Button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -461,5 +477,100 @@ export function LiveTherapistProfile() {
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * A therapist's own name and phone (plan §6.1): the name patients see, and the
+ * number the practice reaches them on. Saved to the account, apart from the
+ * directory profile above, so each has its own Save.
+ */
+function NameAndPhoneCard() {
+  const { toast } = useToast();
+  const refreshSession = useSessionRefresh();
+  const account = useApi(api?.account ?? null);
+  const saved = account.data?.account;
+  const [form, setForm] = useState<{ name: string; phone: string } | null>(null);
+  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (saved && !form) setForm({ name: saved.name, phone: saved.phone });
+  }, [saved, form]);
+
+  if (account.error) return <ErrorState message={account.error} onRetry={() => void account.refresh()} />;
+  if (!saved || !form) return null;
+  const dirty = form.name !== saved.name || form.phone !== saved.phone;
+
+  const save = async () => {
+    if (!api) return;
+    // Only what changed: a phone, once given, can't be blanked; the name alone can change.
+    const changes = {
+      ...(form.name !== saved.name ? { name: form.name } : {}),
+      ...(form.phone !== saved.phone ? { phone: form.phone } : {}),
+    };
+    const parsed = accountUpdateInputSchema.safeParse(changes);
+    if (!parsed.success) {
+      const next: typeof errors = {};
+      for (const issue of parsed.error.issues) next[String(issue.path[0]) as "name" | "phone"] ??= issue.message;
+      setErrors(next);
+      return;
+    }
+    setErrors({});
+    setBusy(true);
+    try {
+      const { account: updated } = await api.updateAccount(parsed.data);
+      setForm({ name: updated.name, phone: updated.phone });
+      await account.refresh();
+      await refreshSession?.();
+      toast({ title: "Saved", body: "Patients see your name as you've written it.", tone: "success" });
+    } catch (err) {
+      if (!redirectIfSessionEnded(err)) toast({ title: "That didn't save", body: apiErrorMessage(err), tone: "warning" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        title="Your name and phone"
+        icon={<UserRound size={17} />}
+        subtitle="Your name is on your listing and bookings; the practice uses the number to reach you"
+      />
+      <CardBody>
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void save();
+          }}
+          className="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+        >
+          <TextInput
+            name="accountName"
+            label="Full name"
+            autoComplete="name"
+            icon={<User size={19} />}
+            value={form.name}
+            error={errors.name}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+          <TextInput
+            name="accountPhone"
+            label="Phone"
+            type="tel"
+            autoComplete="tel"
+            icon={<Phone size={19} />}
+            value={form.phone}
+            error={errors.phone}
+            onChange={(e) => setForm({ ...form, phone: e.target.value })}
+          />
+          <Button type="submit" variant="outline" size="md" disabled={busy || !dirty} className="sm:mb-0.5">
+            {busy ? "Saving…" : "Save"}
+          </Button>
+        </form>
+      </CardBody>
+    </Card>
   );
 }

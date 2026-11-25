@@ -19,6 +19,8 @@ const messageSchema = new Schema(
 
 // A conversation's messages in order, paged and polled by id.
 messageSchema.index({ conversationId: 1, _id: -1 });
+// Unread counts: the other side's messages since the last read.
+messageSchema.index({ conversationId: 1, senderRole: 1, createdAt: 1 });
 
 export type MessageDoc = InferSchemaType<typeof messageSchema>;
 

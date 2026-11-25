@@ -36,9 +36,13 @@ function queryFor(f: Filters): AuditQuery {
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
 
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+
+/** The entry's details, with any timestamps written the way the rest of the page writes them. */
 const details = (e: AuditEntry) =>
   Object.entries(e.meta ?? {})
-    .map(([k, v]) => `${k}: ${String(v)}`)
+    .map(([k, v]) => `${k}: ${typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v) ? when(v) : String(v)}`)
     .join(" · ");
 
 /**
@@ -232,29 +236,35 @@ export default function AuditPage() {
                 </li>
               ))}
             </ul>
-            <Table className="hidden lg:block" label="Audit events" head={["When", "Event", "Outcome", "Who", "Record", "Details"]}>
+            {/* Five columns that fit the card at desktop widths: nothing hides off its right edge (QA V2). */}
+            <Table className="hidden lg:block" label="Audit events" head={["When", "Event", "Who", "Record", "Details"]}>
               {entries.map((e) => (
                 <Tr key={e.id}>
-                  <Td className="whitespace-nowrap">{when(e.at)}</Td>
-                  <Td className="font-semibold whitespace-nowrap text-ink-900">{e.action}</Td>
                   <Td>
-                    <Badge tone={OUTCOME_TONE[e.outcome]}>{e.outcome}</Badge>
+                    <p className="whitespace-nowrap text-ink-800">{day(e.at)}</p>
+                    <p className="text-xs whitespace-nowrap text-ink-500">{time(e.at)}</p>
                   </Td>
                   <Td>
+                    <p className="font-semibold break-all text-ink-900">{e.action}</p>
+                    <Badge tone={OUTCOME_TONE[e.outcome]} className="mt-1">
+                      {e.outcome}
+                    </Badge>
+                  </Td>
+                  <Td className="max-w-[11rem]">
                     <p className="whitespace-nowrap text-ink-800">{e.actorRole ?? "anonymous"}</p>
-                    <p className="font-mono text-xs text-ink-500">{e.actorId ?? "—"}</p>
+                    <p className="font-mono text-xs break-all text-ink-500">{e.actorId ?? "—"}</p>
                   </Td>
-                  <Td>
+                  <Td className="max-w-[11rem]">
                     {e.targetId ? (
                       <>
                         <p className="whitespace-nowrap text-ink-800">{e.targetType ?? "record"}</p>
-                        <p className="font-mono text-xs text-ink-500">{e.targetId}</p>
+                        <p className="font-mono text-xs break-all text-ink-500">{e.targetId}</p>
                       </>
                     ) : (
                       <span className="text-ink-500">—</span>
                     )}
                   </Td>
-                  <Td className="max-w-xs text-xs break-words text-ink-600">{details(e) || "—"}</Td>
+                  <Td className="max-w-[15rem] text-xs break-words text-ink-600">{details(e) || "—"}</Td>
                 </Tr>
               ))}
             </Table>

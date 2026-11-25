@@ -118,7 +118,7 @@ await clickText(doc, "New program");
 await doc.waitForSelector('select[name="patient"]', { timeout: 15000 });
 await clickText(doc, "Give program");
 // The alert, not the page: "Pick a patient" is also the dropdown's placeholder.
-check("builder: needs a patient and exercises", await doc.waitForFunction(() => document.querySelector('[role="alert"]')?.innerText.includes("Pick a patient"), { timeout: 10000 }).then(() => true).catch(() => false));
+check("builder: needs a patient and exercises", await doc.waitForFunction(() => [...document.querySelectorAll('[role="alert"]')].some((a) => a.innerText.includes("Pick a patient")), { timeout: 10000 }).then(() => true).catch(() => false));
 const jordan = await doc.$eval('select[name="patient"]', (s) => [...s.options].find((o) => o.textContent.includes("Jordan Meyer"))?.value ?? "");
 check("builder: offers the patient in this therapist's care", Boolean(jordan));
 await doc.select('select[name="patient"]', jordan);

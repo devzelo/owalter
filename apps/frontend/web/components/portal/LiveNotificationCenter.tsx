@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, BellOff, CalendarClock, Check, Mail, ShieldCheck } from "lucide-react";
 import type { PortalNotification } from "@owalter/contracts";
 import { Button } from "@owalter/ui/components/Button";
@@ -28,15 +28,19 @@ export function LiveNotificationCenter({ role }: { role: "patient" | "therapist"
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
 
+  // A slow "All" answer arriving after "Unread" was chosen is dropped (QA F11).
+  const generation = useRef(0);
   const load = useCallback(
     async (which: "all" | "unread") => {
       if (!api) return;
+      const mine = ++generation.current;
       setError(null);
       try {
         const res = await api.notifications(which === "unread" ? { unread: "1" } : {});
+        if (mine !== generation.current) return;
         setFeed({ items: res.notifications, unread: res.unread, nextBefore: res.nextBefore });
       } catch (err) {
-        if (!redirectIfSessionEnded(err)) setError(apiErrorMessage(err));
+        if (mine === generation.current && !redirectIfSessionEnded(err)) setError(apiErrorMessage(err));
       }
     },
     [],
@@ -49,9 +53,11 @@ export function LiveNotificationCenter({ role }: { role: "patient" | "therapist"
 
   const older = async () => {
     if (!api || !feed?.nextBefore) return;
+    const mine = generation.current;
     setMore(true);
     try {
       const res = await api.notifications({ before: feed.nextBefore, ...(tab === "unread" ? { unread: "1" as const } : {}) });
+      if (mine !== generation.current) return;
       setFeed({ items: [...feed.items, ...res.notifications], unread: res.unread, nextBefore: res.nextBefore });
     } catch (err) {
       if (!redirectIfSessionEnded(err)) toast({ title: "Couldn't load more", body: apiErrorMessage(err), tone: "warning" });
@@ -148,18 +154,17 @@ export function LiveNotificationCenter({ role }: { role: "patient" | "therapist"
                         <Icon size={18} aria-hidden />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <h2 className="flex flex-wrap items-center gap-2 font-display text-[0.9375rem] font-bold">
-                          {line.title}
-                          {!n.read && (
-                            <>
-                              <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-accent" />
-                              <span className="sr-only">(unread)</span>
-                            </>
-                          )}
+                        {/* The unread dot leads the title, so a long title never leaves it alone on a line (QA V9). */}
+                        <h2 className="flex items-baseline gap-2 font-display text-[0.9375rem] font-bold">
+                          {!n.read && <span aria-hidden className="h-2 w-2 shrink-0 translate-y-[-0.1em] rounded-full bg-accent" />}
+                          <span className="min-w-0">
+                            {line.title}
+                            {!n.read && <span className="sr-only"> (unread)</span>}
+                          </span>
                         </h2>
                         <p className="mt-1 text-sm leading-relaxed text-ink-600">{line.body}</p>
                         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                          <span className="text-xs font-semibold text-ink-500">{notificationAge(n.createdAt)}</span>
+                          <span className="text-xs font-semibold whitespace-nowrap text-ink-500">{notificationAge(n.createdAt)}</span>
                           <Link
                             href={line.href}
                             onClick={() => void markRead(n)}

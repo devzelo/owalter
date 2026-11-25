@@ -48,16 +48,21 @@ async function ensureUser(
   return user._id;
 }
 
-/** Fills an empty development database. Refuses to run in production. */
-export async function seedDevData(dataBox: SecretBox) {
+/**
+ * Fills an empty development database. Refuses to run in production.
+ * `password`: one private password for every synthetic account instead of the
+ * public ones (a preview others can reach).
+ */
+export async function seedDevData(dataBox: SecretBox, opts: { password?: string } = {}) {
   if (process.env.NODE_ENV === "production") {
     throw new Error("Refusing to seed synthetic data in production.");
   }
+  const own = <T extends { password: string }>(a: T): T => (opts.password ? { ...a, password: opts.password } : a);
 
-  const patientId = await ensureUser(SYNTHETIC_ACCOUNTS.patient, "patient", "approved");
-  const therapistId = await ensureUser(SYNTHETIC_ACCOUNTS.therapist, "doctor", "approved");
-  const therapist2Id = await ensureUser(SYNTHETIC_ACCOUNTS.therapist2, "doctor", "approved");
-  const pendingId = await ensureUser(SYNTHETIC_ACCOUNTS.pendingTherapist, "doctor", "pending");
+  const patientId = await ensureUser(own(SYNTHETIC_ACCOUNTS.patient), "patient", "approved");
+  const therapistId = await ensureUser(own(SYNTHETIC_ACCOUNTS.therapist), "doctor", "approved");
+  const therapist2Id = await ensureUser(own(SYNTHETIC_ACCOUNTS.therapist2), "doctor", "approved");
+  const pendingId = await ensureUser(own(SYNTHETIC_ACCOUNTS.pendingTherapist), "doctor", "pending");
 
   await TherapistProfile.updateOne(
     { userId: therapistId },

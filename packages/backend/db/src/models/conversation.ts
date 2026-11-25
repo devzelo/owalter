@@ -25,6 +25,8 @@ const conversationSchema = new Schema(
 
 conversationSchema.index({ patientId: 1, therapistId: 1 }, { unique: true, partialFilterExpression: { active: true } });
 conversationSchema.index({ therapistId: 1 });
+// A patient's conversations; the unique pair index above is partial (active only), so it can't serve these.
+conversationSchema.index({ patientId: 1 });
 
 export type ConversationDoc = InferSchemaType<typeof conversationSchema>;
 

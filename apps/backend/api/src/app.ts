@@ -182,7 +182,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   );
   app.route("/auth", authRoutes(env, hasher, box));
   app.route("/auth/mfa", mfaRoutes(box, mailer));
-  app.route("/account", accountRoutes(env, mailer));
+  app.route("/account", accountRoutes(env, mailer, hasher));
   app.route("/notifications", notificationRoutes());
   app.route("/messages", messageRoutes(mailer, dataBox));
   app.route("/", programRoutes(dataBox));
@@ -198,8 +198,8 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.route("/admin/team", adminTeamRoutes(env, mailer, hasher, box));
   app.route("/admin/appointments", adminAppointmentRoutes(mailer));
   app.route("/auth/password", passwordRoutes(mailer, hasher));
-  app.route("/auth/admin/setup", adminSetupRoutes(env, hasher, box));
-  app.route("/auth/admin", adminAuthRoutes(env, box, hasher));
+  app.route("/auth/admin/setup", adminSetupRoutes(env, mailer, hasher, box));
+  app.route("/auth/admin", adminAuthRoutes(env, box, hasher, mailer));
   app.route("/auth/signup", signupRoutes(env, mailer, hasher));
   app.route("/", therapistRoutes());
   app.route("/therapist", therapistPatientRoutes(dataBox));
@@ -224,9 +224,17 @@ export function createApp(env: Env, deps: AppDeps = {}) {
       const code = typeof err.cause === "string" ? err.cause : errorCodeFor(err.status);
       return c.json({ error: { code, message: err.message } }, err.status);
     }
+    const code = (err as { code?: unknown }).code;
+    // A unique index refused a write another request beat this one to (two
+    // saves of the same slug at once): a conflict to retry, not a server error.
+    if (code === 11000) {
+      return c.json(
+        { error: { code: "invalid_state", message: "Something with the same name or address was just saved. Change it and try again." } },
+        409,
+      );
+    }
     // Unexpected: log the error type, code and where it was thrown. Never the
     // message or full stack: a database error message can quote an email.
-    const code = (err as { code?: unknown }).code;
     console.error(
       `[api] unhandled ${err.name}${code !== undefined ? ` code=${String(code)}` : ""} ${whereThrown(err)} (request ${c.get("requestId")})`,
     );

@@ -9,7 +9,7 @@ import { EmptyState, PageHeading, Progress, Tabs } from "@owalter/ui/components/
 import { Button } from "@owalter/ui/components/Button";
 import { Card } from "@owalter/ui/components/Card";
 import { SelectInput, TextArea, TextInput } from "@owalter/ui/components/Field";
-import { Modal } from "@owalter/ui/components/Modal";
+import { Modal, confirmDiscard } from "@owalter/ui/components/Modal";
 import { useToast } from "@owalter/ui/components/Toast";
 import { cn } from "@owalter/ui/lib/utils";
 import { ErrorState, LoadingState } from "@/components/portal/DataState";
@@ -194,8 +194,14 @@ export function LiveTherapistPrograms() {
       <Builder
         editing={editing}
         onClose={() => setEditing(null)}
-        library={library.data?.exercises ?? []}
-        patients={caseload.data?.patients ?? []}
+        // null until loaded: the builder waits rather than saying "the library is empty" (QA F7).
+        library={library.data?.exercises ?? null}
+        patients={caseload.data?.patients ?? null}
+        loadError={library.error ?? caseload.error ?? null}
+        onRetry={() => {
+          void library.refresh();
+          void caseload.refresh();
+        }}
         onSaved={async () => {
           setEditing(null);
           await list.refresh();
@@ -299,16 +305,24 @@ function ProgramDetail({ program: p }: { program: Program }) {
 function Builder({
   editing,
   onClose,
-  library,
-  patients,
+  library: libraryList,
+  patients: patientList,
+  loadError,
+  onRetry,
   onSaved,
 }: {
   editing: { id: string | null; draft: Draft } | null;
   onClose: () => void;
-  library: Exercise[];
-  patients: { id: string; name: string }[];
+  /** null while loading. */
+  library: Exercise[] | null;
+  patients: { id: string; name: string }[] | null;
+  loadError: string | null;
+  onRetry: () => void;
   onSaved: () => Promise<void>;
 }) {
+  const library = libraryList ?? [];
+  const patients = patientList ?? [];
+  const ready = libraryList !== null && patientList !== null;
   const { toast } = useToast();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [picked, setPicked] = useState("");
@@ -371,26 +385,33 @@ function Builder({
   };
 
   const available = library.filter((e) => !draft?.items.some((i) => i.exerciseId === e.id));
+  // Unsaved work: anything changed since it opened (QA F2).
+  const dirty = Boolean(editing && draft) && JSON.stringify(draft) !== JSON.stringify(editing?.draft);
 
   return (
     <Modal
       open={Boolean(editing)}
       onClose={onClose}
+      dirty={dirty}
       size="xl"
       title={editing?.id ? "Edit program" : "New home program"}
       subtitle="From the practice's exercise library, with this patient's own dose."
       footer={
         <>
-          <Button variant="ghost" size="md" onClick={onClose}>
+          <Button variant="ghost" size="md" onClick={() => (!dirty || confirmDiscard()) && onClose()}>
             Cancel
           </Button>
-          <Button variant="magenta" size="md" disabled={busy} onClick={() => void save()}>
+          <Button variant="magenta" size="md" disabled={busy || !ready} onClick={() => void save()}>
             {busy ? "Saving…" : editing?.id ? "Save changes" : "Give program"}
           </Button>
         </>
       }
     >
-      {draft && (
+      {draft && loadError ? (
+        <ErrorState message={loadError} onRetry={onRetry} />
+      ) : draft && !ready ? (
+        <LoadingState label="Loading the exercise library and your patients…" />
+      ) : draft && (
         <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectInput name="patient" label="Patient" value={draft.patientId} disabled={Boolean(editing?.id)} onChange={(e) => set({ patientId: e.target.value })}>

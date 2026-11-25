@@ -36,8 +36,11 @@ export function Field({
   children: ReactNode;
   htmlFor?: string;
 }) {
+  // Full width unless the caller gives a width: `cn` joins classes without merging them, so
+  // "w-full w-36" would leave the order of the stylesheet to decide (QA V1).
+  const sized = /(^|\s)w-/.test(className ?? "");
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn(!sized && "w-full", className)}>
       {label && (
         <label
           htmlFor={htmlFor}

@@ -235,7 +235,11 @@ export default function TherapistDashboard() {
               title="Today's schedule"
               subtitle={
                 api
-                  ? `${todays.length} session${todays.length === 1 ? "" : "s"} · ${todays.reduce((m, a) => m + a.duration, 0)} minutes`
+                  ? ready
+                    ? `${todays.length} session${todays.length === 1 ? "" : "s"} · ${todays.reduce((m, a) => m + a.duration, 0)} minutes`
+                    : live.error
+                      ? "Couldn't load today's sessions"
+                      : "Loading…"
                   : "6 sessions · 4h 30m of clinical time"
               }
               icon={<Clock size={17} />}

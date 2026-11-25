@@ -1,0 +1,53 @@
+# The Owalter API on Render, for the client preview (docs/runbooks/preview-deploy.md).
+# Synthetic data only: production runs on Cloud Run in the client's account (plan §8).
+# Values marked `sync: false` are asked for when the Blueprint is created; never commit them.
+services:
+  - type: web
+    name: owalter-api
+    runtime: node
+    plan: free
+    region: virginia
+    # Whole repository: the API bundles the shared packages at build time.
+    buildCommand: npm ci --include=dev && npm run build -w @owalter/api
+    startCommand: npm run start -w @owalter/api
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # The in-memory MongoDB is for local development only: don't download it.
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      # Vercel adds the visitor's address, then Render adds Vercel's.
+      - key: TRUST_PROXY_HOPS
+        value: "2"
+      # Sign-up, booking and the contact form: on for the preview, with synthetic data only.
+      - key: PATIENT_DATA_ENABLED
+        value: "true"
+      - key: DELETED_ACCOUNT_APPOINTMENTS
+        value: anonymise
+      # No email service for the preview: codes and notices go to Render's log only.
+      # For email, set MAIL_TRANSPORT=smtp with MAIL_FROM, SMTP_USER and SMTP_PASS (a Gmail app password).
+      - key: MAIL_TRANSPORT
+        value: console
+      - key: PREVIEW_NO_EMAIL
+        value: "true"
+      - key: MONGODB_URI
+        sync: false
+      - key: MFA_ENCRYPTION_KEY
+        sync: false
+      - key: HMAC_KEY
+        sync: false
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: WEB_ORIGINS
+        sync: false
+      - key: ADMIN_ORIGINS
+        sync: false
+      - key: WEB_REVALIDATE_URL
+        sync: false
+      - key: REVALIDATE_SECRET
+        sync: false
+      - key: PRACTICE_INBOX
+        sync: false

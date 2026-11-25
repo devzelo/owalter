@@ -231,6 +231,56 @@ describe("changing the password (plan §6.1)", () => {
   });
 });
 
+describe("changing the sign-in email (plan §6.1)", () => {
+  const NEW = "account.doc.new@example.com";
+  const codeIn = (to: string) => [...outbox].reverse().find((m) => m.to === to)?.text.match(/Your code: (\d{6})/)?.[1] ?? "";
+
+  it("needs the current password and a code sent to the new address; signs other browsers out and tells the old one", async () => {
+    const here = await signIn(DOC);
+    const elsewhere = await signIn(DOC, SAFARI_IPHONE);
+
+    const wrong = await send("POST", "/account/email", { newEmail: NEW, currentPassword: "not-the-password" }, here);
+    expect((await errorOf(wrong)).code).toBe("invalid_credentials");
+    expect((await send("POST", "/account/email", { newEmail: DOC.email, currentPassword: DOC.password }, here)).status).toBe(400);
+
+    expect((await send("POST", "/account/email", { newEmail: NEW, currentPassword: DOC.password }, here)).status).toBe(200);
+    await settle();
+    const code = codeIn(NEW);
+    expect(code).toMatch(/^\d{6}$/);
+    expect(outbox.some((m) => m.to === DOC.email)).toBe(false);
+
+    // The code is for that address only.
+    const elsewhereAddress = await send("POST", "/account/email/confirm", { newEmail: "someone.else@example.com", code }, here);
+    expect(elsewhereAddress.status).toBe(400);
+    const done = await send("POST", "/account/email/confirm", { newEmail: NEW, code }, here);
+    expect(done.status).toBe(200);
+    expect(accountResponseSchema.parse(await done.json()).account.email).toBe(NEW);
+
+    expect((await send("GET", "/auth/me", undefined, here)).status).toBe(200);
+    expect((await send("GET", "/auth/me", undefined, elsewhere)).status).toBe(401);
+    await settle();
+    expect(outbox.filter((m) => m.to === DOC.email).map((m) => m.subject)).toEqual(["Your Owalter sign-in email was changed"]);
+    expect((await send("POST", "/auth/login", { email: DOC.email, password: DOC.password })).status).toBe(401);
+    expect((await send("POST", "/auth/login", { email: NEW, password: DOC.password })).status).toBe(200);
+    // Used once.
+    expect((await send("POST", "/account/email/confirm", { newEmail: NEW, code }, here)).status).toBe(400);
+
+    await User.updateOne({ email: NEW }, { $set: { email: DOC.email } });
+  });
+
+  it("an address that already has an account gets a notice, not a code, and the answer looks the same", async () => {
+    const here = await signIn(DOC);
+    const res = await send("POST", "/account/email", { newEmail: PATIENT.email, currentPassword: DOC.password }, here);
+    expect(res.status).toBe(200);
+    await settle();
+    const told = outbox.filter((m) => m.to === PATIENT.email);
+    expect(told.map((m) => m.subject)).toEqual(["This address already has an Owalter account"]);
+    expect(told[0]!.text).not.toMatch(/\d{6}/);
+    expect((await send("POST", "/account/email/confirm", { newEmail: PATIENT.email, code: "123456" }, here)).status).toBe(400);
+    expect((await User.findOne({ email: DOC.email }).lean())?.email).toBe(DOC.email);
+  });
+});
+
 describe("signed-in browsers (plan §6.1)", () => {
   const sessionsOf = async (cookie: string) =>
     accountSessionsResponseSchema.parse(await (await send("GET", "/account/sessions", undefined, cookie)).json()).sessions;

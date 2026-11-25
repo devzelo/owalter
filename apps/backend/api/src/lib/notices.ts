@@ -54,6 +54,30 @@ export const NOTICES = {
       "If you didn't ask for this, tell another admin straight away.",
     ].join("\n"),
   }),
+  adminAccessRestored: (link: string, hours: number) => ({
+    subject: "Your Owalter admin access is back",
+    text: [
+      "Another admin gave you access to the Owalter admin portal again. Before you can sign in, set up a new authenticator: your old one doesn't work any more.",
+      "",
+      `Set it up here: ${link}`,
+      `The link works for ${hours} hours and only once. You'll need your password.`,
+      "",
+      "If you weren't expecting this, tell another admin straight away.",
+    ].join("\n"),
+  }),
+  /** To the other admins when someone is invited or finishes setting up: who can sign in has changed. */
+  adminTeamChange: (what: string) => ({
+    subject: "A change to who can sign in to the Owalter admin portal",
+    text: [what, "", "You can see everyone with access under Team in the admin portal. If this wasn't expected, look into it straight away."].join("\n"),
+  }),
+  adminPasswordChanged: () => ({
+    subject: "Your Owalter admin password was changed",
+    text: [
+      "The password for your Owalter admin account was just changed, and every other browser signed in to it was signed out.",
+      "",
+      "If you didn't do this, ask another admin to remove your access straight away.",
+    ].join("\n"),
+  }),
   websiteMessage: () => ({
     subject: "New message from the Owalter website",
     text: [
@@ -93,6 +117,33 @@ export const NOTICES = {
       "Sign in with your password, then set up two-step sign-in again in Settings.",
       "",
       "If you didn't ask for this, contact the practice straight away.",
+    ].join("\n"),
+  }),
+  emailChangeCode: (code: string, minutes: number) => ({
+    subject: "Confirm your new Owalter email",
+    text: [
+      `Your code: ${code}`,
+      "",
+      `Enter it in Owalter to sign in with this address from now on. It works for ${minutes} minutes.`,
+      "",
+      "If you didn't ask for this, you can ignore this email: nothing changes without the code.",
+    ].join("\n"),
+  }),
+  /** To the new address when it already has an account: nothing changes, and the requester can't tell. */
+  emailChangeInUse: () => ({
+    subject: "This address already has an Owalter account",
+    text: [
+      "Someone asked to move an Owalter account to this email address, but it already has an Owalter account, so nothing has changed.",
+      "",
+      "If that was you, sign in with this address instead. If it wasn't, you can ignore this email.",
+    ].join("\n"),
+  }),
+  emailChanged: () => ({
+    subject: "Your Owalter sign-in email was changed",
+    text: [
+      "The email address you sign in to Owalter with was just changed, and any other browser signed in to your account was signed out. Emails now go to the new address.",
+      "",
+      "If you didn't do this, contact the practice straight away.",
     ].join("\n"),
   }),
   passwordChanged: () => ({
