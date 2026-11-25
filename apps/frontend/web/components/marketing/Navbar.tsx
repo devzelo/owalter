@@ -39,7 +39,10 @@ const LINKS = [
 ];
 
 export function Navbar() {
-  const pathname = usePathname();
+  // Vercel's background refresh renders the home page as "/index": without
+  // this, no link is active in that HTML, and hydration has to repair it.
+  const raw = usePathname();
+  const pathname = raw === "/index" ? "/" : raw;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [resOpen, setResOpen] = useState(false);
