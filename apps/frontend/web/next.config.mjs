@@ -42,8 +42,6 @@ const nextConfig = {
           },
         ],
       }),
-  // `*.live.ts` routes exist only in live builds: the static export can't hold a POST endpoint (app/api/revalidate).
-  pageExtensions: isExport ? ["tsx", "ts", "jsx", "js"] : ["tsx", "ts", "jsx", "js", "live.ts"],
   ...(isExport
     ? {
         output: "export",

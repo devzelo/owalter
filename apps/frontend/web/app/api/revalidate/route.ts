@@ -7,8 +7,9 @@ import { revalidateTag } from "next/cache";
  * at the end of their window. Takes the shared REVALIDATE_SECRET and a list
  * of content tags; nothing else.
  *
- * Named route.live.ts so only live builds have it: the static demo export
- * can't hold a POST endpoint (next.config.mjs, pageExtensions).
+ * Live builds only: the static demo export (BUILD_EXPORT) leaves a POST-only
+ * route out. (It was route.live.ts with a custom pageExtension, which Vercel's
+ * builder mistook for a page.)
  */
 const TAG = /^(articles|article:[a-z0-9-]{1,120}|testimonials|faqs|podcast|episode:[a-z0-9-]{1,120}|videos|resource-hub|pages)$/;
 
