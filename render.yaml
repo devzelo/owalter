@@ -27,8 +27,12 @@ services:
         value: "true"
       - key: DELETED_ACCOUNT_APPOINTMENTS
         value: anonymise
+      # No email service for the preview: codes and notices go to Render's log only.
+      # For email, set MAIL_TRANSPORT=smtp with MAIL_FROM, SMTP_USER and SMTP_PASS (a Gmail app password).
       - key: MAIL_TRANSPORT
-        value: smtp
+        value: console
+      - key: PREVIEW_NO_EMAIL
+        value: "true"
       - key: MONGODB_URI
         sync: false
       - key: MFA_ENCRYPTION_KEY
@@ -44,12 +48,6 @@ services:
       - key: WEB_REVALIDATE_URL
         sync: false
       - key: REVALIDATE_SECRET
-        sync: false
-      - key: MAIL_FROM
-        sync: false
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
         sync: false
       - key: PRACTICE_INBOX
         sync: false

@@ -48,6 +48,9 @@ const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   if (env.NODE_ENV === "production" && env.MAIL_TRANSPORT === "smtp") {
     console.warn("[api] mail goes through SMTP: a preview with synthetic data only. Real patients' mail must go through SES (BAA).");
   }
+  if (env.NODE_ENV === "production" && env.MAIL_TRANSPORT === "console") {
+    console.warn("[api] PREVIEW_NO_EMAIL: no email is sent; codes and notices only appear in this log. A preview with synthetic data only.");
+  }
 });
 
 /**

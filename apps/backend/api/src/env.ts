@@ -99,6 +99,12 @@ const envSchema = z
     SMTP_USER: z.string().min(1).optional(),
     SMTP_PASS: z.string().min(1).optional(),
     /**
+     * A preview with no email service: production accepts MAIL_TRANSPORT=console,
+     * so emails (sign-up and reset codes, invitations, notices) only go to the
+     * server log. Synthetic data only; never on a real launch.
+     */
+    PREVIEW_NO_EMAIL: z.enum(["true", "false"]).optional(),
+    /**
      * Where "a website message is waiting" notices go (plan §5.2): the
      * practice's inbox. Notice only; the message itself stays in the admin portal.
      */
@@ -179,9 +185,11 @@ const envSchema = z
     (e) =>
       e.NODE_ENV !== "production" ||
       (e.MAIL_TRANSPORT === "ses" && Boolean(e.MAIL_FROM)) ||
-      (e.MAIL_TRANSPORT === "smtp" && Boolean(e.MAIL_FROM && e.SMTP_USER && e.SMTP_PASS)),
+      (e.MAIL_TRANSPORT === "smtp" && Boolean(e.MAIL_FROM && e.SMTP_USER && e.SMTP_PASS)) ||
+      (e.MAIL_TRANSPORT === "console" && e.PREVIEW_NO_EMAIL === "true"),
     {
-      message: "Production mail needs MAIL_TRANSPORT=ses with MAIL_FROM, or (a synthetic-data preview) smtp with MAIL_FROM, SMTP_USER and SMTP_PASS",
+      message:
+        "Production mail needs MAIL_TRANSPORT=ses with MAIL_FROM, or (a synthetic-data preview) smtp with MAIL_FROM, SMTP_USER and SMTP_PASS, or console with PREVIEW_NO_EMAIL=true",
       path: ["MAIL_TRANSPORT"],
     },
   )
