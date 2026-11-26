@@ -178,14 +178,14 @@ await admin.goto(`${ADMIN}/website`, { waitUntil: "networkidle2" });
 check(
   "admin: Website gathers the blog, reviews and FAQs",
   (await waitText(admin, "Reviews")) && (await hasAll(admin, ["Blog", "FAQs", "Videos", "Planned"])) &&
-    (await admin.evaluate(() => document.querySelector('nav[aria-label="Admin"] a[aria-current="page"]')?.textContent === "Website")),
+    (await admin.evaluate(() => document.querySelector('nav[aria-label="Admin"] a[aria-current="page"]')?.textContent === "All content")),
 );
 await axe(admin, "admin Website");
 
 const question = `Synthetic question ${stamp}?`;
 await admin.goto(`${ADMIN}/faqs`, { waitUntil: "networkidle2" });
 check("admin FAQs: the home page's six questions, in order", (await waitText(admin, "6 of 6 on the website")) && (await firstRow(admin)) === "What happens at a first appointment?");
-check("admin FAQs: still under Website in the menu", await admin.evaluate(() => document.querySelector('nav[aria-label="Admin"] a[aria-current="page"]')?.textContent === "Website"));
+check("admin FAQs: current in the menu", await admin.evaluate(() => document.querySelector('nav[aria-label="Admin"] a[aria-current="page"]')?.textContent === "FAQs"));
 await clickText(admin, "Add question");
 await fill(admin, 'input[name="question"]', question);
 // The answer tries to close the structured-data script tag: it must stay text.
@@ -324,8 +324,8 @@ await clickText(admin, "Save");
 check("admin videos: series added at the end", (await waitText(admin, "Series added")) && (await waitText(admin, "8 of 8 on the website")));
 await clickLabel(admin, `Videos in the ${seriesName} series`);
 check(
-  "series screen: opens, still under Website",
-  (await waitText(admin, "No videos yet")) && (await admin.evaluate(() => document.querySelector('nav[aria-label="Admin"] a[aria-current="page"]')?.textContent === "Website")),
+  "series screen: opens, still under Videos",
+  (await waitText(admin, "No videos yet")) && (await admin.evaluate(() => document.querySelector('nav[aria-label="Admin"] a[aria-current="page"]')?.textContent === "Videos")),
 );
 const addVideo = async (link, videoTitle) => {
   await clickText(admin, "Add video");
