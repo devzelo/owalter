@@ -41,9 +41,6 @@ export const MODULES: Module[] = [
   { title: "Admin team", body: "Invite admins, reset an authenticator, remove access", icon: ShieldCheck, href: "/team" },
 ];
 
-/** The website's own screens: the Website tab is current on each of them. */
-export const WEBSITE_PATHS = ["/website", ...MODULES.filter((m) => m.website && m.href).map((m) => m.href!)];
-
 /** Module cards: a built one opens its screen; a planned one says so. */
 export function ModuleGrid({ modules }: { modules: Module[] }) {
   return (
