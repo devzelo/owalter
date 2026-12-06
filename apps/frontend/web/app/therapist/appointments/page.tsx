@@ -47,6 +47,7 @@ import { THERAPIST_SCHEDULE } from "@/lib/data/clinical";
 import { useAppointments } from "@/lib/use-appointments";
 import { apiErrorMessage, redirectIfSessionEnded } from "@/lib/use-api";
 import { cn } from "@owalter/ui/lib/utils";
+import { BRAND } from "@owalter/contracts";
 
 type Row = {
   id: string;
@@ -730,7 +731,7 @@ export default function TherapistAppointmentsPage() {
               <option>Home visit (60 min)</option>
             </SelectInput>
             <SelectInput label="Room / location">
-              <option>Owalter secure video</option>
+              <option>{BRAND} secure video</option>
               <option>Patient&apos;s home</option>
             </SelectInput>
           </div>

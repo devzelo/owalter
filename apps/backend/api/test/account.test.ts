@@ -185,7 +185,7 @@ describe("appointment emails (plan §6.1)", () => {
     outbox.length = 0;
     expect((await send("POST", "/account/password", { currentPassword: DOC.password, newPassword: "Account-Therapist-2" }, doc)).status).toBe(200);
     await settle();
-    expect(outbox.map((m) => m.subject)).toEqual(["Your Owalter password was changed"]);
+    expect(outbox.map((m) => m.subject)).toEqual(["Your Owalters password was changed"]);
     await User.updateOne({ email: DOC.email }, { $set: { password: await hashPassword(DOC.password) } });
   });
 });
@@ -209,7 +209,7 @@ describe("changing the password (plan §6.1)", () => {
     expect((await send("POST", "/auth/login", { email: PATIENT.email, password: PATIENT.password })).status).toBe(401);
     expect((await send("POST", "/auth/login", { email: PATIENT.email, password: next })).status).toBe(200);
     await settle();
-    expect(outbox.filter((m) => m.to === PATIENT.email).map((m) => m.subject)).toEqual(["Your Owalter password was changed"]);
+    expect(outbox.filter((m) => m.to === PATIENT.email).map((m) => m.subject)).toEqual(["Your Owalters password was changed"]);
     expect(outbox.some((m) => m.text.includes(next))).toBe(false);
     const done = await AuditLog.findOne({ action: "account.password_change", outcome: "success" }).lean();
     expect(done?.meta).toEqual({ signedOut: 1 });
@@ -259,7 +259,7 @@ describe("changing the sign-in email (plan §6.1)", () => {
     expect((await send("GET", "/auth/me", undefined, here)).status).toBe(200);
     expect((await send("GET", "/auth/me", undefined, elsewhere)).status).toBe(401);
     await settle();
-    expect(outbox.filter((m) => m.to === DOC.email).map((m) => m.subject)).toEqual(["Your Owalter sign-in email was changed"]);
+    expect(outbox.filter((m) => m.to === DOC.email).map((m) => m.subject)).toEqual(["Your Owalters sign-in email was changed"]);
     expect((await send("POST", "/auth/login", { email: DOC.email, password: DOC.password })).status).toBe(401);
     expect((await send("POST", "/auth/login", { email: NEW, password: DOC.password })).status).toBe(200);
     // Used once.
@@ -274,7 +274,7 @@ describe("changing the sign-in email (plan §6.1)", () => {
     expect(res.status).toBe(200);
     await settle();
     const told = outbox.filter((m) => m.to === PATIENT.email);
-    expect(told.map((m) => m.subject)).toEqual(["This address already has an Owalter account"]);
+    expect(told.map((m) => m.subject)).toEqual(["This address already has an Owalters account"]);
     expect(told[0]!.text).not.toMatch(/\d{6}/);
     expect((await send("POST", "/account/email/confirm", { newEmail: PATIENT.email, code: "123456" }, here)).status).toBe(400);
     expect((await User.findOne({ email: DOC.email }).lean())?.email).toBe(DOC.email);

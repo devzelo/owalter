@@ -1,6 +1,12 @@
 import { cn } from "../lib/utils";
 
 /**
+ * The practice's name as the wordmark shows it ("Ow" + the rest, in the accent).
+ * Keep in step with BRAND in @owalter/contracts (client feedback 2026-12-03, P.S.).
+ */
+export const WORDMARK = "Owalters";
+
+/**
  * The Owalter "OW" monogram.
  *
  * Proportions follow the master artwork: a heavy royal-blue ring on the left
@@ -39,7 +45,7 @@ export function LogoMark({
       viewBox="0 0 480 260"
       fill="none"
       role="img"
-      aria-label="Owalter"
+      aria-label={WORDMARK}
       className={cn("block", className)}
     >
       <defs>
@@ -121,9 +127,9 @@ export function Logo({
             tone === "white" ? "text-white" : "text-ink-900",
           )}
         >
-          Ow
+          {WORDMARK.slice(0, 2)}
           <span className={tone === "white" ? "text-white/75" : "text-flame-500"}>
-            alter
+            {WORDMARK.slice(2)}
           </span>
         </span>
       )}

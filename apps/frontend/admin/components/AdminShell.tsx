@@ -24,6 +24,7 @@ import { Badge } from "@owalter/ui/components/Badge";
 import { cn } from "@owalter/ui/lib/utils";
 import { useAdminSession } from "@/components/AdminGate";
 import { MODULES } from "@/components/Modules";
+import { BRAND } from "@owalter/contracts";
 
 type NavItem = {
   label: string;
@@ -120,7 +121,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const sidebar = (narrow: boolean) => (
     <div className="flex h-full flex-col">
       <div className={cn("flex h-18 shrink-0 items-center border-b border-ink-100", narrow ? "justify-center px-2" : "px-5")}>
-        <Link href="/" aria-label="Owalter admin home">
+        <Link href="/" aria-label={`${BRAND} admin home`}>
           {narrow ? (
             <LogoMark className="h-7 w-auto" idSuffix="-admin-side-c" />
           ) : (
@@ -252,7 +253,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {collapsed ? <PanelLeft size={19} /> : <PanelLeftClose size={19} />}
           </button>
           {/* Phones: the rail is hidden, so the logo sits in the bar */}
-          <Link href="/" aria-label="Owalter admin home" className="lg:hidden">
+          <Link href="/" aria-label={`${BRAND} admin home`} className="lg:hidden">
             <LogoMark className="h-7 w-auto" idSuffix="-admin-top" />
           </Link>
 

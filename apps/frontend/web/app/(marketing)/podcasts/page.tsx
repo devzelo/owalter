@@ -9,6 +9,7 @@ import { Button } from "@owalter/ui/components/Button";
 import { getEpisodes } from "@/lib/content/media";
 import { PODCAST } from "@/lib/data/media";
 import { getPageText } from "@/lib/content/pages";
+import { BRAND } from "@owalter/contracts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const episodes = await getEpisodes();
@@ -19,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${PODCAST.name} · Owalter`,
+      title: `${PODCAST.name} · ${BRAND}`,
       description: PODCAST.description,
       type: "website",
     },

@@ -130,7 +130,7 @@ await stranger.click('[role="checkbox"]');
 mark = logMark();
 await stranger.click('button[type="submit"]');
 check("sign-up: a taken email looks the same to the visitor", await waitUrl(stranger, (u) => u.endsWith("/verify-email")));
-check("sign-up: its owner is told instead", Boolean(await mailSince(mark, /already have an Owalter account/)));
+check("sign-up: its owner is told instead", Boolean(await mailSince(mark, /already have an Owalters account/)));
 
 // ---------- 2. Patient books ----------
 await patient.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });

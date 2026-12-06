@@ -21,7 +21,7 @@ import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { api } from "@/lib/api";
 import { PRACTICE } from "@/lib/data/site";
 import { getPageText } from "@/lib/content/pages";
-import { telHref } from "@owalter/contracts";
+import { BRAND, telHref } from "@owalter/contracts";
 import { getPractice } from "@/lib/content/practice";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,9 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
     description: `${text["seo.description"]}${api ? "" : " A frontend demonstration of the clinician-side tooling."}`,
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description:
-        "The clinician side of Owalter: caseload, calendar, programs, messaging and reporting.",
+        `The clinician side of ${BRAND}: caseload, calendar, programs, messaging and reporting.`,
       type: "website",
     },
   };
@@ -103,7 +103,7 @@ export default async function ForTherapistsPage() {
             <Eyebrow>Working with the practice</Eyebrow>
             <Headline light="Join by" strong="invitation" className="mt-5" />
             <p className="mt-5 max-w-md text-[1.0625rem] leading-relaxed text-ink-600">
-              Owalter is the practice of {PRACTICE.practitioner.name}, {PRACTICE.practitioner.credential}. Therapists who
+              {BRAND} is the practice of {PRACTICE.practitioner.name}, {PRACTICE.practitioner.credential}. Therapists who
               work with the practice use this portal for their own patients, hours and services, under the
               practice&apos;s name and standards.
             </p>

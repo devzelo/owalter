@@ -1,3 +1,5 @@
+import { BRAND } from "@owalter/contracts";
+
 /* ------------------------------------------------------------------
    Real practice information for Dr. Orlando Walters, DPT.
 
@@ -10,7 +12,7 @@
 
 export const PRACTICE = {
   /** Brand shorthand used throughout the product and the mobile app. */
-  brand: "Owalter",
+  brand: BRAND,
   legalName: "Orlando Walters, DPT",
   practitioner: {
     name: "Dr. Orlando Walters",

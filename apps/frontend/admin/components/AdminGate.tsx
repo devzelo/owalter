@@ -10,6 +10,7 @@ import { Button } from "@owalter/ui/components/Button";
 import { useToast } from "@owalter/ui/components/Toast";
 import { useIdleTimeout } from "@owalter/ui/lib/idle";
 import { api } from "@/lib/api";
+import { BRAND } from "@owalter/contracts";
 
 export type AdminSession = { user: SessionUser | null; signOut?: () => Promise<void> };
 
@@ -85,7 +86,7 @@ function LiveAdminGate({ children }: { children: ReactNode }) {
       if (!(err instanceof ApiError && err.status === 401)) {
         toast({
           title: "You're still signed in",
-          body: "We couldn't reach Owalter to sign you out. Check your connection and try again, or close this browser window.",
+          body: `We couldn't reach ${BRAND} to sign you out. Check your connection and try again, or close this browser window.`,
           tone: "warning",
         });
         return;
@@ -123,7 +124,7 @@ function LiveAdminGate({ children }: { children: ReactNode }) {
       {state.kind === "error" ? (
         <>
           <p role="alert" className="max-w-sm text-sm leading-relaxed text-ink-600">
-            We can&apos;t reach Owalter right now. Check your connection and try again.
+            We can&apos;t reach {BRAND} right now. Check your connection and try again.
           </p>
           <Button
             variant="outline"

@@ -13,6 +13,7 @@ import { getPosts } from "@/lib/content/posts";
 import { getEpisodes, getVideoCategories } from "@/lib/content/media";
 import { PODCAST } from "@/lib/data/media";
 import { getPageText } from "@/lib/content/pages";
+import { BRAND } from "@owalter/contracts";
 
 /** What the hub counts: everything the practice shows right now. */
 const counts = async () => {
@@ -29,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description: "Articles, podcast episodes, video series, exercises and programs from Dr. Orlando Walters, DPT.",
       type: "website",
     },

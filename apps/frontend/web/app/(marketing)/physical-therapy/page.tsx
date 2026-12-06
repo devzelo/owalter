@@ -12,7 +12,7 @@ import { CONDITION_IMAGE, SERVICE_IMAGE } from "@/lib/data/images";
 import { serviceHrefFor } from "@/lib/data/services";
 import { BACK_PAIN_DETAIL, CONDITIONS, PRACTICE, SERVICES } from "@/lib/data/site";
 import { getPageText } from "@/lib/content/pages";
-import { telHref } from "@owalter/contracts";
+import { BRAND, telHref } from "@owalter/contracts";
 import { getPractice } from "@/lib/content/practice";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description: "Six services delivered one-to-one, built around a thorough assessment of what is actually causing your pain.",
       type: "website",
     },

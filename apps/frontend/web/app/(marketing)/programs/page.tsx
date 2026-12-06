@@ -15,6 +15,7 @@ import { getPosts } from "@/lib/content/posts";
 import { getEpisodes } from "@/lib/content/media";
 import { areaLinks, getResourceHub } from "@/lib/content/resource-hub";
 import { getPageText } from "@/lib/content/pages";
+import { BRAND } from "@owalter/contracts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const text = await getPageText("programs");
@@ -24,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description:
         "Care programs organized by condition, each starting with a thorough assessment.",
       type: "website",

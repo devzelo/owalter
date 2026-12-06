@@ -1,4 +1,4 @@
-import { SITE_PAGES, fillPageText, pageTextResponseSchema, type PageText, type PageToken, type SitePageId } from "@owalter/contracts";
+import { BRAND, SITE_PAGES, fillPageText, pageTextResponseSchema, type PageText, type PageToken, type SitePageId } from "@owalter/contracts";
 import { PRACTICE } from "@/lib/data/site";
 import { fromApi, readPublic } from "./api";
 import { getPractice } from "./practice";
@@ -22,6 +22,7 @@ async function practiceValues(): Promise<Partial<Record<PageToken, string>>> {
     hours: practice.hoursShort,
     payment: practice.payment.summary,
     languages: practice.languages,
+    brand: BRAND,
   };
 }
 

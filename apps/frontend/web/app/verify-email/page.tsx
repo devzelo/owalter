@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Hash, Lock, Mail, MailCheck } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
-import { verifyEmailInputSchema } from "@owalter/contracts";
+import { BRAND, verifyEmailInputSchema } from "@owalter/contracts";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { BookingDraftSummary } from "@/components/auth/BookingDraftSummary";
 import { Button } from "@owalter/ui/components/Button";
@@ -101,7 +101,7 @@ export default function VerifyEmailPage() {
       <p className="mt-2 text-sm leading-relaxed text-ink-600">
         {knownEmail ? (
           <>
-            If <span className="font-bold text-ink-800">{email}</span> is new to Owalter, we&apos;ve emailed
+            If <span className="font-bold text-ink-800">{email}</span> is new to {BRAND}, we&apos;ve emailed
             it a 6-digit code. If it already has an account, we&apos;ve sent instructions instead.
           </>
         ) : (

@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/**
+ * The name the practice's patients see (client feedback 2026-12-03, P.S.: "Owalters" for now).
+ * Code names (the @owalter packages, cookies, hosting) don't change with it. The logo's
+ * wordmark keeps its own copy in @owalter/ui (brand/Logo.tsx): change both together.
+ */
+export const BRAND = "Owalters";
+
 /* ------------------------------------------------------------------
    Shared API contracts. The API validates every request against these
    schemas; the web and admin apps use the same ones for forms and to
@@ -1404,6 +1411,7 @@ export const PAGE_TOKENS = {
   hours: "the hours, short",
   payment: "how visits can be paid, in a few words",
   languages: "the languages spoken",
+  brand: "the practice's name",
   articles: "how many articles are on the blog",
   episodes: "how many podcast episodes are shown",
   videoSeries: "how many video series are shown",
@@ -1426,7 +1434,7 @@ const header = (label: string, title: string, highlight: string, body: string) =
   "hero.body": { label: "Introduction", original: body, max: 400, multiline: true },
 });
 const seo = (title: string, description: string) => ({
-  "seo.title": { label: "Title in search results and browser tabs", original: title, max: 60, hint: "“· Owalter” is added after it" },
+  "seo.title": { label: "Title in search results and browser tabs", original: title, max: 60, hint: `“· ${BRAND}” is added after it` },
   "seo.description": { label: "Description in search results", original: description, max: 320, multiline: true, hint: "Around 150 characters reads best" },
 });
 
@@ -1447,7 +1455,7 @@ export const SITE_PAGES = {
       "hero.body": {
         label: "Introduction",
         original:
-          "Concierge, in-home physical therapy led by {practitioner}, {credential}, with video visits and remote programs through the Owalter app. We find what is causing your pain, treat it with gentle hands-on care and targeted exercise, and leave you with a plan you can keep up on your own.",
+          "Concierge, in-home physical therapy led by {practitioner}, {credential}, with video visits and remote programs through the {brand} app. We find what is causing your pain, treat it with gentle hands-on care and targeted exercise, and leave you with a plan you can keep up on your own.",
         max: 400,
         multiline: true,
       },
@@ -1492,7 +1500,7 @@ export const SITE_PAGES = {
       ),
       ...seo(
         "For Patients",
-        "What to expect as a patient of {practitioner}, {credential} — how appointments work, and what the Owalter patient portal gives you between visits.",
+        "What to expect as a patient of {practitioner}, {credential} — how appointments work, and what the {brand} patient portal gives you between visits.",
       ),
     },
   },
@@ -1500,8 +1508,8 @@ export const SITE_PAGES = {
     name: "For therapists",
     path: "/for-therapists",
     fields: {
-      ...header("For therapists", "The clinician side", "of Owalter", "Caseload, calendar, programs, messaging and reporting: the tooling that keeps admin out of the treatment room."),
-      ...seo("For Therapists", "The Owalter therapist portal — caseload, calendar, programs, messaging and practice reporting in one place."),
+      ...header("For therapists", "The clinician side", "of {brand}", "Caseload, calendar, programs, messaging and reporting: the tooling that keeps admin out of the treatment room."),
+      ...seo("For Therapists", "The {brand} therapist portal — caseload, calendar, programs, messaging and practice reporting in one place."),
     },
   },
   programs: {

@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { PRACTICE } from "@/lib/data/site";
 import { getPractice } from "@/lib/content/practice";
+import { BRAND } from "@owalter/contracts";
 
 export const dynamic = "force-static";
 export const alt = `${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}: concierge in-home physical therapy`;
@@ -27,7 +28,7 @@ export default async function OpengraphImage() {
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18, fontSize: 30, fontWeight: 700 }}>
           <div style={{ width: 18, height: 18, borderRadius: 9, background: "#e8511f" }} />
-          Owalter
+          {BRAND}
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 84, lineHeight: 1.04, letterSpacing: -3 }}>

@@ -40,6 +40,7 @@ import { toPortalTherapist } from "@/lib/appointments";
 import { THERAPISTS, SPECIALTIES, type Therapist } from "@/lib/data/people";
 import { useApi } from "@/lib/use-api";
 import { cn } from "@owalter/ui/lib/utils";
+import { BRAND } from "@owalter/contracts";
 
 const MODES = ["Any mode", "In-person", "Video", "Home visit"] as const;
 // Reviews and saved lists don't exist in the live product yet, so neither appears there.
@@ -581,7 +582,7 @@ export default function FindTherapistPage() {
             <div className="grid gap-5 sm:grid-cols-2">
               {[
                 { k: "Experience", v: `${profile.experience} years in practice` },
-                { k: "Patients treated", v: profile.patients ? `${profile.patients} on Owalter` : "" },
+                { k: "Patients treated", v: profile.patients ? `${profile.patients} on ${BRAND}` : "" },
                 { k: "Education", v: profile.education },
                 { k: "Languages", v: profile.languages.join(", ") },
                 { k: "Location", v: profile.location },

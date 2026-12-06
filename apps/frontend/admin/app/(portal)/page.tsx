@@ -8,6 +8,7 @@ import { firstName } from "@owalter/ui/lib/utils";
 import { useAdminSession } from "@/components/AdminGate";
 import { MODULES, ModuleGrid } from "@/components/Modules";
 import { api } from "@/lib/api";
+import { BRAND } from "@owalter/contracts";
 
 /** A count while it loads (null), once known, or when it couldn't be checked. */
 type Count = number | null | "error";
@@ -58,7 +59,7 @@ export default function AdminHome() {
             {user ? (
               <BandTitle size="hero" light="Welcome," strong={firstName(user.name)} className="mt-5" />
             ) : (
-              <BandTitle size="hero" light="Owalter" strong="administration" className="mt-5" />
+              <BandTitle size="hero" light={BRAND} strong="administration" className="mt-5" />
             )}
             <p className="mt-4 max-w-xl text-base leading-relaxed text-blue-100">
               Accounts, appointments, the website&apos;s content and the admin team, in one place.

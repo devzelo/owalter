@@ -15,7 +15,7 @@ import { PRACTICE, APPROACH, CONDITIONS, SERVICES } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
 import { getEpisodes, getVideoCategories } from "@/lib/content/media";
 import { getPageText } from "@/lib/content/pages";
-import { badgeParts, serviceAreaSentence, telHref, type PracticeDetails } from "@owalter/contracts";
+import { BRAND, badgeParts, serviceAreaSentence, telHref, type PracticeDetails } from "@owalter/contracts";
 import { getPractice } from "@/lib/content/practice";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,7 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description: PRACTICE.mission,
       type: "profile",
     },
@@ -93,7 +93,7 @@ export default async function AboutPage() {
             <Headline light="Personalized care," strong="measurable progress" className="mt-5" />
             <div className="mt-6 space-y-4 text-[1.0625rem] leading-relaxed text-ink-600">
               <p>
-                Owalter is the concierge, in-home physical therapy practice of {PRACTICE.practitioner.name},{" "}
+                {BRAND} is the concierge, in-home physical therapy practice of {PRACTICE.practitioner.name},{" "}
                 {PRACTICE.practitioner.credential}. In his words: &ldquo;{practice.experience.story}&rdquo;
               </p>
               <p>

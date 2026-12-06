@@ -165,7 +165,7 @@ await fill(here, 'input[name="confirm"]', NEW_PASSWORD);
 let mark = logMark();
 await clickText(here, "Change password");
 check("password: changed", await waitText(here, "Password changed"));
-check("password: a notice is emailed, without the password", Boolean(await mailSince(mark, /\[mail\] to: patient\.demo@example\.com\n[^\n]*\[mail\] subject: Your Owalter password was changed/)) && !fs.readFileSync(LOG, "utf8").slice(mark).includes(NEW_PASSWORD));
+check("password: a notice is emailed, without the password", Boolean(await mailSince(mark, /\[mail\] to: patient\.demo@example\.com\n[^\n]*\[mail\] subject: Your Owalters password was changed/)) && !fs.readFileSync(LOG, "utf8").slice(mark).includes(NEW_PASSWORD));
 await other.goto(`${WEB}/patient`, { waitUntil: "networkidle2" });
 check("password: the other browser is signed out", await waitUrl(other, (u) => u.includes("/login")), other.url());
 const fresh = await session();
@@ -225,7 +225,7 @@ const moveEmail = async (to) => {
 };
 const MOVED = "patient.demo.moved@example.com";
 check("email: a code to the new address changes it", await moveEmail(MOVED));
-check("email: the old address is told", Boolean(await mailSince(0, /\[mail\] to: patient\.demo@example\.com\n[^\n]*\[mail\] subject: Your Owalter sign-in email was changed/)));
+check("email: the old address is told", Boolean(await mailSince(0, /\[mail\] to: patient\.demo@example\.com\n[^\n]*\[mail\] subject: Your Owalters sign-in email was changed/)));
 check("email: the settings show the new address", await waitText(here, MOVED));
 await axe(here, "patient settings after an email change");
 check("restored: the seeded email", await moveEmail(PATIENT.email));

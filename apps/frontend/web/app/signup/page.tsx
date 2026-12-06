@@ -18,7 +18,7 @@ import {
   CircleUserRound,
 } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
-import { DISCIPLINES, signupInputSchema } from "@owalter/contracts";
+import { BRAND, DISCIPLINES, signupInputSchema } from "@owalter/contracts";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { BookingDraftSummary } from "@/components/auth/BookingDraftSummary";
 import { Button } from "@owalter/ui/components/Button";
@@ -190,7 +190,7 @@ export default function SignUpPage() {
         }}
         livePanel={{
           eyebrow: "Get started",
-          title: "Create your Owalter account",
+          title: `Create your ${BRAND} account`,
           body: "Patients book and manage sessions online. Therapists set their hours, services and prices once the practice approves their account.",
         }}
       >

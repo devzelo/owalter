@@ -36,6 +36,7 @@ import { CURRENT_PATIENT } from "@/lib/data/people";
 import { APPOINTMENTS } from "@/lib/data/clinical";
 import { LivePatientProfile } from "@/components/portal/LivePatientProfile";
 import { api } from "@/lib/api";
+import { BRAND } from "@owalter/contracts";
 
 export default function PatientProfilePage() {
   return api ? <LivePatientProfile /> : <DemoPatientProfile />;
@@ -420,7 +421,7 @@ function DemoPatientProfile() {
             <CardBody>
               <div className="rounded-2xl bg-rose-50 p-5">
                 <p className="text-sm font-bold text-rose-700">
-                  Owalter is not an emergency service
+                  {BRAND} is not an emergency service
                 </p>
                 <p className="mt-2 text-[0.8125rem] leading-relaxed text-rose-600">
                   If you or someone else is at immediate risk, call your local emergency

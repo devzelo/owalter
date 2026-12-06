@@ -1,3 +1,5 @@
+import { BRAND } from "@owalter/contracts";
+
 /* ------------------------------------------------------------------
    Demo data. Everything here is fictional — no real clinicians,
    patients, or records. Dates are fixed strings so the prototype
@@ -273,7 +275,7 @@ export const CURRENT_THERAPIST = {
   title: "Doctor of Physical Therapy",
   email: "orlando@orlandowalters.com",
   phone: "(954) 648-3977",
-  practice: "Owalter Physical Therapy",
+  practice: `${BRAND} Physical Therapy`,
   license: "Licensed physical therapist · 15+ years",
   rate: 0,
   since: "2010",

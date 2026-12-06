@@ -9,6 +9,7 @@ import { CalendarCheck, ArrowRight } from "lucide-react";
 import { PRACTICE } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
 import { getPageText } from "@/lib/content/pages";
+import { BRAND } from "@owalter/contracts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const text = await getPageText("blog");
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description: `Articles on pain, movement and recovery by ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}.`,
       type: "website",
     },

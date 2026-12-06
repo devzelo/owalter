@@ -18,7 +18,7 @@ import {
 import { Logo } from "@owalter/ui/brand/Logo";
 import { Button } from "@owalter/ui/components/Button";
 import { cn } from "@owalter/ui/lib/utils";
-import { telHref } from "@owalter/contracts";
+import { BRAND, telHref } from "@owalter/contracts";
 import { usePractice } from "@/components/practice/PracticeProvider";
 
 const RESOURCES = [
@@ -102,7 +102,7 @@ export function Navbar() {
       </div>
 
       <div className="mx-auto flex h-18 max-w-[84rem] items-center gap-4 px-5 sm:px-8">
-        <Link href="/" className="shrink-0" aria-label="Owalter home">
+        <Link href="/" className="shrink-0" aria-label={`${BRAND} home`}>
           <Logo markClassName="h-10" />
         </Link>
 

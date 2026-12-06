@@ -8,6 +8,7 @@ import { PracticeProvider } from "@/components/practice/PracticeProvider";
 import { scriptSafeJson } from "@/components/marketing/JsonLd";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
+import { BRAND } from "@owalter/contracts";
 
 /* Self-hosted at build time: no request to Google from the browser (which
    matters on the logged-in portal pages), no render-blocking stylesheet, and
@@ -23,7 +24,7 @@ const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
 });
 
-const TITLE = `Owalter — ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}`;
+const TITLE = `${BRAND} — ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}`;
 
 /** Read with the practice's details, so the service area in search results is the one the practice saved. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -32,9 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     // Relative canonicals and share images resolve against the real domain. Each page sets its own canonical.
     metadataBase: new URL(SITE_URL),
-    title: { default: TITLE, template: "%s · Owalter" },
+    title: { default: TITLE, template: `%s · ${BRAND}` },
     description,
-    applicationName: "Owalter",
+    applicationName: BRAND,
     authors: [{ name: PRACTICE.practitioner.name }],
     keywords: [
       "concierge physical therapy",
@@ -52,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: TITLE,
       description,
-      siteName: "Owalter",
+      siteName: BRAND,
       locale: "en_US",
       type: "website",
     },
@@ -83,7 +84,7 @@ export const viewport: Viewport = {
 const jsonLd = (practice: PracticeDetails) => ({
   "@context": "https://schema.org",
   "@type": "MedicalBusiness",
-  name: "Owalter — Orlando Walters, DPT",
+  name: `${BRAND} — Orlando Walters, DPT`,
   url: SITE_URL,
   description: PRACTICE.mission,
   telephone: practice.phone,

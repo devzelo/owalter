@@ -39,7 +39,7 @@ import { cn } from "@owalter/ui/lib/utils";
 import { ComingSoon } from "./ComingSoon";
 import { LiveNotificationBell } from "./LiveNotificationBell";
 import { useUnreadMessages } from "@/lib/use-unread-messages";
-import { telHref } from "@owalter/contracts";
+import { BRAND, telHref } from "@owalter/contracts";
 import { usePractice } from "@/components/practice/PracticeProvider";
 
 export type NavItem = {
@@ -206,7 +206,7 @@ export function AppShell({
           collapsed ? "justify-center px-2" : "px-5",
         )}
       >
-        <Link href="/" aria-label="Owalter home">
+        <Link href="/" aria-label={`${BRAND} home`}>
           {collapsed ? (
             /* The mark is ~1.85:1, so the collapsed 76px rail caps it at h-7. */
             <LogoMark className="h-7 w-auto" idSuffix="-side-c" />

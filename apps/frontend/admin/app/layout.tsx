@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import { ToastProvider } from "@owalter/ui/components/Toast";
 import "./globals.css";
+import { BRAND } from "@owalter/contracts";
 
 /* Same self-hosted brand fonts as the web app; the CSS variables feed the
    --font-display / --font-sans tokens in @owalter/ui/styles.css. */
@@ -17,9 +18,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Owalter Admin", template: "%s · Owalter Admin" },
-  description: "Content and account management for the Owalter platform.",
-  applicationName: "Owalter Admin",
+  title: { default: `${BRAND} Admin`, template: `%s · ${BRAND} Admin` },
+  description: `Content and account management for the ${BRAND} platform.`,
+  applicationName: `${BRAND} Admin`,
   robots: { index: false, follow: false },
 };
 

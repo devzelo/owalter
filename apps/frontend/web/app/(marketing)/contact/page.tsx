@@ -5,7 +5,7 @@ import { Button } from "@owalter/ui/components/Button";
 import { ContactForm } from "@/components/marketing/ContactForm";
 import { PageHero } from "@/components/marketing/PageHero";
 import { getPageText } from "@/lib/content/pages";
-import { telHref } from "@owalter/contracts";
+import { BRAND, telHref } from "@owalter/contracts";
 import { getPractice } from "@/lib/content/practice";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description: "Book an appointment, or just ask a question.",
       type: "website",
     },

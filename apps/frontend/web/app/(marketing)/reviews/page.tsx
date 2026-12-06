@@ -12,7 +12,7 @@ import { Headline, Section } from "@/components/marketing/Section";
 import { getTestimonials } from "@/lib/content/site-lists";
 import { PRACTICE } from "@/lib/data/site";
 import { getPageText } from "@/lib/content/pages";
-import { telHref } from "@owalter/contracts";
+import { BRAND, telHref } from "@owalter/contracts";
 import { getPractice } from "@/lib/content/practice";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description: `Patient reviews for ${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}.`,
       type: "website",
     },

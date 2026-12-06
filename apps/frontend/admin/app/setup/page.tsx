@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, KeyRound, Lock, Smartphone } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
-import { ADMIN_SETUP_HOURS, newPasswordSchema, sixDigitCodeSchema, type AdminSetupStartResponse } from "@owalter/contracts";
+import { BRAND, ADMIN_SETUP_HOURS, newPasswordSchema, sixDigitCodeSchema, type AdminSetupStartResponse } from "@owalter/contracts";
 import { Logo } from "@owalter/ui/brand/Logo";
 import { Badge } from "@owalter/ui/components/Badge";
 import { Button } from "@owalter/ui/components/Button";
@@ -100,7 +100,7 @@ export default function AdminSetupPage() {
           ) : (
             <>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-500">
-                {isNew ? "You're joining the Owalter admin portal as " : "For "}
+                {isNew ? `You're joining the ${BRAND} admin portal as ` : "For "}
                 <span className="font-semibold text-ink-800">{setup.email}</span>. Every sign-in needs a password and a code from an authenticator app.
               </p>
 

@@ -1,3 +1,5 @@
+import { BRAND } from "@owalter/contracts";
+
 /* Appointments, programs, exercises, messages, notifications, revenue. */
 
 export type Appointment = {
@@ -45,7 +47,7 @@ export const APPOINTMENTS: Appointment[] = [
     time: "16:00",
     duration: 50,
     status: "upcoming",
-    location: "Owalter secure video",
+    location: `${BRAND} secure video`,
     fee: 120,
   },
   {
@@ -75,7 +77,7 @@ export const APPOINTMENTS: Appointment[] = [
     time: "10:45",
     duration: 30,
     status: "upcoming",
-    location: "Owalter secure video",
+    location: `${BRAND} secure video`,
     fee: 75,
   },
   {
@@ -106,7 +108,7 @@ export const APPOINTMENTS: Appointment[] = [
     time: "16:00",
     duration: 50,
     status: "completed",
-    location: "Owalter secure video",
+    location: `${BRAND} secure video`,
     fee: 120,
     notes: "Worked through the fear-avoidance ladder. Homework: two pivoting drills before next session.",
   },
@@ -494,7 +496,7 @@ export const PATIENT_NOTIFICATIONS: Notification[] = [
   { id: "n-4", kind: "appointment", title: "Video consultation confirmed", body: "Dr. Priya Raghunath confirmed your 16:00 session today.", time: "3 hours ago", unread: false, href: "/patient/video" },
   { id: "n-5", kind: "billing", title: "January invoice issued", body: "Invoice #INV-2026-0114 for $410 has been issued.", time: "Yesterday", unread: false, href: "/patient/settings" },
   { id: "n-6", kind: "program", title: "Sleep Reset complete", body: "You finished all four weeks. Your average sleep score improved from 62 to 81.", time: "2 days ago", unread: false, href: "/patient/programs" },
-  { id: "n-7", kind: "system", title: "Two-factor authentication available", body: "Add an extra layer of protection to your Owalter account.", time: "4 days ago", unread: false, href: "/patient/settings" },
+  { id: "n-7", kind: "system", title: "Two-factor authentication available", body: `Add an extra layer of protection to your ${BRAND} account.`, time: "4 days ago", unread: false, href: "/patient/settings" },
   { id: "n-8", kind: "message", title: "New message from the practice team", body: "Your insurance claim for the January block has been submitted.", time: "Feb 5", unread: false, href: "/patient/messages" },
 ];
 

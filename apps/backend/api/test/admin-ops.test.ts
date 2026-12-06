@@ -195,7 +195,7 @@ describe("resetting an authenticator and removing access (plan §7.5)", () => {
     await freshStep(NEW.email);
     expect((await signIn(NEW.email, NEW.password, robin.secret)).status).toBe(401);
     const { token, text } = linkTo(NEW.email);
-    expect(text).toContain("access to the Owalter admin portal again");
+    expect(text).toContain("access to the Owalters admin portal again");
     const start = adminSetupStartResponseSchema.parse(await (await send("POST", "/auth/admin/setup/start", { token })).json());
     expect((await send("POST", "/auth/admin/setup/finish", { token, password: NEW.password, code: totp(start.secret) })).status).toBe(200);
     expect((await send("POST", `/admin/team/${robin.id}/restore`, undefined, admin)).status).toBe(409);
