@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarCheck, Clock, Home, Languages, Video } from "lucide-react";
+import { CalendarCheck, Clock, Home, Languages, MapPin, Video } from "lucide-react";
 import { serviceName, servicePrice, type TherapistListing } from "@owalter/contracts";
 import { Avatar } from "@owalter/ui/components/Avatar";
 import { Badge } from "@owalter/ui/components/Badge";
@@ -81,6 +81,12 @@ export function BookVisit({ therapist }: { therapist: TherapistListing }) {
               </div>
               {therapist.bio && <p className="mt-4 text-sm leading-relaxed text-ink-700">{therapist.bio}</p>}
               <ul className="mt-4 space-y-2 text-sm text-ink-700">
+                {therapist.location && (
+                  <li className="flex items-center gap-2.5">
+                    <MapPin size={15} className="shrink-0 text-accent" aria-hidden />
+                    {therapist.location}
+                  </li>
+                )}
                 {next && (
                   <li className="flex items-center gap-2.5">
                     <Clock size={15} className="shrink-0 text-accent" aria-hidden />

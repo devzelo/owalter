@@ -142,7 +142,8 @@ await clickText(admin, "Publish now");
 check("editor: published", await waitText(admin, "It's on the website now"));
 await shot(admin, "cms-editor");
 check("website: the new article is live", await untilSite(visitor, `/blog/${slug}`, (s, t) => s === 200 && t.includes(title) && t.includes(firstLine)));
-check("website: and listed on the blog", await untilSite(visitor, "/blog", (s, t) => t.includes(title) && t.includes("44 articles written by")));
+// The list re-renders after the article page, and slower on a busy dev server: a longer wait.
+check("website: and listed on the blog", await untilSite(visitor, "/blog", (s, t) => t.includes(title) && t.includes("44 articles written by"), 45000));
 
 // ---------- Edit a live article: no redeploy ----------
 check("editor: a live article's web address is fixed", await admin.$eval('input[name="slug"]', (i) => i.readOnly));
