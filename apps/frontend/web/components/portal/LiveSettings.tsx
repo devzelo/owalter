@@ -3,7 +3,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { AtSign, Bell, Copy, Hash, KeyRound, Laptop, Lock, LogOut, ShieldCheck, Smartphone } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
-import { BRAND, changePasswordInputSchema, emailChangeConfirmInputSchema, emailChangeStartInputSchema, mfaChangeInputSchema, type AccountSession, type MfaSetupResponse, type Portal, } from "@owalter/contracts";
+import {
+  BRAND,
+  changePasswordInputSchema,
+  emailChangeConfirmInputSchema,
+  emailChangeStartInputSchema,
+  mfaChangeInputSchema,
+  type AccountSession,
+  type MfaSetupResponse,
+  type Portal,
+} from "@owalter/contracts";
 import { Badge } from "@owalter/ui/components/Badge";
 import { Button } from "@owalter/ui/components/Button";
 import { Card, CardBody, CardHeader } from "@owalter/ui/components/Card";

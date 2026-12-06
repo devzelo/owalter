@@ -1,7 +1,14 @@
 import { Hono, type Context } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import type { Types } from "mongoose";
-import { BRAND, mfaChangeInputSchema, type MfaChangeInput, type MfaSetupResponse, type MfaStatusResponse, type OkResponse, } from "@owalter/contracts";
+import {
+  BRAND,
+  mfaChangeInputSchema,
+  type MfaChangeInput,
+  type MfaSetupResponse,
+  type MfaStatusResponse,
+  type OkResponse,
+} from "@owalter/contracts";
 import { User, verifyPassword } from "@owalter/db";
 import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
