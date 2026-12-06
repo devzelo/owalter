@@ -42,6 +42,7 @@ import { startMemoryDb } from "../src/dev/memory-db.js";
 import { loadEnv } from "../src/env.js";
 import type { MailMessage } from "../src/lib/mailer.js";
 import { createSecretBox } from "../src/lib/secret-box.js";
+import { createTestVisitTypes } from "./visit-types.js";
 
 const ORIGIN = "http://localhost:3000";
 const ADMIN_ORIGIN = "http://localhost:3001";
@@ -104,6 +105,7 @@ const book = (startsAt: string, cookie = patientCookie, serviceId = "in-person-4
 beforeAll(async () => {
   memory = await startMemoryDb("test-booking");
   await connectDb(memory.uri("owalter-test-3"));
+  await createTestVisitTypes();
   await Promise.all(
     [AuditLog, RateLimit, WebSession, OneTimeCode, AdminUser, User, TherapistProfile, Appointment].map((m) => m.init()),
   );
@@ -118,11 +120,7 @@ beforeAll(async () => {
     registrationNumber: "SECRET-REG-1",
     timeZone: ZONE,
     availability: [1, 2, 3, 4, 5].map((day) => ({ day, from: "09:00", to: "17:00" })),
-    services: [
-      { id: "in-person-45", type: "in_person", durationMinutes: 45, priceCents: 9500, active: true },
-      { id: "video-30", type: "video", durationMinutes: 30, priceCents: 7000, active: true },
-      { id: "retired", type: "assessment", durationMinutes: 60, priceCents: 13000, active: false },
-    ],
+    visitTypeIds: ["in-person-45", "video-30", "retired"],
   });
   await createAdminAccount({ ...ADMIN, totpSecret: ADMIN.secret, box });
   patientCookie = await login("patient@example.com");
@@ -197,7 +195,7 @@ describe("directory", () => {
     await TherapistProfile.create({
       userId: pending._id,
       availability: [{ day: 1, from: "09:00", to: "17:00" }],
-      services: [{ id: "a", type: "video", durationMinutes: 30, priceCents: 1, active: true }],
+      visitTypeIds: ["a"],
     });
     const empty = await createUser("empty@example.com", "doctor");
     await TherapistProfile.create({ userId: empty._id });
@@ -265,7 +263,8 @@ describe("booking", () => {
       status: "requested",
       priceCents: 9500,
       durationMinutes: 45,
-      location: "Synthetic Clinic",
+      location: "Patient's home",
+      serviceName: "Synthetic home visit",
       reason: "Synthetic knee pain",
     });
     expect(appointment.therapist.name).toBe("Dr. Synthetic");
@@ -328,7 +327,7 @@ describe("booking", () => {
       userId: second._id,
       timeZone: ZONE,
       availability: [1, 2, 3, 4, 5].map((day) => ({ day, from: "09:00", to: "17:00" })),
-      services: [{ id: "s", type: "video", durationMinutes: 30, priceCents: 5000, active: true }],
+      visitTypeIds: ["s"],
     });
     expect((await book(clinicTime(10))).status).toBe(201);
     const res = await post(
@@ -532,7 +531,7 @@ describe("booking limits", () => {
       userId: second._id,
       timeZone: ZONE,
       availability: [1, 2, 3, 4, 5].map((day) => ({ day, from: "09:00", to: "17:00" })),
-      services: [{ id: "s", type: "video", durationMinutes: 30, priceCents: 5000, active: true }],
+      visitTypeIds: ["s"],
     });
     try {
       expect((await book(clinicTime(10))).status).toBe(201);
@@ -771,7 +770,7 @@ describe("sign-up", () => {
       timeZone: ZONE,
       acceptingPatients: true,
       availability: [{ day: 1, from: "09:00", to: "17:00" }],
-      services: [{ id: "s1", type: "video", durationMinutes: 30, priceCents: 5000, active: true }],
+      visitTypeIds: ["s1"],
     };
     const saved = await send("PUT", "/therapist/profile", profile, cookie);
     expect(therapistProfileResponseSchema.parse(await saved.json()).profile.discipline).toBe("Physical Therapy");

@@ -45,6 +45,8 @@ import {
   pageTextResponseSchema,
   resourceHubResponseSchema,
   practiceDetailsResponseSchema,
+  visitTypeResponseSchema,
+  visitTypesResponseSchema,
   programResponseSchema,
   programsResponseSchema,
   publicBookingResponseSchema,
@@ -69,6 +71,7 @@ import {
   type ProviderProfileInput,
   type ResourceHubInput,
   type PracticeDetails,
+  type VisitTypeInput,
   type ReorderInput,
   type TestimonialInput,
   type VideoCategoryInput,
@@ -410,6 +413,13 @@ export function createApiClient(baseUrl: string) {
     /** The practice's details: hours, service area, payment, experience, disciplines (admins). */
     adminPractice: () => request("/admin/practice", practiceDetailsResponseSchema),
     adminUpdatePractice: (input: PracticeDetails) => request("/admin/practice", practiceDetailsResponseSchema, { method: "PUT", body: input }),
+
+    /** The practice's visit types, switched-off ones included (admins). */
+    adminVisitTypes: () => request("/admin/visit-types", visitTypesResponseSchema),
+    adminCreateVisitType: (input: VisitTypeInput) => request("/admin/visit-types", visitTypeResponseSchema, { method: "POST", body: input }),
+    adminUpdateVisitType: (id: string, input: VisitTypeInput) =>
+      request(`/admin/visit-types/${encodeURIComponent(id)}`, visitTypeResponseSchema, { method: "PUT", body: input }),
+    adminReorderVisitTypes: (ids: string[]) => request("/admin/visit-types/order", visitTypesResponseSchema, { method: "PUT", body: { ids } }),
 
     /** The practice's exercise library (admins), retired ones included. */
     adminExercises: () => request("/admin/exercises", exercisesResponseSchema),

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  CalendarClock,
   CalendarDays,
   Dumbbell,
   FileText,
@@ -40,6 +41,7 @@ export const MODULES: Module[] = [
   { title: "Media library", body: "Images and other uploaded media", icon: ImageIcon, website: true },
   { title: "Programs & exercises", body: "The exercise library therapists build home programs from", icon: Dumbbell, href: "/exercises" },
   { title: "Appointments", body: "Every booking across the practice; cancel for the practice", icon: CalendarDays, href: "/appointments" },
+  { title: "Visit types", body: "What patients can book, with its length and price", icon: CalendarClock, href: "/visit-types" },
   { title: "Admin team", body: "Invite admins, reset an authenticator, remove access", icon: ShieldCheck, href: "/team" },
 ];
 

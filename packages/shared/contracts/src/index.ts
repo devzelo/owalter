@@ -309,18 +309,110 @@ export const availabilityWindowSchema = z
   .refine((w) => w.from < w.to, { message: "End time must be after the start time", path: ["to"] });
 export type AvailabilityWindow = z.infer<typeof availabilityWindowSchema>;
 
+/**
+ * What a therapist offers, as patients book it: one of the practice's visit
+ * types (client feedback 2026-12-03, 2.1-2.2). The practice sets the name,
+ * length and price in the admin portal; the therapist chooses which ones
+ * they offer. `id` is the visit type's; older appointments keep the id of
+ * the service they were booked under.
+ */
 export const therapistServiceSchema = z.object({
   id: z.string().min(1).max(40),
   type: serviceTypeSchema,
-  durationMinutes: z
-    .number()
-    .int()
-    .refine((m) => (SESSION_LENGTHS as readonly number[]).includes(m), "Choose a session length"),
+  /** The visit type's name ("In-home visit"); absent on services from before visit types. */
+  name: z.string().max(60).optional(),
+  durationMinutes: z.number().int().min(15).max(240),
   /** Whole cents, never a float. */
   priceCents: z.number().int().min(0, "Price can't be negative").max(1_000_000),
+  /** Shown as "from $70": the price the visit starts at. */
+  priceFrom: z.boolean().optional(),
   active: z.boolean(),
 });
 export type TherapistService = z.infer<typeof therapistServiceSchema>;
+
+/** What a service is called: its visit type's name, or its type's label for older ones. */
+export const serviceName = (s: { name?: string | null; type: ServiceType }) => s.name || SERVICE_LABELS[s.type];
+
+/** "$200", or "from $70". */
+export const servicePrice = (s: { priceCents: number; priceFrom?: boolean | null }) => {
+  const dollars = s.priceCents % 100 === 0 ? `$${s.priceCents / 100}` : `$${(s.priceCents / 100).toFixed(2)}`;
+  return s.priceFrom ? `from ${dollars}` : dollars;
+};
+
+/* ---- Visit types: what the practice offers, with its lengths and prices (admin portal) ---- */
+
+/** How a visit happens. In person at a practice location isn't offered (client feedback 2026-12-03, 1.1). */
+export const VISIT_MODES = ["home_visit", "video"] as const;
+export const VISIT_MODE_LABELS: Record<(typeof VISIT_MODES)[number], string> = { home_visit: "In your home", video: "Video" };
+
+const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
+
+export const visitTypeInputSchema = z
+  .object({
+    name: z.string().trim().min(2, "Give it a name").max(60, "At most 60 characters"),
+    mode: z.enum(VISIT_MODES),
+    durationMinutes: z
+      .number()
+      .int()
+      .min(15, "At least 15 minutes")
+      .max(240, "At most 4 hours")
+      .refine((m) => m % 15 === 0, "Use quarter hours (15, 30, 45, 60…)"),
+    /** Whole cents, never a float. */
+    priceCents: z.number().int().min(0, "Price can't be negative").max(1_000_000),
+    priceFrom: z.boolean(),
+    /** Shown with the price ("Private pay · Medicare Part B and Aetna accepted"). */
+    paymentNote: z.string().trim().max(120, "At most 120 characters"),
+    description: z.string().trim().max(240, "At most 240 characters"),
+    active: z.boolean(),
+  })
+  .refine((v) => v.mode !== "home_visit" || v.durationMinutes >= 60, {
+    message: "Home visits are 60 minutes or more",
+    path: ["durationMinutes"],
+  });
+export type VisitTypeInput = z.infer<typeof visitTypeInputSchema>;
+
+export const visitTypeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  mode: z.enum(VISIT_MODES),
+  durationMinutes: z.number().int(),
+  priceCents: z.number().int(),
+  priceFrom: z.boolean(),
+  paymentNote: z.string(),
+  description: z.string(),
+  active: z.boolean(),
+  order: z.number().int(),
+});
+export type VisitType = z.infer<typeof visitTypeSchema>;
+export const visitTypesResponseSchema = z.object({ visitTypes: z.array(visitTypeSchema) });
+export type VisitTypesResponse = z.infer<typeof visitTypesResponseSchema>;
+export const visitTypeResponseSchema = z.object({ visitType: visitTypeSchema });
+export type VisitTypeResponse = z.infer<typeof visitTypeResponseSchema>;
+export const visitTypeOrderInputSchema = z.object({ ids: z.array(z.string().min(1).max(40)).max(40) });
+
+/** The practice's first visit types (Dr. Walters, 2026-12-03): what a new database starts with. */
+export const VISIT_TYPE_DEFAULTS: VisitTypeInput[] = [
+  {
+    name: "In-home visit",
+    mode: "home_visit",
+    durationMinutes: 60,
+    priceCents: 20000,
+    priceFrom: false,
+    paymentNote: "Private pay · Medicare Part B and Aetna accepted",
+    description: "Concierge physical therapy in your home: assessment, hands-on treatment and exercise.",
+    active: true,
+  },
+  {
+    name: "Video assessment",
+    mode: "video",
+    durationMinutes: 30,
+    priceCents: 7000,
+    priceFrom: true,
+    paymentNote: "",
+    description: "An assessment or follow-up conference with Dr. Walters by secure video.",
+    active: true,
+  },
+];
 
 /** What patients see of a therapist, edited by the therapist (and by an admin, as Providers). */
 const therapistPublicProfileFields = {
@@ -339,7 +431,8 @@ export const therapistProfileInputSchema = z
     timeZone: timeZoneSchema,
     acceptingPatients: z.boolean(),
     availability: z.array(availabilityWindowSchema).max(28),
-    services: z.array(therapistServiceSchema).max(8),
+    /** The practice's visit types this therapist offers. */
+    visitTypeIds: z.array(z.string().min(1).max(40)).max(40),
     /** The profile's `updatedAt` when the form was opened: a later change by the practice is refused (409), not overwritten. */
     since: z.iso.datetime().nullable().optional(),
   })
@@ -355,8 +448,8 @@ export const therapistProfileInputSchema = z
         }
       }
     }
-    if (new Set(v.services.map((s) => s.id)).size !== v.services.length) {
-      ctx.addIssue({ code: "custom", path: ["services"], message: "Each service needs its own id" });
+    if (new Set(v.visitTypeIds).size !== v.visitTypeIds.length) {
+      ctx.addIssue({ code: "custom", path: ["visitTypeIds"], message: "Each visit type once" });
     }
   });
 export type TherapistProfileInput = z.infer<typeof therapistProfileInputSchema>;
@@ -376,7 +469,10 @@ export const therapistProfileSchema = z.object({
   timeZone: z.string(),
   acceptingPatients: z.boolean(),
   availability: z.array(availabilityWindowSchema),
+  /** What patients can book with them: the active visit types they offer. */
   services: z.array(therapistServiceSchema),
+  /** The visit types they chose, including any the practice has since switched off. */
+  visitTypeIds: z.array(z.string()),
   /** False when the practice has taken them out of the directory (admin portal, Providers). */
   listed: z.boolean(),
   /** When it last changed; sent back as `since` with an edit. */
@@ -384,12 +480,16 @@ export const therapistProfileSchema = z.object({
 });
 export type TherapistProfile = z.infer<typeof therapistProfileSchema>;
 
-export const therapistProfileResponseSchema = z.object({ profile: therapistProfileSchema });
+export const therapistProfileResponseSchema = z.object({
+  profile: therapistProfileSchema,
+  /** The practice's visit types they can choose from (active ones). */
+  visitTypes: z.array(visitTypeSchema).optional(),
+});
 export type TherapistProfileResponse = z.infer<typeof therapistProfileResponseSchema>;
 
 /** What patients see. Omits the registration number and the raw weekly schedule. */
 export const therapistListingSchema = therapistProfileSchema
-  .omit({ registrationNumber: true, availability: true, listed: true })
+  .omit({ registrationNumber: true, availability: true, listed: true, visitTypeIds: true })
   .extend({ nextAvailableAt: z.string().nullable() });
 export type TherapistListing = z.infer<typeof therapistListingSchema>;
 
@@ -489,6 +589,8 @@ export const appointmentSchema = z.object({
   status: appointmentStatusSchema,
   serviceId: z.string(),
   serviceType: serviceTypeSchema,
+  /** The visit type's name when it was booked ("In-home visit"); absent on older appointments. */
+  serviceName: z.string().optional(),
   durationMinutes: z.number(),
   priceCents: z.number(),
   startsAt: z.string(),
@@ -593,7 +695,6 @@ export const MESSAGE_MAX = 4000;
 /** Messages per page, newest page first. */
 export const MESSAGES_PAGE = 50;
 
-const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
 
 /** The other person in a conversation. */
 export const messagePartySchema = z.object({

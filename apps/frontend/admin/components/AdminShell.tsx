@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import {
+  CalendarClock,
   CalendarDays,
   Dumbbell,
   Globe,
@@ -52,6 +53,7 @@ const GROUPS: NavGroup[] = [
       { label: "Appointments", short: "Sessions", href: "/appointments", icon: CalendarDays },
       { label: "Messages", href: "/messages", icon: Inbox },
       { label: "Exercises", href: "/exercises", icon: Dumbbell },
+      { label: "Visit types", href: "/visit-types", icon: CalendarClock },
     ],
   },
   { title: "Website", items: [{ label: "All content", href: "/website", icon: Globe }, ...WEBSITE_ITEMS] },

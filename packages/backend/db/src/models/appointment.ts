@@ -22,6 +22,8 @@ const appointmentSchema = new Schema(
     /** Copied from the therapist's service when booked: the server sets the price, never the client. */
     serviceId: { type: String, required: true },
     serviceType: { type: String, enum: ["in_person", "video", "home_visit", "assessment"], required: true },
+    /** The visit type's name when booked; the length and price below are copied with it. */
+    serviceName: { type: String, default: "" },
     durationMinutes: { type: Number, required: true },
     priceCents: { type: Number, required: true },
     location: { type: String, default: "" },

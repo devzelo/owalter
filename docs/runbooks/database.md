@@ -61,7 +61,7 @@ custom role, `owalterApi`, on the `owalter` database:
 
 | Collections | Actions |
 |---|---|
-| `admin_invites`, `appointments`, `articles`, `clinical_notes`, `contact_requests`, `conversations`, `exercises`, `faqs`, `messages`, `notifications`, `one_time_codes`, `podcast_episodes`, `programs`, `progress_logs`, `rate_limits`, `site_settings`, `testimonials`, `therapist_profiles`, `users`, `video_categories`, `web_sessions` | `find`, `insert`, `update`, `remove`, `listIndexes` |
+| `admin_invites`, `appointments`, `articles`, `clinical_notes`, `contact_requests`, `conversations`, `exercises`, `faqs`, `messages`, `notifications`, `one_time_codes`, `podcast_episodes`, `programs`, `progress_logs`, `rate_limits`, `site_settings`, `testimonials`, `therapist_profiles`, `users`, `video_categories`, `visit_types`, `web_sessions` | `find`, `insert`, `update`, `remove`, `listIndexes` |
 | `admin_users` | `find`, `insert`, `update`, `listIndexes` |
 | `audit_logs` | `find`, `insert`, `listIndexes` |
 | `migrations` | none |

@@ -23,6 +23,7 @@ import { PASSWORD_CHANGE_LIMITS, deviceLabel } from "../src/account/routes.js";
 import { startMemoryDb } from "../src/dev/memory-db.js";
 import { loadEnv } from "../src/env.js";
 import type { MailMessage } from "../src/lib/mailer.js";
+import { createTestVisitTypes } from "./visit-types.js";
 
 const ORIGIN = "http://localhost:3000";
 const env = loadEnv({ NODE_ENV: "test", WEB_ORIGINS: ORIGIN, ADMIN_ORIGINS: "http://localhost:3001" });
@@ -77,6 +78,7 @@ function clinicTime(hour: number, weekdaysAhead = 2) {
 beforeAll(async () => {
   memory = await startMemoryDb("test-account");
   await connectDb(memory.uri("owalter-test-account"));
+  await createTestVisitTypes();
   await Promise.all([AuditLog, RateLimit, WebSession, User, TherapistProfile, Appointment].map((m) => m.init()));
   await User.create({
     name: "Robin Synthetic",
@@ -96,7 +98,7 @@ beforeAll(async () => {
     location: "Synthetic Clinic",
     timeZone: ZONE,
     availability: [1, 2, 3, 4, 5].map((day) => ({ day, from: "09:00", to: "17:00" })),
-    services: [{ id: "in-person-45", type: "in_person", durationMinutes: 45, priceCents: 9500, active: true }],
+    visitTypeIds: ["in-person-45"],
   });
 });
 

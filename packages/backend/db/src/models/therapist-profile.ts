@@ -35,6 +35,9 @@ const therapistProfileSchema = new Schema(
       ],
       default: [],
     },
+    /** The practice's visit types this therapist offers (client feedback 2026-12-03, 2.2). */
+    visitTypeIds: { type: [String], default: [] },
+    /** Before visit types: each therapist's own services and prices. Kept for the record; booking reads visit types. */
     services: {
       type: [
         {

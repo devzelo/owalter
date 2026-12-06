@@ -231,8 +231,7 @@ await therapist.evaluate(() => {
   input.focus(); input.select();
 });
 await therapist.keyboard.type("Hollywood, FL");
-await clickText(therapist, "Add service");
-await sleep(150);
+check("profile: offers the practice's visit types", (await waitText(therapist, "Visit types I offer")) && (await waitText(therapist, "In-home visit")));
 await clickText(therapist, "Save changes");
 check("profile: saved", await waitText(therapist, "Profile saved"));
 await therapist.reload({ waitUntil: "networkidle2" });

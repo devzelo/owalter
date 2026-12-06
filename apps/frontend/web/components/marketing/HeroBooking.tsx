@@ -23,7 +23,7 @@ import {
 import { ApiError } from "@owalter/api-client";
 import {
   MAX_ADVANCE_DAYS,
-  SERVICE_LABELS,
+  serviceName,
   type PublicBookingResponse,
   type ServiceType,
   type SessionUser,
@@ -232,7 +232,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
           serviceId,
           startsAt: slot,
           therapistName: therapist.name,
-          serviceLabel: `${SERVICE_LABELS[service.type]} · ${service.durationMinutes} min`,
+          serviceLabel: `${serviceName(service)} · ${service.durationMinutes} min`,
           area: conditionName,
           ...(withContact
             ? { contact: { name: contact.name.trim(), email: contact.email.trim(), phone: contact.phone.trim() } }
@@ -326,7 +326,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
           Time requested
         </h2>
         <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-700">
-          {SERVICE_LABELS[service.type]} on {formatDay(at)} at {formatTime(at)}. {therapist?.name} confirms it before
+          {serviceName(service)} on {formatDay(at)} at {formatTime(at)}. {therapist?.name} confirms it before
           it&apos;s final; you can follow it in your portal.
         </p>
         <Button href="/patient/appointments" size="lg" pill fullWidth className="mt-6">
@@ -421,7 +421,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
                           <Icon size={18} aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-bold text-ink-900">{SERVICE_LABELS[s.type]}</span>
+                          <span className="block text-sm font-bold text-ink-900">{serviceName(s)}</span>
                           <span className="block text-xs text-ink-600">{SERVICE_HINT[s.type]}</span>
                         </span>
                         <span className="shrink-0 rounded-full bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-700 group-has-[:checked]:bg-white">
@@ -588,7 +588,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
                   {formatDay(at)} · {formatTime(at)}
                 </p>
                 <p className="truncate text-ink-600">
-                  {SERVICE_LABELS[service.type]} · {service.durationMinutes} min
+                  {serviceName(service)} · {service.durationMinutes} min
                   {conditionName && ` · ${conditionName}`}
                 </p>
               </div>

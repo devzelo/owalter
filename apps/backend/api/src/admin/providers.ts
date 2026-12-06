@@ -17,6 +17,7 @@ import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
 import { notifyAccount } from "../notifications/notify.js";
 import type { PlainProfile } from "../therapists/routes.js";
+import { withVisitTypes, withVisitTypesOne } from "../visit-types/routes.js";
 
 type Account = { _id: mongoose.Types.ObjectId; name?: string | null; status?: string | null };
 type Stored = PlainProfile & { updatedAt?: Date };
@@ -90,7 +91,7 @@ export function adminProviderRoutes() {
 
   r.get("/", async (c) => {
     const users = (await User.find({ userType: "doctor", isVerified: true }).select("name status").sort({ name: 1 }).lean()) as Account[];
-    const profiles = (await TherapistProfile.find({ userId: { $in: users.map((u) => u._id) } }).lean()) as unknown as (Stored & { userId: mongoose.Types.ObjectId })[];
+    const profiles = (await withVisitTypes(await TherapistProfile.find({ userId: { $in: users.map((u) => u._id) } }).lean())) as unknown as (Stored & { userId: mongoose.Types.ObjectId })[];
     const byUser = new Map(profiles.map((p) => [String(p.userId), p]));
     const body: AdminProvidersResponse = { providers: users.map((u) => toProvider(u, byUser.get(String(u._id)) ?? null)) };
     return c.json(body);
@@ -98,7 +99,7 @@ export function adminProviderRoutes() {
 
   r.get("/:id", async (c) => {
     const user = await findTherapist(c.req.param("id"));
-    const profile = (await TherapistProfile.findOne({ userId: user._id }).lean()) as unknown as Stored | null;
+    const profile = (await withVisitTypesOne(await TherapistProfile.findOne({ userId: user._id }).lean())) as unknown as Stored | null;
     const body: AdminProviderResponse = { provider: toProvider(user, profile) };
     return c.json(body);
   });
@@ -127,7 +128,7 @@ export function adminProviderRoutes() {
       if (changed.some((k) => k !== "listed")) events.push("account.profile_edited");
       for (const event of events) await notifyAccount(user._id, event);
     }
-    const body: AdminProviderResponse = { provider: toProvider(user, profile) };
+    const body: AdminProviderResponse = { provider: toProvider(user, (await withVisitTypesOne(profile))!) };
     return c.json(body);
   });
 

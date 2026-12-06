@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 import { Appointment, Exercise, TherapistProfile, User, hashPassword } from "@owalter/db";
 import { cellsFor } from "../appointments/slots.js";
 import type { SecretBox } from "../lib/secret-box.js";
+import { ensureDefaultVisitTypes } from "../visit-types/routes.js";
 
 /**
  * Synthetic data for local development and demos. These people don't exist:
@@ -64,6 +65,9 @@ export async function seedDevData(dataBox: SecretBox, opts: { password?: string 
   const therapist2Id = await ensureUser(own(SYNTHETIC_ACCOUNTS.therapist2), "doctor", "approved");
   const pendingId = await ensureUser(own(SYNTHETIC_ACCOUNTS.pendingTherapist), "doctor", "pending");
 
+  // The practice's visit types (admin portal), which the therapists offer.
+  const visitTypeIds = await ensureDefaultVisitTypes();
+
   await TherapistProfile.updateOne(
     { userId: therapistId },
     {
@@ -80,11 +84,7 @@ export async function seedDevData(dataBox: SecretBox, opts: { password?: string 
         timeZone: ZONE,
         acceptingPatients: true,
         availability: WEEKDAYS,
-        services: [
-          { id: "in-person-45", type: "in_person", durationMinutes: 45, priceCents: 9500, active: true },
-          { id: "video-30", type: "video", durationMinutes: 30, priceCents: 7000, active: true },
-          { id: "assessment-60", type: "assessment", durationMinutes: 60, priceCents: 13000, active: true },
-        ],
+        visitTypeIds,
       },
     },
     { upsert: true },
@@ -105,10 +105,7 @@ export async function seedDevData(dataBox: SecretBox, opts: { password?: string 
         timeZone: ZONE,
         acceptingPatients: true,
         availability: [1, 3, 5].map((day) => ({ day, from: "10:00", to: "16:00" })),
-        services: [
-          { id: "video-45", type: "video", durationMinutes: 45, priceCents: 8000, active: true },
-          { id: "home-60", type: "home_visit", durationMinutes: 60, priceCents: 14000, active: true },
-        ],
+        visitTypeIds,
       },
     },
     { upsert: true },
@@ -142,14 +139,16 @@ export async function seedDevData(dataBox: SecretBox, opts: { password?: string 
   const book = (startsAt: Date, status: "confirmed" | "requested" | "completed", reason: string) => ({
     patientId,
     therapistId,
-    serviceId: "in-person-45",
-    serviceType: "in_person",
-    durationMinutes: 45,
-    priceCents: 9500,
-    location: "Pembroke Pines, FL",
+    // The practice's in-home visit (VISIT_TYPE_DEFAULTS[0]).
+    serviceId: visitTypeIds[0]!,
+    serviceType: "home_visit",
+    serviceName: "In-home visit",
+    durationMinutes: 60,
+    priceCents: 20000,
+    location: "Patient's home",
     startsAt,
-    endsAt: new Date(startsAt.getTime() + 45 * 60_000),
-    slotKeys: cellsFor(startsAt, 45),
+    endsAt: new Date(startsAt.getTime() + 60 * 60_000),
+    slotKeys: cellsFor(startsAt, 60),
     active: status !== "completed",
     status,
     reasonEnc: dataBox.seal(reason),
