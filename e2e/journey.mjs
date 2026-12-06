@@ -134,11 +134,12 @@ check("sign-up: its owner is told instead", Boolean(await mailSince(mark, /alrea
 
 // ---------- 2. Patient books ----------
 await patient.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });
-check("directory lists approved therapists", (await waitText(patient, "Dr. Alex Morgan")) && (await waitText(patient, "Dr. Sam Rivera")));
+check("book a visit: Dr. Walters and the practice's visit types", (await waitText(patient, "Dr. Orlando Walters")) && (await waitText(patient, "In-home visit")));
+check("book a visit: no directory, no other therapist, no price filter", !(await hasText(patient, "Dr. Sam Rivera")) && !(await hasText(patient, "Max session fee")));
 check("directory hides the therapist awaiting approval", !(await hasText(patient, "Taylor Brooks")));
 check("directory shows no made-up reviews", !(await hasText(patient, "Omar H.")));
 await axe(patient, "find therapist");
-await clickWithin(patient, "Dr. Alex Morgan", "Book Appointment");
+await patient.click('button[aria-label="Book In-home visit"]');
 check("booking: real open times load", await waitText(patient, "Available times"));
 await patient.waitForSelector('input[name="booking-slot"]', { timeout: 15000 });
 await axe(patient, "booking dialog");
@@ -186,7 +187,7 @@ check("patient sees it confirmed", (await waitText(patient, "Confirmed")) && !(a
 
 // Notifications (plan §6.2): each side is told, in their own words, with the appointment as it is now.
 await patient.goto(`${WEB}/patient/notifications`, { waitUntil: "networkidle2" });
-check("notifications: the patient is told it's confirmed", (await waitText(patient, "Appointment confirmed")) && (await waitText(patient, "Dr. Alex Morgan")));
+check("notifications: the patient is told it's confirmed", (await waitText(patient, "Appointment confirmed")) && (await waitText(patient, "Dr. Orlando Walters")));
 await axe(patient, "patient notifications");
 await shot(patient, "patient-notifications");
 await therapist.goto(`${WEB}/therapist/notifications`, { waitUntil: "networkidle2" });
@@ -392,9 +393,9 @@ await phone.goto(`${WEB}/patient/appointments`, { waitUntil: "networkidle2" });
 await waitText(phone, "Knee rehab");
 await overflow(phone, "patient appointments");
 await phone.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });
-await waitText(phone, "Dr. Alex Morgan");
+await waitText(phone, "Dr. Orlando Walters");
 await overflow(phone, "find therapist");
-await clickWithin(phone, "Dr. Alex Morgan", "Book Appointment");
+await phone.click('button[aria-label="Book In-home visit"]');
 await phone.waitForSelector('input[name="booking-slot"]', { timeout: 15000 });
 await overflow(phone, "booking dialog");
 await shot(phone, "phone-booking");

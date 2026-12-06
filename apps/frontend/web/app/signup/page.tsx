@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import { BRAND, DISCIPLINES, signupInputSchema } from "@owalter/contracts";
+import { usePractice } from "@/components/practice/PracticeProvider";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { BookingDraftSummary } from "@/components/auth/BookingDraftSummary";
 import { Button } from "@owalter/ui/components/Button";
@@ -56,6 +57,7 @@ const STRENGTH_META = [
 ];
 
 export default function SignUpPage() {
+  const practice = usePractice();
   const router = useRouter();
   const { toast } = useToast();
   const [role, setRole] = useState<Role | null>(null);
@@ -431,7 +433,8 @@ export default function SignUpPage() {
               className={form.profession ? "" : "text-ink-500"}
             >
               <option value="">Discipline</option>
-              {DISCIPLINES.map((d) => (
+              {/* Only what the practice offers (admin portal, Practice details; client feedback 2026-12-03, 1.10). */}
+              {(api ? practice.disciplines : DISCIPLINES).map((d) => (
                 <option key={d}>{d}</option>
               ))}
             </SelectInput>

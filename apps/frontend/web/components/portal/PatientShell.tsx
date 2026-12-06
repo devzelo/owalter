@@ -3,6 +3,7 @@
 import {
   LayoutDashboard,
   CalendarDays,
+  CalendarPlus,
   Search,
   MessageSquare,
   Video,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { AppShell, type NavGroup } from "./AppShell";
 import { PortalGate } from "./PortalGate";
+import { api } from "@/lib/api";
 import { CURRENT_PATIENT } from "@/lib/data/people";
 import { PATIENT_NOTIFICATIONS } from "@/lib/data/clinical";
 
@@ -24,7 +26,10 @@ const GROUPS: NavGroup[] = [
     items: [
       { label: "Dashboard", short: "Home", href: "/patient", icon: LayoutDashboard },
       { label: "My Appointments", short: "Sessions", href: "/patient/appointments", icon: CalendarDays, badge: 4 },
-      { label: "Find Therapist", short: "Therapists", href: "/patient/find-therapist", icon: Search },
+      // Live, the practice books with its own provider (client feedback 2026-12-03, 1.9); the demo keeps its directory.
+      api
+        ? { label: "Book a visit", short: "Book", href: "/patient/find-therapist", icon: CalendarPlus }
+        : { label: "Find Therapist", short: "Therapists", href: "/patient/find-therapist", icon: Search },
     ],
   },
   {

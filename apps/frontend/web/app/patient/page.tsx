@@ -117,7 +117,7 @@ export default function PatientDashboard() {
                   ? "Your appointments and care, in one place."
                   : allUpcoming.length > 0
                   ? `You have ${allUpcoming.length} upcoming appointment${allUpcoming.length === 1 ? "" : "s"}.`
-                  : "Find a therapist to book your next session."}
+                  : "Book a visit at home or by video."}
             </p>
             <div className="mt-7 grid gap-2.5 min-[30rem]:grid-cols-2 sm:flex sm:flex-wrap">
               <Button href="/patient/appointments" variant="glass" size="md">
@@ -126,7 +126,7 @@ export default function PatientDashboard() {
               </Button>
               <Button href="/patient/find-therapist" variant="glass" size="md">
                 <Search size={16} />
-                Find a Therapist
+                {api ? "Book a visit" : "Find a Therapist"}
               </Button>
             </div>
           </div>
@@ -142,11 +142,11 @@ export default function PatientDashboard() {
                 <EmptyState
                   icon={<CalendarDays size={26} />}
                   title="No upcoming appointments"
-                  body="Find a therapist and request a time that works for you."
+                  body="Book a visit at home or by video, at a time that works for you."
                   action={
                     <Button href="/patient/find-therapist" size="md" glow>
                       <Search size={16} />
-                      Find a Therapist
+                      Book a visit
                     </Button>
                   }
                 />
@@ -192,7 +192,6 @@ export default function PatientDashboard() {
                   <li className="flex items-center gap-2.5">
                     <FileText size={15} className="shrink-0 text-ink-400" aria-hidden />
                     ${next.fee}
-                    {!api && " · insurance"}
                   </li>
                 </ul>
 

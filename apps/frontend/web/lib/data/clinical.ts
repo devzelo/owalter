@@ -33,7 +33,7 @@ export const APPOINTMENTS: Appointment[] = [
     duration: 45,
     status: "upcoming",
     location: "Patient's home",
-    fee: 95,
+    fee: 200,
   },
   {
     id: "a-1042",
@@ -48,7 +48,7 @@ export const APPOINTMENTS: Appointment[] = [
     duration: 50,
     status: "upcoming",
     location: `${BRAND} secure video`,
-    fee: 120,
+    fee: 200,
   },
   {
     id: "a-1043",
@@ -63,7 +63,7 @@ export const APPOINTMENTS: Appointment[] = [
     duration: 60,
     status: "upcoming",
     location: "Patient's home",
-    fee: 95,
+    fee: 200,
   },
   {
     id: "a-1044",
@@ -78,7 +78,7 @@ export const APPOINTMENTS: Appointment[] = [
     duration: 30,
     status: "upcoming",
     location: `${BRAND} secure video`,
-    fee: 75,
+    fee: 200,
   },
   {
     id: "a-1031",
@@ -93,7 +93,7 @@ export const APPOINTMENTS: Appointment[] = [
     duration: 45,
     status: "completed",
     location: "Patient's home",
-    fee: 95,
+    fee: 200,
     notes: "Full extension achieved. Flexion 132°. Progressed to single-leg press at 40kg.",
   },
   {
@@ -109,7 +109,7 @@ export const APPOINTMENTS: Appointment[] = [
     duration: 50,
     status: "completed",
     location: `${BRAND} secure video`,
-    fee: 120,
+    fee: 200,
     notes: "Worked through the fear-avoidance ladder. Homework: two pivoting drills before next session.",
   },
   {
@@ -125,7 +125,7 @@ export const APPOINTMENTS: Appointment[] = [
     duration: 60,
     status: "completed",
     location: "Patient's home",
-    fee: 130,
+    fee: 200,
     notes: "Limb symmetry index 71%. On track. Cleared for bilateral plyometrics.",
   },
   {
@@ -157,7 +157,7 @@ export const APPOINTMENTS: Appointment[] = [
     duration: 60,
     status: "cancelled",
     location: "42 Oak Lane, Pembroke Pines, FL",
-    fee: 140,
+    fee: 200,
     notes: "Cancelled by the practice — therapist unwell. No charge applied.",
   },
 ];

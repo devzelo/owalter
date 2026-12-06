@@ -401,7 +401,7 @@ check("website: and both back as they were", await untilSite(visitor, "/exercise
 const widget = async () => (await (await fetch(`${API}/public/booking`)).json()).therapists.map((t) => t.name);
 // Whichever demo therapist is bookable now: earlier suites change their hours.
 const DEMO_THERAPISTS = [
-  { name: "Dr. Alex Morgan", email: "therapist.demo@example.com" },
+  { name: "Dr. Orlando Walters", email: "therapist.demo@example.com" },
   { name: "Dr. Sam Rivera", email: "therapist2.demo@example.com" },
 ];
 const bookableNow = await widget();

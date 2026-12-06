@@ -30,13 +30,15 @@ export type BookingModalProps = {
   therapist?: TherapistListing | null;
   /** Reschedule this appointment instead of creating one. */
   reschedule?: Appointment | null;
+  /** A new booking starts on this visit type (one of the therapist's services). */
+  initialServiceId?: string;
 };
 
 /**
  * Live booking and rescheduling. Times come from the API, which checks them
  * again when the request arrives, so what's offered here can't be overbooked.
  */
-export function BookingModal({ open, onClose, onDone, therapist, reschedule }: BookingModalProps) {
+export function BookingModal({ open, onClose, onDone, therapist, reschedule, initialServiceId }: BookingModalProps) {
   const [directory, setDirectory] = useState<TherapistListing[] | null>(null);
   const [therapistId, setTherapistId] = useState("");
   const [serviceId, setServiceId] = useState("");
@@ -69,7 +71,7 @@ export function BookingModal({ open, onClose, onDone, therapist, reschedule }: B
       setServiceId(reschedule.serviceId);
     } else if (therapist) {
       setTherapistId(therapist.id);
-      setServiceId(therapist.services[0]?.id ?? "");
+      setServiceId(therapist.services.find((s) => s.id === initialServiceId)?.id ?? therapist.services[0]?.id ?? "");
     } else {
       setTherapistId("");
       setServiceId("");
@@ -85,7 +87,7 @@ export function BookingModal({ open, onClose, onDone, therapist, reschedule }: B
           if (!redirectIfSessionEnded(err)) setError(apiErrorMessage(err));
         });
     }
-  }, [open, therapist, reschedule]);
+  }, [open, therapist, reschedule, initialServiceId]);
 
   useEffect(() => {
     if (!open || !therapistId || !serviceId || !api) return;

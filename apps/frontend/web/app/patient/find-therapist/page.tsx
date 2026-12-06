@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import {
   Search,
   SlidersHorizontal,
+  Briefcase,
   MapPin,
   Video,
   Home,
@@ -14,7 +15,6 @@ import {
   Heart,
   Star,
   Users,
-  Briefcase,
   X,
   Stethoscope,
   ArrowUpDown,
@@ -34,6 +34,7 @@ import {
 import { SelectInput, TextArea } from "@owalter/ui/components/Field";
 import { useToast } from "@owalter/ui/components/Toast";
 import { BookingModal } from "@/components/portal/BookingModal";
+import { BookVisit } from "@/components/portal/BookVisit";
 import { ErrorState, LoadingState } from "@/components/portal/DataState";
 import { api } from "@/lib/api";
 import { toPortalTherapist } from "@/lib/appointments";
@@ -42,7 +43,7 @@ import { useApi } from "@/lib/use-api";
 import { cn } from "@owalter/ui/lib/utils";
 import { BRAND } from "@owalter/contracts";
 
-const MODES = ["Any mode", "In-person", "Video", "Home visit"] as const;
+const MODES = (api ? ["Any mode", "Video", "Home visit"] : ["Any mode", "In-person", "Video", "Home visit"]) as readonly string[];
 // Reviews and saved lists don't exist in the live product yet, so neither appears there.
 const SORTS = [
   ...(api
@@ -51,8 +52,13 @@ const SORTS = [
         { key: "rating", label: "Highest rated" },
         { key: "reviews", label: "Most reviewed" },
       ]),
-  { key: "price-low", label: "Price: low to high" },
-  { key: "price-high", label: "Price: high to low" },
+  // The practice sets one price per visit type, so there's nothing to compare live (client feedback 2026-12-03, 2.3).
+  ...(api
+    ? []
+    : [
+        { key: "price-low", label: "Price: low to high" },
+        { key: "price-high", label: "Price: high to low" },
+      ]),
   { key: "experience", label: "Most experienced" },
 ];
 
@@ -60,7 +66,6 @@ const CATEGORY_CHIPS = [
   { label: "Physical Therapy", icon: Stethoscope },
   { label: "Mental Health", icon: Heart },
   { label: "Sports Rehab", icon: Users },
-  { label: "Occupational Therapy", icon: Briefcase },
   { label: "Speech Therapy", icon: Languages },
   { label: "Nutrition", icon: Star },
 ];
@@ -211,30 +216,32 @@ export default function FindTherapistPage() {
         </div>
       </div>
 
-      <div>
-        <div className="mb-2.5 flex items-center justify-between">
-          <p className="text-[0.6875rem] font-bold tracking-[0.08em] text-ink-400 uppercase">
-            Max session fee
-          </p>
-          <span className="font-display text-sm font-bold text-accent-ink">
-            ${maxRate}
-          </span>
+      {!api && (
+        <div>
+          <div className="mb-2.5 flex items-center justify-between">
+            <p className="text-[0.6875rem] font-bold tracking-[0.08em] text-ink-400 uppercase">
+              Max session fee
+            </p>
+            <span className="font-display text-sm font-bold text-accent-ink">
+              ${maxRate}
+            </span>
+          </div>
+          <input
+            type="range"
+            aria-label="Maximum session price"
+            min={60}
+            max={150}
+            step={5}
+            value={maxRate}
+            onChange={(e) => setMaxRate(Number(e.target.value))}
+            className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-ink-200 accent-flame-500"
+          />
+          <div className="mt-1.5 flex justify-between text-[0.6875rem] font-semibold text-ink-400">
+            <span>$60</span>
+            <span>$150+</span>
+          </div>
         </div>
-        <input
-          type="range"
-          aria-label="Maximum session price"
-          min={60}
-          max={150}
-          step={5}
-          value={maxRate}
-          onChange={(e) => setMaxRate(Number(e.target.value))}
-          className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-ink-200 accent-flame-500"
-        />
-        <div className="mt-1.5 flex justify-between text-[0.6875rem] font-semibold text-ink-400">
-          <span>$60</span>
-          <span>$150+</span>
-        </div>
-      </div>
+      )}
 
       <label className="flex cursor-pointer items-center justify-between rounded-xl border border-ink-100 p-3.5">
         <span className="text-[0.8125rem] font-semibold text-ink-700">
@@ -256,6 +263,10 @@ export default function FindTherapistPage() {
       )}
     </div>
   );
+
+  // One provider: straight to their visit types (client feedback 2026-12-03, 1.9).
+  const only = api && live.data?.therapists.length === 1 ? live.data.therapists[0]! : null;
+  if (only) return <BookVisit therapist={only} />;
 
   return (
     <>

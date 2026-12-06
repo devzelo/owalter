@@ -35,7 +35,7 @@ export default function NotFound() {
       >
         <ul className="mx-auto mt-12 grid max-w-lg gap-3 sm:grid-cols-3">
           {[
-            { label: "Find a therapist", href: "/patient/find-therapist", icon: Search },
+            { label: "Book a visit", href: "/patient/find-therapist", icon: Search },
             { label: "Log in", href: "/login", icon: ArrowLeft },
             { label: "Contact support", href: "/contact", icon: LifeBuoy },
           ].map((l) => (
