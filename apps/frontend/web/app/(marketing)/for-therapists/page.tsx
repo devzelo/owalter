@@ -21,6 +21,8 @@ import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { api } from "@/lib/api";
 import { PRACTICE } from "@/lib/data/site";
 import { getPageText } from "@/lib/content/pages";
+import { telHref } from "@owalter/contracts";
+import { getPractice } from "@/lib/content/practice";
 
 export async function generateMetadata(): Promise<Metadata> {
   const text = await getPageText("for-therapists");
@@ -69,6 +71,7 @@ const JOIN_STEPS = [
 ];
 
 export default async function ForTherapistsPage() {
+  const practice = await getPractice();
   const text = await getPageText("for-therapists");
   return (
     <>
@@ -180,8 +183,8 @@ export default async function ForTherapistsPage() {
         note={
           <>
             Questions first? Call the practice on{" "}
-            <a href={PRACTICE.phoneHref} className="font-semibold text-white underline underline-offset-2">
-              {PRACTICE.phone}
+            <a href={telHref(practice.phone)} className="font-semibold text-white underline underline-offset-2">
+              {practice.phone}
             </a>
             .
           </>

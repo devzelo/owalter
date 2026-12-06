@@ -12,6 +12,8 @@ import { Headline, Section } from "@/components/marketing/Section";
 import { getTestimonials } from "@/lib/content/site-lists";
 import { PRACTICE } from "@/lib/data/site";
 import { getPageText } from "@/lib/content/pages";
+import { telHref } from "@owalter/contracts";
+import { getPractice } from "@/lib/content/practice";
 
 export async function generateMetadata(): Promise<Metadata> {
   const text = await getPageText("reviews");
@@ -40,6 +42,7 @@ function QuoteMark({ className }: { className?: string }) {
 }
 
 export default async function ReviewsPage() {
+  const practice = await getPractice();
   const text = await getPageText("reviews");
   const reviews = await getTestimonials();
   return (
@@ -55,9 +58,9 @@ export default async function ReviewsPage() {
               <CalendarCheck size={18} aria-hidden />
               Book an evaluation
             </Button>
-            <Button href={PRACTICE.phoneHref} variant="outline" size="lg" pill>
+            <Button href={telHref(practice.phone)} variant="outline" size="lg" pill>
               <Phone size={17} aria-hidden />
-              {PRACTICE.phone}
+              {practice.phone}
             </Button>
           </>
         }

@@ -11,7 +11,7 @@ import { revalidateTag } from "next/cache";
  * route out. (It was route.live.ts with a custom pageExtension, which Vercel's
  * builder mistook for a page.)
  */
-const TAG = /^(articles|article:[a-z0-9-]{1,120}|testimonials|faqs|podcast|episode:[a-z0-9-]{1,120}|videos|resource-hub|pages)$/;
+const TAG = /^(articles|article:[a-z0-9-]{1,120}|testimonials|faqs|podcast|episode:[a-z0-9-]{1,120}|videos|resource-hub|pages|practice)$/;
 
 /** The public development value (.env.development): never accepted by a production server. */
 const DEV_SECRET = "owalter-dev-only-revalidate-secret-not-for-production";

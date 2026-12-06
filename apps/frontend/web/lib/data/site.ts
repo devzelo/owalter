@@ -24,7 +24,6 @@ export const PRACTICE = {
      * pages we were able to read, so they are deliberately omitted rather
      * than guessed at. Add them once confirmed with the practice.
      */
-    experience: "Licensed practicing health care provider for more than 15 years",
   },
   tagline: "Healing starts from within",
   subTagline: "Let's beat pain and get you back to your best, together!",
@@ -33,18 +32,13 @@ export const PRACTICE = {
   contactPromise:
     "Relieving your pain is my priority. Send me a message and I'll be in touch shortly.",
 
-  phone: "(954) 648-3977",
-  phoneHref: "tel:+19546483977",
-  email: "orlando@orlandowalters.com",
-  emailHref: "mailto:orlando@orlandowalters.com",
-  location: "Pembroke Pines, FL, USA",
-  serviceAreas: ["Pembroke Pines, FL", "Fort Lauderdale, FL"],
+  /*
+   * Phone, email, hours, service area, languages, payment and experience are
+   * the practice's to edit: Practice details in the admin portal
+   * (PRACTICE_DEFAULTS in @owalter/contracts until saved). Read them with
+   * getPractice() on the server or usePractice() in the browser.
+   */
   originalSite: "https://www.orlandowalters.com/",
-
-  hours: [
-    { days: "Monday – Friday", time: "8:00 AM – 7:00 PM" },
-    { days: "Saturday – Sunday", time: "By appointment only" },
-  ],
 
   social: {
     facebook: "https://www.facebook.com/OWaltersDPT",
@@ -70,18 +64,6 @@ export const GOOGLE_BUSINESS = {
   url: "https://www.google.com/search?q=Orlando+Walters+DPT+Pembroke+Pines+FL",
   rating: null as number | null,
   reviewCount: null as number | null,
-};
-
-/* ------------------------------- Payment ------------------------------- */
-
-/**
- * How payment works, in words the practice can stand behind without a price
- * list or an insurer list (neither is published yet). Update once confirmed.
- */
-export const PAYMENT = {
-  summary: "Self-pay and insurance",
-  detail:
-    "Call before your first visit and we'll go through the cost of your evaluation and whether your insurance plan can be used, so there are no surprises.",
 };
 
 /* ------------------------------- Services ------------------------------ */
@@ -132,7 +114,7 @@ export const SERVICES: Service[] = [
     id: "home-health",
     name: "Home Health",
     summary:
-      "One-to-one care delivered at a time and place that works for you, including in your own home.",
+      "Concierge care in your own home, at a time that works for you.",
     icon: "home",
     accent: "magenta",
   },

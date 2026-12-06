@@ -39,6 +39,8 @@ import { cachedBookingInfo, loadBookingInfo, loadSlots, peekSlots } from "@/lib/
 import { CONDITIONS, PRACTICE } from "@/lib/data/site";
 import { addDays, dayLabel, daysFrom, DAYS_SHOWN, localDate, slotRange } from "@/lib/slot-days";
 import { HeroBookingForm } from "./HeroBookingForm";
+import { telHref } from "@owalter/contracts";
+import { usePractice } from "@/components/practice/PracticeProvider";
 
 const STEPS = ["Visit", "Time", "Details"] as const;
 
@@ -81,6 +83,7 @@ export function HeroBooking({ className }: { className?: string }) {
 }
 
 function LiveHeroBooking({ className }: { className?: string }) {
+  const practice = usePractice();
   const client = api!;
   const router = useRouter();
   const [info, setInfo] = useState<PublicBookingResponse | null>(null);
@@ -291,16 +294,16 @@ function LiveHeroBooking({ className }: { className?: string }) {
           day.
         </p>
         <div className="mt-6 grid gap-3">
-          <Button href={PRACTICE.phoneHref} size="lg" pill fullWidth>
+          <Button href={telHref(practice.phone)} size="lg" pill fullWidth>
             <Phone size={18} aria-hidden />
-            Call {PRACTICE.phone}
+            Call {practice.phone}
           </Button>
           {loadFailed ? (
             <Button variant="outline" size="lg" pill fullWidth onClick={() => setAttempt((n) => n + 1)}>
               Try again
             </Button>
           ) : (
-            <Button href={PRACTICE.emailHref} variant="outline" size="lg" pill fullWidth>
+            <Button href={`mailto:${practice.email}`} variant="outline" size="lg" pill fullWidth>
               <Mail size={18} aria-hidden />
               Email the practice
             </Button>

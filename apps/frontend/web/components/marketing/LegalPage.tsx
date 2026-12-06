@@ -3,7 +3,8 @@ import { FileText, Mail, Phone } from "lucide-react";
 import { PageHero } from "@/components/marketing/PageHero";
 import { ArticleBody } from "@/components/resources/ArticleBody";
 import { isPublished, type LegalDoc } from "@/lib/data/legal";
-import { PRACTICE } from "@/lib/data/site";
+import { telHref } from "@owalter/contracts";
+import { getPractice } from "@/lib/content/practice";
 
 /** Until the practice's text is in, the page stays out of search results. */
 export function legalMetadata(doc: LegalDoc): Metadata {
@@ -19,7 +20,8 @@ const effective = (date: string) =>
   new Date(`${date}T00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 /** One legal document in a reading column, or an honest note that it's on its way. */
-export function LegalPage({ doc }: { doc: LegalDoc }) {
+export async function LegalPage({ doc }: { doc: LegalDoc }) {
+  const practice = await getPractice();
   return (
     <>
       <PageHero label={doc.title} title={doc.title} body={doc.description} />
@@ -41,15 +43,15 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
             </p>
             <ul className="mt-6 space-y-3 text-[0.9375rem]">
               <li>
-                <a href={PRACTICE.emailHref} className="inline-flex items-center gap-2.5 font-semibold text-blue-700 hover:underline">
+                <a href={`mailto:${practice.email}`} className="inline-flex items-center gap-2.5 font-semibold text-blue-700 hover:underline">
                   <Mail size={17} aria-hidden />
-                  {PRACTICE.email}
+                  {practice.email}
                 </a>
               </li>
               <li>
-                <a href={PRACTICE.phoneHref} className="inline-flex items-center gap-2.5 font-semibold text-blue-700 hover:underline">
+                <a href={telHref(practice.phone)} className="inline-flex items-center gap-2.5 font-semibold text-blue-700 hover:underline">
                   <Phone size={17} aria-hidden />
-                  {PRACTICE.phone}
+                  {practice.phone}
                 </a>
               </li>
             </ul>

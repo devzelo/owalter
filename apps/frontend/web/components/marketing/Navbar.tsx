@@ -17,8 +17,9 @@ import {
 } from "lucide-react";
 import { Logo } from "@owalter/ui/brand/Logo";
 import { Button } from "@owalter/ui/components/Button";
-import { PRACTICE } from "@/lib/data/site";
 import { cn } from "@owalter/ui/lib/utils";
+import { telHref } from "@owalter/contracts";
+import { usePractice } from "@/components/practice/PracticeProvider";
 
 const RESOURCES = [
   { label: "Blog", href: "/blog", icon: FileText, blurb: "Articles on pain, movement and recovery" },
@@ -39,6 +40,7 @@ const LINKS = [
 ];
 
 export function Navbar() {
+  const practice = usePractice();
   // Vercel's background refresh renders the home page as "/index": without
   // this, no link is active in that HTML, and hydration has to repair it.
   const raw = usePathname();
@@ -89,13 +91,13 @@ export function Navbar() {
       <div className="hidden bg-blue-950 text-white lg:block">
         <div className="mx-auto flex h-9 max-w-[84rem] items-center justify-end gap-6 px-8 text-[0.75rem]">
           <a
-            href={PRACTICE.phoneHref}
+            href={telHref(practice.phone)}
             className="inline-flex items-center gap-1.5 font-semibold transition-colors hover:text-flame-300"
           >
             <Phone size={12} />
-            {PRACTICE.phone}
+            {practice.phone}
           </a>
-          <span className="text-ink-300">{PRACTICE.location}</span>
+          <span className="text-ink-300">{practice.area.short}</span>
         </div>
       </div>
 
@@ -209,8 +211,8 @@ export function Navbar() {
 
         {/* Below xl: the call button is always one tap away (MASTER §4). */}
         <a
-          href={PRACTICE.phoneHref}
-          aria-label={`Call ${PRACTICE.phone}`}
+          href={telHref(practice.phone)}
+          aria-label={`Call ${practice.phone}`}
           className="ml-auto flex h-11 w-11 items-center justify-center rounded-full bg-flame-550 text-white xl:hidden"
         >
           <Phone size={18} aria-hidden />
@@ -288,11 +290,11 @@ export function Navbar() {
           </div>
 
           <a
-            href={PRACTICE.phoneHref}
+            href={telHref(practice.phone)}
             className="mt-5 flex items-center justify-center gap-2 rounded-full bg-blue-950 py-3 text-sm font-bold text-white"
           >
             <Phone size={15} />
-            {PRACTICE.phone}
+            {practice.phone}
           </a>
         </div>
       )}

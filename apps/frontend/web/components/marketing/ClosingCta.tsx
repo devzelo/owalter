@@ -3,17 +3,18 @@ import type { ReactNode } from "react";
 import { CalendarCheck, Phone } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
 import type { ImageSlot } from "@/lib/data/images";
-import { PRACTICE } from "@/lib/data/site";
 import { MediaFrame } from "./MediaFrame";
 import { Reveal } from "./Reveal";
 import { Headline } from "./Section";
+import { telHref } from "@owalter/contracts";
+import { getPractice } from "@/lib/content/practice";
 
 /**
  * The last section of every public page (docs/design/MASTER.md §4.11): a
  * brand-dark card on a white band, Book and Call on the left and a photo
  * fading in from the right (on top on phones).
  */
-export function ClosingCta({
+export async function ClosingCta({
   light = "Let's beat pain and get you back to",
   strong = "your best",
   body = "Relieving your pain is my priority. Book an evaluation, or call and talk it through first.",
@@ -33,6 +34,7 @@ export function ClosingCta({
   /** The small line under the buttons; hours and "Create a patient account" by default. */
   note?: ReactNode;
 }) {
+  const practice = await getPractice();
   return (
     <section className={tone === "cream" ? "bg-cream-100 py-16 sm:py-24" : "bg-white py-16 sm:py-24"}>
       <div className="mx-auto max-w-[84rem] px-5 sm:px-8">
@@ -53,9 +55,9 @@ export function ClosingCta({
                       <CalendarCheck size={18} aria-hidden />
                       Book an evaluation
                     </Button>
-                    <Button href={PRACTICE.phoneHref} variant="outline" size="lg" pill>
+                    <Button href={telHref(practice.phone)} variant="outline" size="lg" pill>
                       <Phone size={17} aria-hidden />
-                      {PRACTICE.phone}
+                      {practice.phone}
                     </Button>
                   </>
                 )}
@@ -63,7 +65,7 @@ export function ClosingCta({
               <p className="mt-6 text-sm text-blue-100">
                 {note ?? (
                   <>
-                    {PRACTICE.hours[0].days}, {PRACTICE.hours[0].time} ·{" "}
+                    {practice.hoursShort} ·{" "}
                     <Link href="/signup" className="font-semibold text-white underline underline-offset-2">
                       Create a patient account
                     </Link>

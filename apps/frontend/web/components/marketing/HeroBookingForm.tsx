@@ -7,6 +7,8 @@ import { SelectInput, TextInput } from "@owalter/ui/components/Field";
 import { cn } from "@owalter/ui/lib/utils";
 import { CONDITIONS, PRACTICE } from "@/lib/data/site";
 import { bookingEmailHref, type BookingRequest } from "@/lib/booking-request";
+import { telHref } from "@owalter/contracts";
+import { usePractice } from "@/components/practice/PracticeProvider";
 
 const EMPTY: BookingRequest = { name: "", phone: "", email: "", visit: "In the clinic", area: "", day: "", time: "", note: "" };
 
@@ -16,6 +18,7 @@ const EMPTY: BookingRequest = { name: "", phone: "", email: "", visit: "In the c
  * happens, and nothing is stored or sent by the site.
  */
 export function HeroBookingForm({ className }: { className?: string }) {
+  const practice = usePractice();
   const [form, setForm] = useState(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof BookingRequest, string>>>({});
   const [opened, setOpened] = useState(false);
@@ -30,7 +33,7 @@ export function HeroBookingForm({ className }: { className?: string }) {
     setErrors(next);
     if (Object.keys(next).length > 0) return;
     setOpened(true);
-    window.location.href = bookingEmailHref(form);
+    window.location.href = bookingEmailHref(practice.email, form);
   };
 
   const today = new Date().toISOString().slice(0, 10);
@@ -115,13 +118,13 @@ export function HeroBookingForm({ className }: { className?: string }) {
         {opened ? (
           <>
             Your email app should now be open with the request filled in: press send to finish. Nothing opened? Call{" "}
-            <a href={PRACTICE.phoneHref} className="font-semibold text-blue-600 underline">
-              {PRACTICE.phone}
+            <a href={telHref(practice.phone)} className="font-semibold text-blue-600 underline">
+              {practice.phone}
             </a>
             .
           </>
         ) : (
-          <>Opens your email app with this filled in. Prefer to talk? Call {PRACTICE.phone}.</>
+          <>Opens your email app with this filled in. Prefer to talk? Call {practice.phone}.</>
         )}
       </p>
     </form>

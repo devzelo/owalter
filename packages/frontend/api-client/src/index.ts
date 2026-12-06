@@ -43,6 +43,7 @@ import {
   publicTestimonialsResponseSchema,
   pageTextResponseSchema,
   resourceHubResponseSchema,
+  practiceDetailsResponseSchema,
   programResponseSchema,
   programsResponseSchema,
   publicBookingResponseSchema,
@@ -66,6 +67,7 @@ import {
   type PageTextInput,
   type ProviderProfileInput,
   type ResourceHubInput,
+  type PracticeDetails,
   type ReorderInput,
   type TestimonialInput,
   type VideoCategoryInput,
@@ -403,6 +405,10 @@ export function createApiClient(baseUrl: string) {
     /** What the Programs and Exercises pages link to (admins). */
     adminResourceHub: () => request("/admin/resource-hub", resourceHubResponseSchema),
     adminUpdateResourceHub: (input: ResourceHubInput) => request("/admin/resource-hub", resourceHubResponseSchema, { method: "PUT", body: input }),
+
+    /** The practice's details: hours, service area, payment, experience, disciplines (admins). */
+    adminPractice: () => request("/admin/practice", practiceDetailsResponseSchema),
+    adminUpdatePractice: (input: PracticeDetails) => request("/admin/practice", practiceDetailsResponseSchema, { method: "PUT", body: input }),
 
     /** The practice's exercise library (admins), retired ones included. */
     adminExercises: () => request("/admin/exercises", exercisesResponseSchema),

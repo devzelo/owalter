@@ -12,6 +12,8 @@ import { CONDITION_IMAGE, SERVICE_IMAGE } from "@/lib/data/images";
 import { serviceHrefFor } from "@/lib/data/services";
 import { BACK_PAIN_DETAIL, CONDITIONS, PRACTICE, SERVICES } from "@/lib/data/site";
 import { getPageText } from "@/lib/content/pages";
+import { telHref } from "@owalter/contracts";
+import { getPractice } from "@/lib/content/practice";
 
 export async function generateMetadata(): Promise<Metadata> {
   const text = await getPageText("physical-therapy");
@@ -29,6 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PhysicalTherapyPage() {
+  const practice = await getPractice();
   const text = await getPageText("physical-therapy");
   return (
     <>
@@ -45,9 +48,9 @@ export default async function PhysicalTherapyPage() {
               <CalendarCheck size={18} aria-hidden />
               Book an evaluation
             </Button>
-            <Button href={PRACTICE.phoneHref} variant="outline" size="lg" pill>
+            <Button href={telHref(practice.phone)} variant="outline" size="lg" pill>
               <Phone size={17} aria-hidden />
-              {PRACTICE.phone}
+              {practice.phone}
             </Button>
           </>
         }
@@ -184,7 +187,7 @@ export default async function PhysicalTherapyPage() {
           <Reveal delay={100} className="min-w-0">
             <Headline light="Hello! I'm" strong={PRACTICE.practitioner.name} />
             <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
-              {PRACTICE.practitioner.title} and {PRACTICE.practitioner.experience.toLowerCase()}. Every session is
+              {PRACTICE.practitioner.title}. {practice.experience.short} Every session is
               one-to-one: the same therapist assesses you, treats you and builds your plan.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">

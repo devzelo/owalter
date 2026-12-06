@@ -1,13 +1,15 @@
 import { ImageResponse } from "next/og";
 import { PRACTICE } from "@/lib/data/site";
+import { getPractice } from "@/lib/content/practice";
 
 export const dynamic = "force-static";
-export const alt = `${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}: physical therapy in ${PRACTICE.serviceAreas.join(" and ")}`;
+export const alt = `${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential}: concierge in-home physical therapy`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 /** The share card for every page without its own image (plan §5.5): the homepage hero, as a card. */
-export default function OpengraphImage() {
+export default async function OpengraphImage() {
+  const practice = await getPractice();
   return new ImageResponse(
     (
       <div
@@ -34,10 +36,10 @@ export default function OpengraphImage() {
             <span style={{ fontWeight: 800, color: "#f06a3a" }}>within.</span>
           </div>
           <div style={{ display: "flex", marginTop: 28, fontSize: 32, color: "#c9d6ee" }}>
-            {`${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} · ${PRACTICE.serviceAreas.join(" · ")}`}
+            {`${PRACTICE.practitioner.name}, ${PRACTICE.practitioner.credential} · ${practice.area.short}`}
           </div>
         </div>
-        <div style={{ display: "flex", fontSize: 28, color: "#c9d6ee" }}>{PRACTICE.phone}</div>
+        <div style={{ display: "flex", fontSize: 28, color: "#c9d6ee" }}>{practice.phone}</div>
       </div>
     ),
     size,

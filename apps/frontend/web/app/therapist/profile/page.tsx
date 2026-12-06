@@ -45,7 +45,7 @@ const REVIEWS = [
 
 const CREDENTIALS = [
   { title: "Doctor of Physical Therapy", org: "DPT", year: "—", verified: true },
-  { title: "State licensure — Physical Therapy", org: "Licensed practicing provider, 15+ years", year: "Current", verified: true },
+  { title: "State licensure — Physical Therapy", org: "Licensed physical therapist since 2009", year: "Current", verified: true },
   { title: "Manual therapy", org: "Clinical practice", year: "—", verified: true },
   { title: "Movement analysis", org: "Clinical practice", year: "—", verified: true },
   { title: "Professional liability cover", org: "On file with the practice", year: "Current", verified: true },

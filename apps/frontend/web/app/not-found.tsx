@@ -5,7 +5,8 @@ import { Footer } from "@/components/marketing/Footer";
 import { Navbar } from "@/components/marketing/Navbar";
 import { StatusScreen } from "@/components/marketing/StatusScreen";
 import { api } from "@/lib/api";
-import { PRACTICE } from "@/lib/data/site";
+import { telHref } from "@owalter/contracts";
+import { getPractice } from "@/lib/content/practice";
 
 export default function NotFound() {
   if (api) return <LiveNotFound />;
@@ -55,7 +56,8 @@ export default function NotFound() {
 }
 
 /** The real site's 404: the normal header and footer, plain words, and the two ways forward. */
-function LiveNotFound() {
+async function LiveNotFound() {
+  const practice = await getPractice();
   return (
     <div className="flex min-h-dvh flex-col">
       <Navbar />
@@ -70,9 +72,9 @@ function LiveNotFound() {
               <Home size={17} aria-hidden />
               Back to Home
             </Button>
-            <Button href={PRACTICE.phoneHref} variant="outline" size="lg" pill>
+            <Button href={telHref(practice.phone)} variant="outline" size="lg" pill>
               <Phone size={17} aria-hidden />
-              Call {PRACTICE.phone}
+              Call {practice.phone}
             </Button>
           </>
         }

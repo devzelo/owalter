@@ -1274,6 +1274,122 @@ export const resourceHubInputSchema = z.object({
 });
 export type ResourceHubInput = z.infer<typeof resourceHubInputSchema>;
 
+/* ---- Content: practice details (client feedback 2026-12-03, §1.3–1.10, §10) ---- */
+
+const line = (max: number) => z.string().trim().min(1, "Required").max(max, `At most ${max} characters`);
+const text = (max: number) => z.string().trim().max(max, `At most ${max} characters`);
+
+/**
+ * The practice's own facts, which the practice edits in the admin portal
+ * and the website shows wherever they appear (footer, sign-in pages, home,
+ * contact, structured data). Never a street address: visits are in the
+ * patient's home, and the website names a service area only.
+ */
+export const practiceDetailsSchema = z.object({
+  phone: z.string().trim().min(7, "Enter a phone number").max(30),
+  email: emailSchema,
+  /** One line per group of days, as shown in the footer and on Contact. */
+  hours: z.array(z.object({ days: line(40), time: line(40) })).min(1, "Add the hours").max(4),
+  /** The same hours, short, where there's room for a few words ("Mon–Sat 7 AM – 7 PM"). */
+  hoursShort: line(40),
+  /** Languages spoken ("English · Se habla español"). */
+  languages: text(80),
+  area: z.object({
+    /** A few words for tight places ("Pinecrest to Parkland, FL"). */
+    short: line(60),
+    /** The sentence the city list follows ("Concierge in-home physical therapy from Pinecrest to Parkland"). */
+    lead: line(200),
+    cities: z.array(line(40)).max(40),
+    /** After the list ("Travel outside this area is available for an added fee."). */
+    outside: text(200),
+  }),
+  payment: z.object({
+    /** A few words ("Medicare Part B, Aetna and private pay"). */
+    summary: line(80),
+    /** A sentence or two for the pages that explain it. */
+    detail: line(400),
+  }),
+  experience: z.object({
+    /** The badge on the sign-in pages and the home page. */
+    badge: line(120),
+    /** One or two sentences, where the practitioner is introduced. */
+    short: line(300),
+    /** The longer version, on About. */
+    story: line(600),
+  }),
+  /** The disciplines the practice offers: sign-up and the filters show only these. */
+  disciplines: z.array(z.enum(DISCIPLINES)).min(1, "Choose at least one").max(DISCIPLINES.length),
+});
+export type PracticeDetails = z.infer<typeof practiceDetailsSchema>;
+export const practiceDetailsResponseSchema = z.object({ practice: practiceDetailsSchema, updatedAt: z.string().nullable() });
+export type PracticeDetailsResponse = z.infer<typeof practiceDetailsResponseSchema>;
+
+/** What the website shows until the practice saves its own (Dr. Walters' wording of 2026-12-03). */
+export const PRACTICE_DEFAULTS: PracticeDetails = {
+  phone: "(954) 648-3977",
+  email: "orlando@orlandowalters.com",
+  hours: [{ days: "Monday – Saturday", time: "7:00 AM – 7:00 PM" }],
+  hoursShort: "Mon–Sat 7 AM – 7 PM",
+  languages: "English · Se habla español",
+  area: {
+    short: "Pinecrest to Parkland, FL",
+    lead: "Concierge in-home physical therapy from Pinecrest to Parkland",
+    cities: [
+      "Coral Gables",
+      "Miami",
+      "Aventura",
+      "Hollywood",
+      "Fort Lauderdale",
+      "Plantation",
+      "Davie",
+      "Weston",
+      "Pembroke Pines",
+      "Cooper City",
+      "Sunrise",
+      "Coral Springs",
+    ],
+    outside: "Travel outside this area is available for an added fee.",
+  },
+  payment: {
+    summary: "Medicare Part B, Aetna and private pay",
+    detail:
+      "In-home visits accept Medicare Part B, Aetna and private pay. Call before your first visit and we'll confirm your coverage, so there are no surprises.",
+  },
+  experience: {
+    badge: "20+ years hands-on · Licensed PT since 2009 · Licensed massage therapist since 2004",
+    short:
+      "Licensed physical therapist since 2009 and licensed massage therapist since 2004, with more than 20 years of hands-on care helping people get out of pain and back to what they love.",
+    story:
+      "I started helping people as a licensed massage therapist in 2004, easing pain and helping athletes recover. Since 2009 I have been a licensed physical therapist, and I bring more than 20 years of hands-on experience to every visit.",
+  },
+  disciplines: ["Physical Therapy"],
+};
+
+/**
+ * The experience badge in pieces, for places that show a figure: its first
+ * part split into the figure and its words, and the rest
+ * ("20+ years hands-on · Licensed PT since 2009" → "20+", "years hands-on", "Licensed PT since 2009").
+ */
+export const badgeParts = (badge: string) => {
+  const [first = "", ...rest] = badge.split(" · ");
+  const m = first.match(/^(\S+)\s+(.+)$/);
+  return { first, figure: m?.[1] ?? first, words: m?.[2] ?? "", rest: rest.join(" · ") };
+};
+
+/** "a, b and c" */
+export const listJoin = (items: readonly string[]) =>
+  items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+/** The service-area sentence: "{lead}, including {cities} and nearby communities." */
+export const serviceAreaSentence = (area: PracticeDetails["area"]) =>
+  area.cities.length ? `${area.lead}, including ${area.cities.join(", ")} and nearby communities.` : `${area.lead}.`;
+
+/** "tel:" link for a US number as written ("(954) 648-3977" → "tel:+19546483977"). */
+export const telHref = (phone: string) => {
+  const digits = phone.replace(/\D/g, "");
+  return `tel:+${digits.length === 10 ? `1${digits}` : digits}`;
+};
+
 /* ---- Content: page text (plan §7.1) ---- */
 
 /**
@@ -1283,9 +1399,11 @@ export type ResourceHubInput = z.infer<typeof resourceHubInputSchema>;
 export const PAGE_TOKENS = {
   practitioner: "the practitioner's name",
   credential: "their credential (DPT)",
-  experience: "the experience line",
-  areas: "the service areas",
-  hours: "weekday office hours",
+  experience: "the experience, in a sentence or two",
+  areas: "the service area, in a few words",
+  hours: "the hours, short",
+  payment: "how visits can be paid, in a few words",
+  languages: "the languages spoken",
   articles: "how many articles are on the blog",
   episodes: "how many podcast episodes are shown",
   videoSeries: "how many video series are shown",
@@ -1322,14 +1440,14 @@ export const SITE_PAGES = {
     name: "Home",
     path: "/",
     fields: {
-      "hero.eyebrow": { label: "Line above the heading", original: "Physical therapy · Pembroke Pines & Fort Lauderdale", max: 80 },
+      "hero.eyebrow": { label: "Line above the heading", original: "Concierge in-home physical therapy · {areas}", max: 80 },
       "hero.light": { label: "Heading, first part", original: "Healing starts", max: 60, hint: "Shown lighter" },
       "hero.strong": { label: "Heading, second part", original: "from", max: 40, hint: "Shown bold" },
       "hero.accent": { label: "Heading, last part", original: "within.", max: 40, hint: "Shown in the accent colour" },
       "hero.body": {
         label: "Introduction",
         original:
-          "One-to-one physical therapy led by {practitioner}, {credential}. We find what is causing your pain, treat it with gentle hands-on care and targeted exercise, and leave you with a plan you can keep up on your own.",
+          "Concierge, in-home physical therapy led by {practitioner}, {credential}, with video visits and remote programs through the Owalter app. We find what is causing your pain, treat it with gentle hands-on care and targeted exercise, and leave you with a plan you can keep up on your own.",
         max: 400,
         multiline: true,
       },
@@ -1339,10 +1457,10 @@ export const SITE_PAGES = {
     name: "About",
     path: "/about",
     fields: {
-      ...header("About", "{practitioner},", "Doctor of Physical Therapy", "{experience}, working one-to-one with patients across {areas}."),
+      ...header("About", "{practitioner},", "Doctor of Physical Therapy", "{experience} Visits are in your home, from {areas}, with video visits and home programs in between."),
       ...seo(
         "About",
-        "Meet {practitioner}, {credential} — a licensed practicing health care provider for more than 15 years, treating patients in Pembroke Pines and Fort Lauderdale, FL.",
+        "Meet {practitioner}, {credential}: concierge in-home physical therapy from {areas}, with video visits and remote programs.",
       ),
     },
   },
@@ -1358,7 +1476,7 @@ export const SITE_PAGES = {
       ),
       ...seo(
         "Physical Therapy",
-        "Physical therapy evaluation, treatment, movement analysis, biomechanical realignment, home health and chronic pain care with {practitioner}, {credential}, in {areas}.",
+        "Physical therapy evaluation, treatment, movement analysis, biomechanical realignment, home health and chronic pain care with {practitioner}, {credential}, in your home from {areas}.",
       ),
     },
   },
@@ -1471,9 +1589,9 @@ export const SITE_PAGES = {
         "Videos",
         "Watch it done,",
         "then do it yourself",
-        "{videoSeries} series from Dr. Walters — guided stretches, clinic clips, Pilates and conversations about staying well.",
+        "{videoSeries} series from Dr. Walters — guided stretches, short clips, Pilates and conversations about staying well.",
       ),
-      ...seo("Videos", "Video series from {practitioner}, {credential} — guided stretches, clinic clips, Pilates, and interviews on movement and recovery."),
+      ...seo("Videos", "Video series from {practitioner}, {credential} — guided stretches, short clips, Pilates, and interviews on movement and recovery."),
     },
   },
   reviews: {
@@ -1489,7 +1607,7 @@ export const SITE_PAGES = {
     path: "/contact",
     fields: {
       ...header("Contact", "Book an appointment,", "or just ask a question", "Relieving your pain is my priority. Send me a message and I'll be in touch shortly."),
-      ...seo("Contact", "Call, email or message the practice of {practitioner}, {credential}, in {areas}. {hours}."),
+      ...seo("Contact", "Call, email or message the practice of {practitioner}, {credential}: concierge in-home visits from {areas}. {hours}."),
     },
   },
 } as const satisfies Record<string, { name: string; path: string; fields: Record<string, PageField> }>;

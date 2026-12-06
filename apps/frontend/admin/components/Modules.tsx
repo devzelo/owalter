@@ -4,6 +4,7 @@ import {
   Dumbbell,
   FileText,
   HelpCircle,
+  Info,
   Image as ImageIcon,
   Inbox,
   LayoutTemplate,
@@ -27,6 +28,7 @@ type Module = { title: string; body: string; icon: LucideIcon; href?: string; we
 export const MODULES: Module[] = [
   { title: "Users", body: "Approve therapists, suspend and reactivate accounts", icon: Users, href: "/users" },
   { title: "Website messages", body: "Read and handle messages from the contact form", icon: Inbox, href: "/messages" },
+  { title: "Practice details", body: "Phone, hours, service area, payment, experience and services offered", icon: Info, href: "/practice", website: true },
   { title: "Blog", body: "Create, edit, schedule, publish and unpublish articles", icon: FileText, href: "/blog", website: true },
   { title: "Reviews", body: "The patient reviews the website shows, and their order", icon: MessageSquareQuote, href: "/reviews", website: true },
   { title: "FAQs", body: "The questions and answers on the home page", icon: HelpCircle, href: "/faqs", website: true },

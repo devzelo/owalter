@@ -15,6 +15,8 @@ import { PRACTICE, APPROACH, CONDITIONS, SERVICES } from "@/lib/data/site";
 import { getPosts } from "@/lib/content/posts";
 import { getEpisodes, getVideoCategories } from "@/lib/content/media";
 import { getPageText } from "@/lib/content/pages";
+import { badgeParts, serviceAreaSentence, telHref, type PracticeDetails } from "@owalter/contracts";
+import { getPractice } from "@/lib/content/practice";
 
 export async function generateMetadata(): Promise<Metadata> {
   const text = await getPageText("about");
@@ -31,9 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** True facts only, counted from the practice's own lists. */
-const FACTS = [
-  { value: "15+", label: "Years licensed" },
+/** True facts only, from the practice's details and its own lists. */
+const factsOf = (practice: PracticeDetails) => [
+  { value: badgeParts(practice.experience.badge).figure, label: badgeParts(practice.experience.badge).words },
   { value: String(SERVICES.length), label: "Services" },
   { value: String(CONDITIONS.length), label: "Areas treated" },
   { value: "1:1", label: "Every session" },
@@ -42,6 +44,7 @@ const FACTS = [
 const MISSION_ACCENT = "pain-free life, with full mobility.";
 
 export default async function AboutPage() {
+  const practice = await getPractice();
   const text = await getPageText("about");
   const [posts, episodes, videoSeries] = await Promise.all([getPosts(), getEpisodes(), getVideoCategories()]);
   const PUBLISHING = [
@@ -90,8 +93,8 @@ export default async function AboutPage() {
             <Headline light="Personalized care," strong="measurable progress" className="mt-5" />
             <div className="mt-6 space-y-4 text-[1.0625rem] leading-relaxed text-ink-600">
               <p>
-                Owalter is the practice of {PRACTICE.practitioner.name}, {PRACTICE.practitioner.credential}: a{" "}
-                {PRACTICE.practitioner.title.toLowerCase()} and {PRACTICE.practitioner.experience.toLowerCase()}.
+                Owalter is the concierge, in-home physical therapy practice of {PRACTICE.practitioner.name},{" "}
+                {PRACTICE.practitioner.credential}. In his words: &ldquo;{practice.experience.story}&rdquo;
               </p>
               <p>
                 Care is built around personalized strength, mobility and wellness goals, with measurable targets rather
@@ -99,12 +102,13 @@ export default async function AboutPage() {
                 progress once treatment ends.
               </p>
               <p>
-                Sessions are one-to-one, in {PRACTICE.serviceAreas.join(" and ")}, with home health visits available.
+                {serviceAreaSentence(practice.area)} {practice.area.outside} Video visits and home programs keep you
+                moving between visits.
               </p>
             </div>
 
             <ul className="mt-9 grid grid-cols-2 gap-px overflow-hidden rounded-[1.5rem] border border-ink-100 bg-ink-100 sm:grid-cols-4">
-              {FACTS.map((f) => (
+              {factsOf(practice).map((f) => (
                 <li key={f.label} className="bg-white px-4 py-5 text-center">
                   <p className="font-display text-3xl font-bold text-ink-900">{f.value}</p>
                   <p className="mt-1 text-[0.8125rem] font-semibold text-ink-600">{f.label}</p>
@@ -114,17 +118,17 @@ export default async function AboutPage() {
 
             {/* How to reach the practice, under the facts rather than over a photo. */}
             <div className="mt-5 flex flex-wrap gap-x-8 gap-y-4 rounded-[1.5rem] bg-blue-950 p-6 text-white">
-              <a href={PRACTICE.phoneHref} className="flex items-center gap-3 font-display text-lg font-bold underline-offset-4 hover:underline">
+              <a href={telHref(practice.phone)} className="flex items-center gap-3 font-display text-lg font-bold underline-offset-4 hover:underline">
                 <Phone size={17} className="shrink-0 text-flame-400" aria-hidden />
-                {PRACTICE.phone}
+                {practice.phone}
               </a>
               <p className="flex items-center gap-3 text-sm text-blue-100">
                 <MapPin size={15} className="shrink-0 text-flame-400" aria-hidden />
-                {PRACTICE.location}
+                {practice.area.short}
               </p>
               <p className="flex w-full items-start gap-3 text-sm text-blue-100">
                 <Clock size={15} className="mt-0.5 shrink-0 text-flame-400" aria-hidden />
-                <span>{PRACTICE.hours.map((h) => `${h.days} · ${h.time}`).join("  ·  ")}</span>
+                <span>{practice.hours.map((h) => `${h.days} · ${h.time}`).join("  ·  ")}</span>
               </p>
             </div>
           </Reveal>
