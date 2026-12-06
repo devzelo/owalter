@@ -30,7 +30,7 @@ export const APPOINTMENTS: Appointment[] = [
     time: "09:30",
     duration: 45,
     status: "upcoming",
-    location: "Pembroke Pines office · Room 3",
+    location: "Patient's home",
     fee: 95,
   },
   {
@@ -60,7 +60,7 @@ export const APPOINTMENTS: Appointment[] = [
     time: "10:15",
     duration: 60,
     status: "upcoming",
-    location: "Pembroke Pines office · Gym floor",
+    location: "Patient's home",
     fee: 95,
   },
   {
@@ -90,7 +90,7 @@ export const APPOINTMENTS: Appointment[] = [
     time: "09:30",
     duration: 45,
     status: "completed",
-    location: "Pembroke Pines office · Room 3",
+    location: "Patient's home",
     fee: 95,
     notes: "Full extension achieved. Flexion 132°. Progressed to single-leg press at 40kg.",
   },
@@ -122,7 +122,7 @@ export const APPOINTMENTS: Appointment[] = [
     time: "11:00",
     duration: 60,
     status: "completed",
-    location: "Pembroke Pines office · Room 3",
+    location: "Patient's home",
     fee: 130,
     notes: "Limb symmetry index 71%. On track. Cleared for bilateral plyometrics.",
   },
@@ -156,7 +156,7 @@ export const APPOINTMENTS: Appointment[] = [
     status: "cancelled",
     location: "42 Oak Lane, Pembroke Pines, FL",
     fee: 140,
-    notes: "Cancelled by clinic — therapist unwell. No charge applied.",
+    notes: "Cancelled by the practice — therapist unwell. No charge applied.",
   },
 ];
 
@@ -366,8 +366,8 @@ export const CONVERSATIONS: Conversation[] = [
   },
   {
     id: "c-reception",
-    name: "Pembroke Pines office",
-    role: "Reception",
+    name: "Practice team",
+    role: "Scheduling",
     lastMessage: "Your invoice for January has been issued.",
     time: "Feb 5",
     unread: 1,
@@ -488,14 +488,14 @@ export type Notification = {
 };
 
 export const PATIENT_NOTIFICATIONS: Notification[] = [
-  { id: "n-1", kind: "appointment", title: "Session starts in 45 minutes", body: "Knee rehab with Dr. Orlando Walters at 09:30, Pembroke Pines office Room 3.", time: "8 min ago", unread: true, href: "/patient/appointments" },
+  { id: "n-1", kind: "appointment", title: "Session starts in 45 minutes", body: "Knee rehab with Dr. Orlando Walters at 09:30, at your home.", time: "8 min ago", unread: true, href: "/patient/appointments" },
   { id: "n-2", kind: "message", title: "New message from Dr. Orlando Walters", body: "Perfect — bring your running shoes tomorrow and we'll test the hop battery.", time: "22 min ago", unread: true, href: "/patient/messages" },
   { id: "n-3", kind: "program", title: "3 exercises still due today", body: "Box step-down, calf raise and lateral bound are outstanding in Knee Rebuild Phase 2.", time: "1 hour ago", unread: true, href: "/patient/exercises" },
   { id: "n-4", kind: "appointment", title: "Video consultation confirmed", body: "Dr. Priya Raghunath confirmed your 16:00 session today.", time: "3 hours ago", unread: false, href: "/patient/video" },
   { id: "n-5", kind: "billing", title: "January invoice issued", body: "Invoice #INV-2026-0114 for $410 has been issued.", time: "Yesterday", unread: false, href: "/patient/settings" },
   { id: "n-6", kind: "program", title: "Sleep Reset complete", body: "You finished all four weeks. Your average sleep score improved from 62 to 81.", time: "2 days ago", unread: false, href: "/patient/programs" },
   { id: "n-7", kind: "system", title: "Two-factor authentication available", body: "Add an extra layer of protection to your Owalter account.", time: "4 days ago", unread: false, href: "/patient/settings" },
-  { id: "n-8", kind: "message", title: "New message from Pembroke Pines office", body: "Your insurance claim for the January block has been submitted.", time: "Feb 5", unread: false, href: "/patient/messages" },
+  { id: "n-8", kind: "message", title: "New message from the practice team", body: "Your insurance claim for the January block has been submitted.", time: "Feb 5", unread: false, href: "/patient/messages" },
 ];
 
 export const THERAPIST_NOTIFICATIONS: Notification[] = [

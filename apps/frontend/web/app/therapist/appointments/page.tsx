@@ -730,8 +730,6 @@ export default function TherapistAppointmentsPage() {
               <option>Home visit (60 min)</option>
             </SelectInput>
             <SelectInput label="Room / location">
-              <option>Pembroke Pines office · Room 3</option>
-              <option>Pembroke Pines office · Gym floor</option>
               <option>Owalter secure video</option>
               <option>Patient&apos;s home</option>
             </SelectInput>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CalendarCheck, Home, Mail, MapPin, Phone, User } from "lucide-react";
+import { CalendarCheck, Home, Mail, Phone, User, Video } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
 import { SelectInput, TextInput } from "@owalter/ui/components/Field";
 import { cn } from "@owalter/ui/lib/utils";
@@ -10,7 +10,7 @@ import { bookingEmailHref, type BookingRequest } from "@/lib/booking-request";
 import { telHref } from "@owalter/contracts";
 import { usePractice } from "@/components/practice/PracticeProvider";
 
-const EMPTY: BookingRequest = { name: "", phone: "", email: "", visit: "In the clinic", area: "", day: "", time: "", note: "" };
+const EMPTY: BookingRequest = { name: "", phone: "", email: "", visit: "Home visit", area: "", day: "", time: "", note: "" };
 
 /**
  * Quick booking from the hero (docs/design/MASTER.md §4.1). It fills in an
@@ -62,8 +62,8 @@ export function HeroBookingForm({ className }: { className?: string }) {
         <legend className="mb-2 text-[0.8125rem] font-semibold text-ink-700">Where</legend>
         <div className="grid grid-cols-2 gap-2">
           {[
-            { value: "In the clinic", icon: MapPin },
             { value: "Home visit", icon: Home },
+            { value: "Video visit", icon: Video },
           ].map((o) => (
             <button
               key={o.value}

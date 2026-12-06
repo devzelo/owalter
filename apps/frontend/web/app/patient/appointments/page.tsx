@@ -527,9 +527,8 @@ export default function AppointmentsPage() {
             </p>
             <div className="grid gap-2.5 sm:grid-cols-3">
               {[
-                { label: "In-person", icon: Stethoscope, note: "At the clinic" },
+                { label: "Home visit", icon: Home, note: "At your home" },
                 { label: "Video", icon: Video, note: "Secure call" },
-                { label: "Home visit", icon: Home, note: "+$45 travel" },
               ].map((m, i) => (
                 <label
                   key={m.label}

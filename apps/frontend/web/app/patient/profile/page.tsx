@@ -488,7 +488,7 @@ function DemoPatientProfile() {
               {[
                 { who: "Dr. Orlando Walters", what: "Viewed exercise adherence", when: "Today · 08:41" },
                 { who: "Dr. Priya Raghunath", what: "Viewed session notes", when: "Yesterday · 15:20" },
-                { who: "Pembroke Pines office (reception)", what: "Viewed billing details", when: "5 Feb · 14:02" },
+                { who: "Practice team", what: "Viewed billing details", when: "5 Feb · 14:02" },
                 { who: "You", what: "Exported medical record", when: "2 Feb · 19:11" },
               ].map((l) => (
                 <div key={l.when} className="flex items-start gap-3">

@@ -58,7 +58,7 @@ const JOURNEY = [
   {
     icon: <CalendarCheck size={26} aria-hidden />,
     title: "Book a time",
-    body: "Request a time on the website, or call the practice. In the clinic, at home, or by video where it's offered.",
+    body: "Request a time on the website, or call the practice. Visits are in your home, or by video.",
   },
   {
     icon: <ClipboardCheck size={26} aria-hidden />,

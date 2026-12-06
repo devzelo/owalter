@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
       images: OG_IMAGES,
       title: `${text["seo.title"]} · Owalter`,
       description:
-        "Guided stretches, clinic clips, Pilates and interviews on movement and recovery.",
+        "Guided stretches, short clips, Pilates and interviews on movement and recovery.",
       type: "website",
     },
   };

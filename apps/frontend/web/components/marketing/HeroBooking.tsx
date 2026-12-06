@@ -52,7 +52,7 @@ const SERVICE_ICON: Record<ServiceType, LucideIcon> = {
 };
 
 const SERVICE_HINT: Record<ServiceType, string> = {
-  in_person: "At the clinic",
+  in_person: "In person",
   assessment: "First evaluation",
   home_visit: "We come to you",
   video: "From anywhere",
@@ -290,7 +290,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
       <div className={cn(CARD, className)}>
         <Header subtitle={loadFailed ? "We couldn't load open times just now." : "Online booking is opening soon."} />
         <p className="mt-5 text-[0.9375rem] leading-relaxed text-ink-700">
-          Call and we&apos;ll find a time together, in the clinic or at your home. If we miss you, we call back the same
+          Call and we&apos;ll find a time together, at your home or by video. If we miss you, we call back the same
           day.
         </p>
         <div className="mt-6 grid gap-3">

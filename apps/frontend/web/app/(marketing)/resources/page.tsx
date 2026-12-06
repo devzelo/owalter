@@ -75,7 +75,7 @@ const hubs = (articles: number, episodes: number, videoSeries: number): {
     tone: "blue",
     verb: "Watch",
     count: `${videoSeries} series`,
-    blurb: "Guided stretches, clinic clips, Pilates and lifestyle interviews you can follow along with.",
+    blurb: "Guided stretches, short clips, Pilates and lifestyle interviews you can follow along with.",
     span: "lg:col-span-2",
   },
   {
