@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+/**
+ * The name the practice's patients see (client feedback 2026-12-03, P.S.: "Owalters" for now).
+ * Code names (the @owalter packages, cookies, hosting) don't change with it. The logo's
+ * wordmark keeps its own copy in @owalter/ui (brand/Logo.tsx): change both together.
+ */
+export const BRAND = "Owalters";
+
 /* ------------------------------------------------------------------
    Shared API contracts. The API validates every request against these
    schemas; the web and admin apps use the same ones for forms and to
@@ -302,18 +309,110 @@ export const availabilityWindowSchema = z
   .refine((w) => w.from < w.to, { message: "End time must be after the start time", path: ["to"] });
 export type AvailabilityWindow = z.infer<typeof availabilityWindowSchema>;
 
+/**
+ * What a therapist offers, as patients book it: one of the practice's visit
+ * types (client feedback 2026-12-03, 2.1-2.2). The practice sets the name,
+ * length and price in the admin portal; the therapist chooses which ones
+ * they offer. `id` is the visit type's; older appointments keep the id of
+ * the service they were booked under.
+ */
 export const therapistServiceSchema = z.object({
   id: z.string().min(1).max(40),
   type: serviceTypeSchema,
-  durationMinutes: z
-    .number()
-    .int()
-    .refine((m) => (SESSION_LENGTHS as readonly number[]).includes(m), "Choose a session length"),
+  /** The visit type's name ("In-home visit"); absent on services from before visit types. */
+  name: z.string().max(60).optional(),
+  durationMinutes: z.number().int().min(15).max(240),
   /** Whole cents, never a float. */
   priceCents: z.number().int().min(0, "Price can't be negative").max(1_000_000),
+  /** Shown as "from $70": the price the visit starts at. */
+  priceFrom: z.boolean().optional(),
   active: z.boolean(),
 });
 export type TherapistService = z.infer<typeof therapistServiceSchema>;
+
+/** What a service is called: its visit type's name, or its type's label for older ones. */
+export const serviceName = (s: { name?: string | null; type: ServiceType }) => s.name || SERVICE_LABELS[s.type];
+
+/** "$200", or "from $70". */
+export const servicePrice = (s: { priceCents: number; priceFrom?: boolean | null }) => {
+  const dollars = s.priceCents % 100 === 0 ? `$${s.priceCents / 100}` : `$${(s.priceCents / 100).toFixed(2)}`;
+  return s.priceFrom ? `from ${dollars}` : dollars;
+};
+
+/* ---- Visit types: what the practice offers, with its lengths and prices (admin portal) ---- */
+
+/** How a visit happens. In person at a practice location isn't offered (client feedback 2026-12-03, 1.1). */
+export const VISIT_MODES = ["home_visit", "video"] as const;
+export const VISIT_MODE_LABELS: Record<(typeof VISIT_MODES)[number], string> = { home_visit: "In your home", video: "Video" };
+
+const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
+
+export const visitTypeInputSchema = z
+  .object({
+    name: z.string().trim().min(2, "Give it a name").max(60, "At most 60 characters"),
+    mode: z.enum(VISIT_MODES),
+    durationMinutes: z
+      .number()
+      .int()
+      .min(15, "At least 15 minutes")
+      .max(240, "At most 4 hours")
+      .refine((m) => m % 15 === 0, "Use quarter hours (15, 30, 45, 60…)"),
+    /** Whole cents, never a float. */
+    priceCents: z.number().int().min(0, "Price can't be negative").max(1_000_000),
+    priceFrom: z.boolean(),
+    /** Shown with the price ("Private pay · Medicare Part B and Aetna accepted"). */
+    paymentNote: z.string().trim().max(120, "At most 120 characters"),
+    description: z.string().trim().max(240, "At most 240 characters"),
+    active: z.boolean(),
+  })
+  .refine((v) => v.mode !== "home_visit" || v.durationMinutes >= 60, {
+    message: "Home visits are 60 minutes or more",
+    path: ["durationMinutes"],
+  });
+export type VisitTypeInput = z.infer<typeof visitTypeInputSchema>;
+
+export const visitTypeSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  mode: z.enum(VISIT_MODES),
+  durationMinutes: z.number().int(),
+  priceCents: z.number().int(),
+  priceFrom: z.boolean(),
+  paymentNote: z.string(),
+  description: z.string(),
+  active: z.boolean(),
+  order: z.number().int(),
+});
+export type VisitType = z.infer<typeof visitTypeSchema>;
+export const visitTypesResponseSchema = z.object({ visitTypes: z.array(visitTypeSchema) });
+export type VisitTypesResponse = z.infer<typeof visitTypesResponseSchema>;
+export const visitTypeResponseSchema = z.object({ visitType: visitTypeSchema });
+export type VisitTypeResponse = z.infer<typeof visitTypeResponseSchema>;
+export const visitTypeOrderInputSchema = z.object({ ids: z.array(z.string().min(1).max(40)).max(40) });
+
+/** The practice's first visit types (Dr. Walters, 2026-12-03): what a new database starts with. */
+export const VISIT_TYPE_DEFAULTS: VisitTypeInput[] = [
+  {
+    name: "In-home visit",
+    mode: "home_visit",
+    durationMinutes: 60,
+    priceCents: 20000,
+    priceFrom: false,
+    paymentNote: "Private pay · Medicare Part B and Aetna accepted",
+    description: "Concierge physical therapy in your home: assessment, hands-on treatment and exercise.",
+    active: true,
+  },
+  {
+    name: "Video assessment",
+    mode: "video",
+    durationMinutes: 30,
+    priceCents: 7000,
+    priceFrom: true,
+    paymentNote: "",
+    description: "An assessment or follow-up conference with Dr. Walters by secure video.",
+    active: true,
+  },
+];
 
 /** What patients see of a therapist, edited by the therapist (and by an admin, as Providers). */
 const therapistPublicProfileFields = {
@@ -332,7 +431,8 @@ export const therapistProfileInputSchema = z
     timeZone: timeZoneSchema,
     acceptingPatients: z.boolean(),
     availability: z.array(availabilityWindowSchema).max(28),
-    services: z.array(therapistServiceSchema).max(8),
+    /** The practice's visit types this therapist offers. */
+    visitTypeIds: z.array(z.string().min(1).max(40)).max(40),
     /** The profile's `updatedAt` when the form was opened: a later change by the practice is refused (409), not overwritten. */
     since: z.iso.datetime().nullable().optional(),
   })
@@ -348,8 +448,8 @@ export const therapistProfileInputSchema = z
         }
       }
     }
-    if (new Set(v.services.map((s) => s.id)).size !== v.services.length) {
-      ctx.addIssue({ code: "custom", path: ["services"], message: "Each service needs its own id" });
+    if (new Set(v.visitTypeIds).size !== v.visitTypeIds.length) {
+      ctx.addIssue({ code: "custom", path: ["visitTypeIds"], message: "Each visit type once" });
     }
   });
 export type TherapistProfileInput = z.infer<typeof therapistProfileInputSchema>;
@@ -369,7 +469,10 @@ export const therapistProfileSchema = z.object({
   timeZone: z.string(),
   acceptingPatients: z.boolean(),
   availability: z.array(availabilityWindowSchema),
+  /** What patients can book with them: the active visit types they offer. */
   services: z.array(therapistServiceSchema),
+  /** The visit types they chose, including any the practice has since switched off. */
+  visitTypeIds: z.array(z.string()),
   /** False when the practice has taken them out of the directory (admin portal, Providers). */
   listed: z.boolean(),
   /** When it last changed; sent back as `since` with an edit. */
@@ -377,12 +480,16 @@ export const therapistProfileSchema = z.object({
 });
 export type TherapistProfile = z.infer<typeof therapistProfileSchema>;
 
-export const therapistProfileResponseSchema = z.object({ profile: therapistProfileSchema });
+export const therapistProfileResponseSchema = z.object({
+  profile: therapistProfileSchema,
+  /** The practice's visit types they can choose from (active ones). */
+  visitTypes: z.array(visitTypeSchema).optional(),
+});
 export type TherapistProfileResponse = z.infer<typeof therapistProfileResponseSchema>;
 
 /** What patients see. Omits the registration number and the raw weekly schedule. */
 export const therapistListingSchema = therapistProfileSchema
-  .omit({ registrationNumber: true, availability: true, listed: true })
+  .omit({ registrationNumber: true, availability: true, listed: true, visitTypeIds: true })
   .extend({ nextAvailableAt: z.string().nullable() });
 export type TherapistListing = z.infer<typeof therapistListingSchema>;
 
@@ -482,6 +589,8 @@ export const appointmentSchema = z.object({
   status: appointmentStatusSchema,
   serviceId: z.string(),
   serviceType: serviceTypeSchema,
+  /** The visit type's name when it was booked ("In-home visit"); absent on older appointments. */
+  serviceName: z.string().optional(),
   durationMinutes: z.number(),
   priceCents: z.number(),
   startsAt: z.string(),
@@ -586,7 +695,6 @@ export const MESSAGE_MAX = 4000;
 /** Messages per page, newest page first. */
 export const MESSAGES_PAGE = 50;
 
-const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, "Invalid id");
 
 /** The other person in a conversation. */
 export const messagePartySchema = z.object({
@@ -1274,6 +1382,122 @@ export const resourceHubInputSchema = z.object({
 });
 export type ResourceHubInput = z.infer<typeof resourceHubInputSchema>;
 
+/* ---- Content: practice details (client feedback 2026-12-03, §1.3–1.10, §10) ---- */
+
+const line = (max: number) => z.string().trim().min(1, "Required").max(max, `At most ${max} characters`);
+const text = (max: number) => z.string().trim().max(max, `At most ${max} characters`);
+
+/**
+ * The practice's own facts, which the practice edits in the admin portal
+ * and the website shows wherever they appear (footer, sign-in pages, home,
+ * contact, structured data). Never a street address: visits are in the
+ * patient's home, and the website names a service area only.
+ */
+export const practiceDetailsSchema = z.object({
+  phone: z.string().trim().min(7, "Enter a phone number").max(30),
+  email: emailSchema,
+  /** One line per group of days, as shown in the footer and on Contact. */
+  hours: z.array(z.object({ days: line(40), time: line(40) })).min(1, "Add the hours").max(4),
+  /** The same hours, short, where there's room for a few words ("Mon–Sat 7 AM – 7 PM"). */
+  hoursShort: line(40),
+  /** Languages spoken ("English · Se habla español"). */
+  languages: text(80),
+  area: z.object({
+    /** A few words for tight places ("Pinecrest to Parkland, FL"). */
+    short: line(60),
+    /** The sentence the city list follows ("Concierge in-home physical therapy from Pinecrest to Parkland"). */
+    lead: line(200),
+    cities: z.array(line(40)).max(40),
+    /** After the list ("Travel outside this area is available for an added fee."). */
+    outside: text(200),
+  }),
+  payment: z.object({
+    /** A few words ("Medicare Part B, Aetna and private pay"). */
+    summary: line(80),
+    /** A sentence or two for the pages that explain it. */
+    detail: line(400),
+  }),
+  experience: z.object({
+    /** The badge on the sign-in pages and the home page. */
+    badge: line(120),
+    /** One or two sentences, where the practitioner is introduced. */
+    short: line(300),
+    /** The longer version, on About. */
+    story: line(600),
+  }),
+  /** The disciplines the practice offers: sign-up and the filters show only these. */
+  disciplines: z.array(z.enum(DISCIPLINES)).min(1, "Choose at least one").max(DISCIPLINES.length),
+});
+export type PracticeDetails = z.infer<typeof practiceDetailsSchema>;
+export const practiceDetailsResponseSchema = z.object({ practice: practiceDetailsSchema, updatedAt: z.string().nullable() });
+export type PracticeDetailsResponse = z.infer<typeof practiceDetailsResponseSchema>;
+
+/** What the website shows until the practice saves its own (Dr. Walters' wording of 2026-12-03). */
+export const PRACTICE_DEFAULTS: PracticeDetails = {
+  phone: "(954) 648-3977",
+  email: "orlando@orlandowalters.com",
+  hours: [{ days: "Monday – Saturday", time: "7:00 AM – 7:00 PM" }],
+  hoursShort: "Mon–Sat 7 AM – 7 PM",
+  languages: "English · Se habla español",
+  area: {
+    short: "Pinecrest to Parkland, FL",
+    lead: "Concierge in-home physical therapy from Pinecrest to Parkland",
+    cities: [
+      "Coral Gables",
+      "Miami",
+      "Aventura",
+      "Hollywood",
+      "Fort Lauderdale",
+      "Plantation",
+      "Davie",
+      "Weston",
+      "Pembroke Pines",
+      "Cooper City",
+      "Sunrise",
+      "Coral Springs",
+    ],
+    outside: "Travel outside this area is available for an added fee.",
+  },
+  payment: {
+    summary: "Medicare Part B, Aetna and private pay",
+    detail:
+      "In-home visits accept Medicare Part B, Aetna and private pay. Call before your first visit and we'll confirm your coverage, so there are no surprises.",
+  },
+  experience: {
+    badge: "20+ years hands-on · Licensed PT since 2009 · Licensed massage therapist since 2004",
+    short:
+      "Licensed physical therapist since 2009 and licensed massage therapist since 2004, with more than 20 years of hands-on care helping people get out of pain and back to what they love.",
+    story:
+      "I started helping people as a licensed massage therapist in 2004, easing pain and helping athletes recover. Since 2009 I have been a licensed physical therapist, and I bring more than 20 years of hands-on experience to every visit.",
+  },
+  disciplines: ["Physical Therapy"],
+};
+
+/**
+ * The experience badge in pieces, for places that show a figure: its first
+ * part split into the figure and its words, and the rest
+ * ("20+ years hands-on · Licensed PT since 2009" → "20+", "years hands-on", "Licensed PT since 2009").
+ */
+export const badgeParts = (badge: string) => {
+  const [first = "", ...rest] = badge.split(" · ");
+  const m = first.match(/^(\S+)\s+(.+)$/);
+  return { first, figure: m?.[1] ?? first, words: m?.[2] ?? "", rest: rest.join(" · ") };
+};
+
+/** "a, b and c" */
+export const listJoin = (items: readonly string[]) =>
+  items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+/** The service-area sentence: "{lead}, including {cities} and nearby communities." */
+export const serviceAreaSentence = (area: PracticeDetails["area"]) =>
+  area.cities.length ? `${area.lead}, including ${area.cities.join(", ")} and nearby communities.` : `${area.lead}.`;
+
+/** "tel:" link for a US number as written ("(954) 648-3977" → "tel:+19546483977"). */
+export const telHref = (phone: string) => {
+  const digits = phone.replace(/\D/g, "");
+  return `tel:+${digits.length === 10 ? `1${digits}` : digits}`;
+};
+
 /* ---- Content: page text (plan §7.1) ---- */
 
 /**
@@ -1283,9 +1507,12 @@ export type ResourceHubInput = z.infer<typeof resourceHubInputSchema>;
 export const PAGE_TOKENS = {
   practitioner: "the practitioner's name",
   credential: "their credential (DPT)",
-  experience: "the experience line",
-  areas: "the service areas",
-  hours: "weekday office hours",
+  experience: "the experience, in a sentence or two",
+  areas: "the service area, in a few words",
+  hours: "the hours, short",
+  payment: "how visits can be paid, in a few words",
+  languages: "the languages spoken",
+  brand: "the practice's name",
   articles: "how many articles are on the blog",
   episodes: "how many podcast episodes are shown",
   videoSeries: "how many video series are shown",
@@ -1308,7 +1535,7 @@ const header = (label: string, title: string, highlight: string, body: string) =
   "hero.body": { label: "Introduction", original: body, max: 400, multiline: true },
 });
 const seo = (title: string, description: string) => ({
-  "seo.title": { label: "Title in search results and browser tabs", original: title, max: 60, hint: "“· Owalter” is added after it" },
+  "seo.title": { label: "Title in search results and browser tabs", original: title, max: 60, hint: `“· ${BRAND}” is added after it` },
   "seo.description": { label: "Description in search results", original: description, max: 320, multiline: true, hint: "Around 150 characters reads best" },
 });
 
@@ -1322,14 +1549,14 @@ export const SITE_PAGES = {
     name: "Home",
     path: "/",
     fields: {
-      "hero.eyebrow": { label: "Line above the heading", original: "Physical therapy · Pembroke Pines & Fort Lauderdale", max: 80 },
+      "hero.eyebrow": { label: "Line above the heading", original: "Concierge in-home physical therapy · {areas}", max: 80 },
       "hero.light": { label: "Heading, first part", original: "Healing starts", max: 60, hint: "Shown lighter" },
       "hero.strong": { label: "Heading, second part", original: "from", max: 40, hint: "Shown bold" },
       "hero.accent": { label: "Heading, last part", original: "within.", max: 40, hint: "Shown in the accent colour" },
       "hero.body": {
         label: "Introduction",
         original:
-          "One-to-one physical therapy led by {practitioner}, {credential}. We find what is causing your pain, treat it with gentle hands-on care and targeted exercise, and leave you with a plan you can keep up on your own.",
+          "Concierge, in-home physical therapy led by {practitioner}, {credential}, with video visits and remote programs through the {brand} app. We find what is causing your pain, treat it with gentle hands-on care and targeted exercise, and leave you with a plan you can keep up on your own.",
         max: 400,
         multiline: true,
       },
@@ -1339,10 +1566,10 @@ export const SITE_PAGES = {
     name: "About",
     path: "/about",
     fields: {
-      ...header("About", "{practitioner},", "Doctor of Physical Therapy", "{experience}, working one-to-one with patients across {areas}."),
+      ...header("About", "{practitioner},", "Doctor of Physical Therapy", "{experience} Visits are in your home, from {areas}, with video visits and home programs in between."),
       ...seo(
         "About",
-        "Meet {practitioner}, {credential} — a licensed practicing health care provider for more than 15 years, treating patients in Pembroke Pines and Fort Lauderdale, FL.",
+        "Meet {practitioner}, {credential}: concierge in-home physical therapy from {areas}, with video visits and remote programs.",
       ),
     },
   },
@@ -1358,7 +1585,7 @@ export const SITE_PAGES = {
       ),
       ...seo(
         "Physical Therapy",
-        "Physical therapy evaluation, treatment, movement analysis, biomechanical realignment, home health and chronic pain care with {practitioner}, {credential}, in {areas}.",
+        "Physical therapy evaluation, treatment, movement analysis, biomechanical realignment, home health and chronic pain care with {practitioner}, {credential}, in your home from {areas}.",
       ),
     },
   },
@@ -1374,7 +1601,7 @@ export const SITE_PAGES = {
       ),
       ...seo(
         "For Patients",
-        "What to expect as a patient of {practitioner}, {credential} — how appointments work, and what the Owalter patient portal gives you between visits.",
+        "What to expect as a patient of {practitioner}, {credential} — how appointments work, and what the {brand} patient portal gives you between visits.",
       ),
     },
   },
@@ -1382,8 +1609,8 @@ export const SITE_PAGES = {
     name: "For therapists",
     path: "/for-therapists",
     fields: {
-      ...header("For therapists", "The clinician side", "of Owalter", "Caseload, calendar, programs, messaging and reporting: the tooling that keeps admin out of the treatment room."),
-      ...seo("For Therapists", "The Owalter therapist portal — caseload, calendar, programs, messaging and practice reporting in one place."),
+      ...header("For therapists", "The clinician side", "of {brand}", "Caseload, calendar, programs, messaging and reporting: the tooling that keeps admin out of the treatment room."),
+      ...seo("For Therapists", "The {brand} therapist portal — caseload, calendar, programs, messaging and practice reporting in one place."),
     },
   },
   programs: {
@@ -1471,9 +1698,9 @@ export const SITE_PAGES = {
         "Videos",
         "Watch it done,",
         "then do it yourself",
-        "{videoSeries} series from Dr. Walters — guided stretches, clinic clips, Pilates and conversations about staying well.",
+        "{videoSeries} series from Dr. Walters — guided stretches, short clips, Pilates and conversations about staying well.",
       ),
-      ...seo("Videos", "Video series from {practitioner}, {credential} — guided stretches, clinic clips, Pilates, and interviews on movement and recovery."),
+      ...seo("Videos", "Video series from {practitioner}, {credential} — guided stretches, short clips, Pilates, and interviews on movement and recovery."),
     },
   },
   reviews: {
@@ -1489,7 +1716,7 @@ export const SITE_PAGES = {
     path: "/contact",
     fields: {
       ...header("Contact", "Book an appointment,", "or just ask a question", "Relieving your pain is my priority. Send me a message and I'll be in touch shortly."),
-      ...seo("Contact", "Call, email or message the practice of {practitioner}, {credential}, in {areas}. {hours}."),
+      ...seo("Contact", "Call, email or message the practice of {practitioner}, {credential}: concierge in-home visits from {areas}. {hours}."),
     },
   },
 } as const satisfies Record<string, { name: string; path: string; fields: Record<string, PageField> }>;

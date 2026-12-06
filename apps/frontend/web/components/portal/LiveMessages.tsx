@@ -12,10 +12,10 @@ import { cn } from "@owalter/ui/lib/utils";
 import { ErrorState, LoadingState } from "@/components/portal/DataState";
 import { api } from "@/lib/api";
 import { formatDay, formatTime, relativeDay } from "@/lib/appointments";
-import { PRACTICE } from "@/lib/data/site";
 import { notificationAge } from "@/lib/notifications";
 import { messagesChanged } from "@/lib/use-unread-messages";
 import { apiErrorMessage, redirectIfSessionEnded, useApi } from "@/lib/use-api";
+import { usePractice } from "@/components/practice/PracticeProvider";
 
 /** How often an open conversation checks for new messages, while the tab is in view. */
 const THREAD_POLL_MS = 8_000;
@@ -160,6 +160,7 @@ export function LiveMessages({ role }: { role: Role }) {
 /* --------------------------------- Thread --------------------------------- */
 
 function Thread({ role, thread, onActivity, onBack }: { role: Role; thread: MessageThread; onActivity: () => void; onBack: () => void }) {
+  const practice = usePractice();
   const { toast } = useToast();
   const party = thread.with;
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
@@ -290,7 +291,7 @@ function Thread({ role, thread, onActivity, onBack }: { role: Role; thread: Mess
       <div role="log" aria-label={`Messages with ${party.name}`} className="scroll-slim flex-1 space-y-3 overflow-y-auto bg-ink-50/40 p-4 sm:p-6">
         <p className="mx-auto flex w-fit max-w-full items-center gap-1.5 rounded-full bg-white px-3 py-1 text-center text-[0.6875rem] font-semibold text-ink-500 shadow-sm">
           <Lock size={11} aria-hidden />
-          {role === "patient" ? `Sealed when stored. Not for emergencies: call ${PRACTICE.phone}.` : "Sealed when stored, and kept with the patient's record."}
+          {role === "patient" ? `Sealed when stored. Not for emergencies: call ${practice.phone}.` : "Sealed when stored, and kept with the patient's record."}
         </p>
         {olderBefore && (
           <div className="text-center">

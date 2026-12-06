@@ -1,6 +1,8 @@
 import { BadgeCheck } from "lucide-react";
 import { IMAGE_BRIEFS } from "@/lib/data/images";
+import { badgeParts } from "@owalter/contracts";
 import { PRACTICE } from "@/lib/data/site";
+import { getPractice } from "@/lib/content/practice";
 import { Parallax } from "./Parallax";
 
 const portrait = IMAGE_BRIEFS.portrait;
@@ -17,7 +19,8 @@ const portrait = IMAGE_BRIEFS.portrait;
  * that makes a stacking context (opacity, transform, filter), or the blend has
  * nothing to blend with and the photo's black backdrop shows.
  */
-export function BlendedPortrait() {
+export async function BlendedPortrait() {
+  const badge = badgeParts((await getPractice()).experience.badge);
   return (
     <div className="pointer-events-none absolute inset-0">
       <Parallax speed={0.04} className="absolute bottom-0 left-1/2 h-full -translate-x-[45%] mix-blend-lighten">
@@ -53,7 +56,7 @@ export function BlendedPortrait() {
         <div className="whitespace-nowrap [animation-delay:-3.5s] motion-safe:animate-float">
           <span className="flex items-center gap-2 rounded-full border border-white/15 bg-blue-950/70 px-3.5 py-2 text-[0.8125rem] font-semibold text-white backdrop-blur-md">
             <BadgeCheck size={15} className="text-flame-400" aria-hidden />
-            15+ years licensed
+            {badge.first}
           </span>
         </div>
       </Parallax>

@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import type { Types } from "mongoose";
 import {
+  BRAND,
   mfaChangeInputSchema,
   type MfaChangeInput,
   type MfaSetupResponse,
@@ -67,7 +68,7 @@ export function mfaRoutes(box: SecretBox, mailer: Mailer) {
     );
     if (started.matchedCount !== 1) fail(409, "invalid_state", "Two-step sign-in is already on.");
     await audit(c, { action: "auth.mfa_setup", outcome: "success" });
-    const body: MfaSetupResponse = { secret, otpauthUri: otpauthUri(secret, viewer.email, "Owalter") };
+    const body: MfaSetupResponse = { secret, otpauthUri: otpauthUri(secret, viewer.email, BRAND) };
     return c.json(body);
   });
 

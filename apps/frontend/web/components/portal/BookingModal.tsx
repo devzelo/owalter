@@ -6,6 +6,8 @@ import { ApiError } from "@owalter/api-client";
 import {
   MAX_ADVANCE_DAYS,
   SERVICE_LABELS,
+  serviceName,
+  servicePrice,
   type Appointment,
   type SlotsResponse,
   type TherapistListing,
@@ -19,7 +21,6 @@ import { formatTime, viewerTimeZoneName } from "@/lib/appointments";
 import { addDays, dayLabel, daysFrom, DAYS_SHOWN, localDate, slotRange } from "@/lib/slot-days";
 import { apiErrorMessage, redirectIfSessionEnded } from "@/lib/use-api";
 
-const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 export type BookingModalProps = {
   open: boolean;
@@ -29,13 +30,15 @@ export type BookingModalProps = {
   therapist?: TherapistListing | null;
   /** Reschedule this appointment instead of creating one. */
   reschedule?: Appointment | null;
+  /** A new booking starts on this visit type (one of the therapist's services). */
+  initialServiceId?: string;
 };
 
 /**
  * Live booking and rescheduling. Times come from the API, which checks them
  * again when the request arrives, so what's offered here can't be overbooked.
  */
-export function BookingModal({ open, onClose, onDone, therapist, reschedule }: BookingModalProps) {
+export function BookingModal({ open, onClose, onDone, therapist, reschedule, initialServiceId }: BookingModalProps) {
   const [directory, setDirectory] = useState<TherapistListing[] | null>(null);
   const [therapistId, setTherapistId] = useState("");
   const [serviceId, setServiceId] = useState("");
@@ -68,7 +71,7 @@ export function BookingModal({ open, onClose, onDone, therapist, reschedule }: B
       setServiceId(reschedule.serviceId);
     } else if (therapist) {
       setTherapistId(therapist.id);
-      setServiceId(therapist.services[0]?.id ?? "");
+      setServiceId(therapist.services.find((s) => s.id === initialServiceId)?.id ?? therapist.services[0]?.id ?? "");
     } else {
       setTherapistId("");
       setServiceId("");
@@ -84,7 +87,7 @@ export function BookingModal({ open, onClose, onDone, therapist, reschedule }: B
           if (!redirectIfSessionEnded(err)) setError(apiErrorMessage(err));
         });
     }
-  }, [open, therapist, reschedule]);
+  }, [open, therapist, reschedule, initialServiceId]);
 
   useEffect(() => {
     if (!open || !therapistId || !serviceId || !api) return;
@@ -149,9 +152,9 @@ export function BookingModal({ open, onClose, onDone, therapist, reschedule }: B
       title={reschedule ? "Choose a new time" : chosen ? `Book with ${chosen.name}` : "Book an appointment"}
       subtitle={
         reschedule
-          ? `${SERVICE_LABELS[reschedule.serviceType]} · ${reschedule.durationMinutes} minutes`
+          ? `${reschedule.serviceName || SERVICE_LABELS[reschedule.serviceType]} · ${reschedule.durationMinutes} minutes`
           : service
-            ? `${SERVICE_LABELS[service.type]} · ${service.durationMinutes} minutes · ${money(service.priceCents)}`
+            ? `${serviceName(service)} · ${service.durationMinutes} minutes · ${servicePrice(service)}`
             : "Pick a therapist and a time that works."
       }
       footer={
@@ -201,7 +204,7 @@ export function BookingModal({ open, onClose, onDone, therapist, reschedule }: B
           >
             {services.map((s) => (
               <option key={s.id} value={s.id}>
-                {SERVICE_LABELS[s.type]} · {s.durationMinutes} min · {money(s.priceCents)}
+                {serviceName(s)} · {s.durationMinutes} min · {servicePrice(s)}
               </option>
             ))}
           </SelectInput>

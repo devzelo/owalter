@@ -13,7 +13,8 @@ import { PostCard } from "@/components/resources/ResourceParts";
 import { getPosts } from "@/lib/content/posts";
 import { getServicePage } from "@/lib/data/blog-body";
 import { SERVICE_AREAS, serviceArea } from "@/lib/data/services";
-import { PRACTICE } from "@/lib/data/site";
+import { telHref } from "@owalter/contracts";
+import { getPractice } from "@/lib/content/practice";
 
 export function generateStaticParams() {
   return SERVICE_AREAS.map((s) => ({ area: s.area }));
@@ -36,6 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ area: str
 }
 
 export default async function ServicePage({ params }: { params: Promise<{ area: string }> }) {
+  const practice = await getPractice();
   const { area } = await params;
   const meta = serviceArea(area);
   const page = getServicePage(area);
@@ -69,9 +71,9 @@ export default async function ServicePage({ params }: { params: Promise<{ area: 
               <CalendarCheck size={18} aria-hidden />
               Book an evaluation
             </Button>
-            <Button href={PRACTICE.phoneHref} variant="outline" size="lg" pill>
+            <Button href={telHref(practice.phone)} variant="outline" size="lg" pill>
               <Phone size={17} aria-hidden />
-              {PRACTICE.phone}
+              {practice.phone}
             </Button>
           </>
         }
@@ -93,9 +95,9 @@ export default async function ServicePage({ params }: { params: Promise<{ area: 
                 <CalendarCheck size={16} aria-hidden />
                 Book an evaluation
               </Button>
-              <a href={PRACTICE.phoneHref} className="mt-4 flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-white underline-offset-4 hover:underline">
+              <a href={telHref(practice.phone)} className="mt-4 flex min-h-11 items-center justify-center gap-2 text-sm font-semibold text-white underline-offset-4 hover:underline">
                 <Phone size={15} className="text-flame-400" aria-hidden />
-                {PRACTICE.phone}
+                {practice.phone}
               </a>
             </div>
             <nav aria-label="Other conditions" className="mt-6 rounded-[1.75rem] border border-ink-100 p-6">

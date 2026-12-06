@@ -29,7 +29,7 @@ the slot also shows its brief.
 | Slot | Shows | Source |
 |---|---|---|
 | `portrait` | Studio portrait of Dr. Walters (homepage hero, About) | **Real:** `walters-portrait.webp` |
-| `hero`, `session-core` | Core exercise coaching in the clinic | **Real:** `clinic-core-training.jpg` |
+| `hero`, `session-core` | Core exercise coaching in the clinic | **Real:** `core-training.jpg` |
 | `session-assessment` | Balance exercise coaching in the clinic | **Real:** `orlando-walters.jpg` |
 | `session-treatment` | Hands-on neck treatment | **Real:** `session-neck-treatment.webp` |
 | `condition-*` (neck, shoulder, back, knee, hip) | Where it hurts | **Stock**, supplied by the practice |

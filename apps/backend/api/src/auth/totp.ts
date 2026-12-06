@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { BRAND } from "@owalter/contracts";
 
 /* RFC 6238 TOTP (HMAC-SHA1, 30-second steps, 6 digits) — what Google
    Authenticator, 1Password, Authy and Microsoft Authenticator expect.
@@ -93,7 +94,7 @@ export function verifyTotp(
 }
 
 /** URI for authenticator apps (and QR codes). Admin accounts are labelled apart from therapist ones. */
-export function otpauthUri(secretBase32: string, account: string, issuer = "Owalter Admin") {
+export function otpauthUri(secretBase32: string, account: string, issuer = `${BRAND} Admin`) {
   const label = `${encodeURIComponent(issuer)}:${encodeURIComponent(account)}`;
   const params = new URLSearchParams({
     secret: secretBase32,

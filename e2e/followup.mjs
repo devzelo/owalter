@@ -128,8 +128,8 @@ await waitText(therapist2, "Weekly hours");
 const toggles = await therapist2.$$eval('[role="switch"]', (els) => els.map((e) => ({ label: e.getAttribute("aria-label"), on: e.getAttribute("aria-checked") })));
 check("schedule: each weekday has a labelled switch", toggles.length >= 7 && toggles.every((t) => t.label), JSON.stringify(toggles.slice(0, 7)));
 const slotsFor = async (page, id, sid) => page.evaluate(async (a, i, s) => { const r = await fetch(`${a}/therapists/${i}/slots?serviceId=${s}&days=14`, { credentials: "include" }); return { status: r.status, body: await r.json() }; }, API, id, sid);
-const dir = await pat.evaluate(async (a) => (await fetch(`${a}/therapists`, { credentials: "include" })).json(), API);
-const rivera = (dir.therapists ?? dir).find((t) => /Rivera/.test(t.name));
+// The second test therapist is out of the directory (Dr. Walters is the only bookable provider), but still has hours and visit types.
+const rivera = { id: listingId, services: profile.services };
 const sid = rivera.services[0].id;
 const countSlots = (b) => (b.days ?? []).reduce((n, d) => n + (d.slots?.length ?? 0), 0);
 const slotsBefore = await slotsFor(pat, rivera.id, sid);
@@ -145,7 +145,7 @@ const slotsAfter = await slotsFor(pat, rivera.id, sid);
 const nAfter = countSlots(slotsAfter.body);
 const dirAfter = await pat.evaluate(async (a) => (await fetch(`${a}/therapists`, { credentials: "include" })).json(), API);
 const stillListed = (dirAfter.therapists ?? dirAfter).some((t) => /Rivera/.test(t.name));
-check("schedule: no hours means no open times", saved ? (nAfter === 0 || !stillListed || slotsAfter.status !== 200) : true, `${nBefore} slots → ${nAfter} (status ${slotsAfter.status}, listed ${stillListed})`);
+check("schedule: no hours means no open times", saved ? nBefore > 0 && (nAfter === 0 || slotsAfter.status !== 200) : true, `${nBefore} slots → ${nAfter} (status ${slotsAfter.status}, listed ${stillListed})`);
 
 // 7. Widths the first run skipped.
 for (const [role, email, pass, pages] of [

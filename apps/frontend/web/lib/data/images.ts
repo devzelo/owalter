@@ -3,7 +3,7 @@
  * (docs/design/MASTER.md §5, docs/design/IMAGES.md).
  *
  * - `src`: the file in public/images.
- * - `realOnly`: only a real photo will do (Dr. Walters, his clinic or his
+ * - `realOnly`: only a real photo will do (Dr. Walters, his practice or his
  *   sessions). No AI or stock image may stand in: it would present invented
  *   care as real.
  * - `prompt`: for generic, illustrative slots, a brief for a generated or
@@ -30,10 +30,10 @@ const STYLE =
   "Editorial photograph, natural window light, warm neutral palette with cream and soft white, a touch of deep navy, shallow depth of field, 35mm, calm and unhurried, no text, no logos, no recognisable faces.";
 
 export const IMAGE_BRIEFS = {
-  /* ---- Real: Dr. Walters and his clinic ---- */
+  /* ---- Real: Dr. Walters at work ---- */
   hero: {
-    src: "/images/clinic-core-training.jpg",
-    alt: "Dr. Orlando Walters coaching a patient through a core exercise on a stability ball in his clinic",
+    src: "/images/core-training.jpg",
+    alt: "Dr. Orlando Walters coaching a patient through a core exercise on a stability ball",
     subject: "Dr. Walters at work with a patient, wide crop",
     realOnly: true,
     position: "object-[38%_12%]",
@@ -48,7 +48,7 @@ export const IMAGE_BRIEFS = {
   "session-assessment": {
     src: "/images/orlando-walters.jpg",
     alt: "Dr. Walters guiding a patient through a single-leg balance exercise",
-    subject: "Assessment and exercise coaching in the clinic",
+    subject: "Assessment and exercise coaching",
     realOnly: true,
     position: "object-[50%_30%]",
   },
@@ -59,9 +59,9 @@ export const IMAGE_BRIEFS = {
     realOnly: true,
   },
   "session-core": {
-    src: "/images/clinic-core-training.jpg",
+    src: "/images/core-training.jpg",
     alt: "A patient doing a guided core exercise with Dr. Walters",
-    subject: "Exercise coaching in the clinic",
+    subject: "Exercise coaching",
     realOnly: true,
     position: "object-[30%_50%]",
   },

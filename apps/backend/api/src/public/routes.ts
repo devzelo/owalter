@@ -9,6 +9,7 @@ import type { AppEnv } from "../types.js";
 import { fail } from "../lib/http.js";
 import * as limiter from "../lib/rate-limit.js";
 import { isListable, openSlots, type PlainProfile } from "../therapists/routes.js";
+import { withVisitTypes, withVisitTypesOne } from "../visit-types/routes.js";
 
 /** Bookable from the website: listed, and taking new patients (or sign-up would end in a refusal). */
 const bookable = (p: PlainProfile | null | undefined): p is PlainProfile => !!p && isListable(p) && p.acceptingPatients;
@@ -19,7 +20,15 @@ export const PUBLIC_READS_PER_IP = 300;
 const activeServices = (p: PlainProfile): TherapistService[] =>
   p.services
     .filter((s) => s.active)
-    .map((s) => ({ id: s.id, type: s.type as TherapistService["type"], durationMinutes: s.durationMinutes, priceCents: s.priceCents, active: true }));
+    .map((s) => ({
+      id: s.id,
+      type: s.type as TherapistService["type"],
+      ...(s.name ? { name: s.name } : {}),
+      durationMinutes: s.durationMinutes,
+      priceCents: s.priceCents,
+      ...(s.priceFrom ? { priceFrom: true } : {}),
+      active: true,
+    }));
 
 /**
  * What the public website needs to offer real times before anyone signs up:
@@ -50,6 +59,7 @@ export function publicRoutes(env: Env) {
       ]),
     ]);
     if (blocked) refuse();
+    await withVisitTypes(rows.flatMap((row) => (row.profile ? [row.profile] : [])));
 
     const body: PublicBookingResponse = {
       open: env.patientDataEnabled,
@@ -71,7 +81,9 @@ export function publicRoutes(env: Env) {
     const [blocked, user, profile] = await Promise.all([
       overLimit(c),
       User.findOne({ _id: id, userType: "doctor", status: "approved", isVerified: true }).select("_id").lean(),
-      TherapistProfile.findOne({ userId: id }).lean() as unknown as Promise<PlainProfile | null>,
+      TherapistProfile.findOne({ userId: id })
+        .lean()
+        .then((p) => withVisitTypesOne(p as unknown as PlainProfile | null)),
     ]);
     if (blocked) refuse();
     if (!user || !bookable(profile)) fail(404, "not_found", "Therapist not found.");

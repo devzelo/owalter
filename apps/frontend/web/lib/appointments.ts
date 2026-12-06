@@ -89,7 +89,7 @@ export function toPortalAppointment(a: ApiAppointment, now = new Date()): Portal
     therapistTitle: a.therapist.title,
     patient: a.patient.name,
     type: SERVICE_LABELS[a.serviceType] as Appointment["type"],
-    reason: a.reason || SERVICE_LABELS[a.serviceType],
+    reason: a.reason || a.serviceName || SERVICE_LABELS[a.serviceType],
     date: relativeDay(start, now),
     day: formatDay(start),
     time: formatTime(start),

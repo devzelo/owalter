@@ -14,6 +14,7 @@ import { getPosts } from "@/lib/content/posts";
 import { getVideoCategories } from "@/lib/content/media";
 import { getResourceHub } from "@/lib/content/resource-hub";
 import { getPageText } from "@/lib/content/pages";
+import { BRAND } from "@owalter/contracts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const text = await getPageText("exercises");
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description:
         "Follow-along exercises you can do at home, taught by Dr. Orlando Walters, DPT.",
       type: "website",

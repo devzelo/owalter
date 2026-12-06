@@ -1,21 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Briefcase, CheckCircle2, Clock, Info, Phone, Plus, Save, Trash2, User, UserRound } from "lucide-react";
+import { Briefcase, CheckCircle2, Clock, Info, Phone, Save, User, UserRound } from "lucide-react";
 import {
-  SERVICE_LABELS,
-  SERVICE_TYPES,
-  SESSION_LENGTHS,
+  VISIT_MODE_LABELS,
   accountUpdateInputSchema,
+  servicePrice,
   therapistProfileInputSchema,
-  type ServiceType,
   type TherapistProfile,
-  type TherapistService,
 } from "@owalter/contracts";
 import { Button } from "@owalter/ui/components/Button";
 import { Card, CardBody, CardHeader } from "@owalter/ui/components/Card";
 import { PageHeading } from "@owalter/ui/components/Bits";
-import { SelectInput, TextArea, TextInput, Toggle } from "@owalter/ui/components/Field";
+import { Checkbox, SelectInput, TextArea, TextInput, Toggle } from "@owalter/ui/components/Field";
 import { useToast } from "@owalter/ui/components/Toast";
 import { ErrorState, LoadingState } from "@/components/portal/DataState";
 import { api } from "@/lib/api";
@@ -57,7 +54,7 @@ const hoursFrom = (p: TherapistProfile): Hours =>
   Object.fromEntries(
     WEEK.map(({ day }) => {
       const w = p.availability.find((a) => a.day === day);
-      return [day, { open: Boolean(w), from: w?.from ?? "09:00", to: w?.to ?? "17:00" }];
+      return [day, { open: Boolean(w), from: w?.from ?? "07:00", to: w?.to ?? "19:00" }];
     }),
   );
 
@@ -87,7 +84,8 @@ export function LiveTherapistProfile() {
     timeZone: "America/New_York",
     acceptingPatients: true,
   });
-  const [services, setServices] = useState<TherapistService[]>([]);
+  /** The practice's visit types this therapist offers. */
+  const [chosen, setChosen] = useState<string[]>([]);
   const [hours, setHours] = useState<Hours>({});
   const [loaded, setLoaded] = useState(false);
   // The profile's version as this page shows it, sent with each save (QA F10).
@@ -113,39 +111,29 @@ export function LiveTherapistProfile() {
     };
     const nextHours = hoursFrom(p);
     setForm(next);
-    setServices(p.services);
+    setChosen(p.visitTypeIds);
     setHours(nextHours);
-    setSavedSnapshot(JSON.stringify({ form: next, services: p.services, hours: nextHours }));
+    setSavedSnapshot(JSON.stringify({ form: next, chosen: p.visitTypeIds, hours: nextHours }));
     setVersion(p.updatedAt ?? null);
     setLoaded(true);
   }, [live.data, loaded]);
 
-  const snapshot = JSON.stringify({ form, services, hours });
+  const snapshot = JSON.stringify({ form, chosen, hours });
   const dirty = loaded && snapshot !== savedSnapshot;
-  // Saved services can be turned off but not deleted: their bookings must stay movable (QA W11).
-  const savedServiceIds = useMemo(
-    () => new Set<string>((savedSnapshot ? (JSON.parse(savedSnapshot) as { services: TherapistService[] }).services : []).map((x) => x.id)),
-    [savedSnapshot],
-  );
+  /** The practice's visit types (admin portal, Visit types): the therapist chooses which they offer. */
+  const visitTypes = live.data?.visitTypes ?? [];
 
   const openDays = useMemo(() => Object.values(hours).filter((h) => h.open).length, [hours]);
-  const activeServices = services.filter((s) => s.active).length;
+  const activeServices = visitTypes.filter((v) => chosen.includes(v.id)).length;
 
   const missing = [
     user?.pendingApproval && "the practice approving your account",
-    activeServices === 0 && "at least one active service",
+    activeServices === 0 && "at least one visit type",
     openDays === 0 && "at least one day of hours",
   ].filter(Boolean);
 
-  const updateService = (id: string, patch: Partial<TherapistService>) =>
-    setServices((all) => all.map((s) => (s.id === id ? { ...s, ...patch } : s)));
-
-  const addService = () =>
-    setServices((all) => [
-      ...all,
-      // Off until it has a price and the therapist turns it on: never bookable at $0 by accident (QA W11).
-      { id: `svc-${Date.now()}`, type: "in_person", durationMinutes: 45, priceCents: 0, active: false },
-    ]);
+  const toggleVisitType = (id: string, on: boolean) =>
+    setChosen((all) => (on ? [...all.filter((x) => x !== id), id] : all.filter((x) => x !== id)));
 
   const save = async () => {
     setError(undefined);
@@ -164,7 +152,7 @@ export function LiveTherapistProfile() {
         from: hours[day]!.from,
         to: hours[day]!.to,
       })),
-      services,
+      visitTypeIds: chosen,
       since: version,
     });
     if (!parsed.success) {
@@ -308,78 +296,27 @@ export function LiveTherapistProfile() {
 
           <Card>
             <CardHeader
-              title="Services and prices"
+              title="Visit types I offer"
               icon={<Briefcase size={17} />}
-              subtitle="What patients can book with you"
-              action={
-                services.length < 8 ? (
-                  <Button variant="outline" size="sm" onClick={addService}>
-                    <Plus size={14} aria-hidden />
-                    Add service
-                  </Button>
-                ) : undefined
-              }
+              subtitle="What patients can book with you. The practice sets each one's length and price."
             />
             <CardBody className="min-w-0 space-y-3">
-              {services.length === 0 && (
+              {visitTypes.length === 0 && (
                 <p className="rounded-xl bg-ink-50 px-4 py-3 text-sm text-ink-600">
-                  No services yet. Add one so patients can book you.
+                  The practice hasn&apos;t set up any visit types yet.
                 </p>
               )}
-              {services.map((s) => (
-                <div
-                  key={s.id}
-                  className="grid items-end gap-3 rounded-2xl border border-ink-100 p-4 sm:grid-cols-[1.4fr_1fr_0.8fr_auto]"
-                >
-                  <SelectInput
-                    label="Type"
-                    value={s.type}
-                    onChange={(e) => updateService(s.id, { type: e.target.value as ServiceType })}
-                  >
-                    {SERVICE_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {SERVICE_LABELS[t]}
-                      </option>
-                    ))}
-                  </SelectInput>
-                  <SelectInput
-                    label="Length"
-                    value={String(s.durationMinutes)}
-                    onChange={(e) => updateService(s.id, { durationMinutes: Number(e.target.value) })}
-                  >
-                    {SESSION_LENGTHS.map((m) => (
-                      <option key={m} value={m}>
-                        {m} minutes
-                      </option>
-                    ))}
-                  </SelectInput>
-                  <TextInput
-                    label="Price ($)"
-                    type="number"
-                    min={0}
-                    step="1"
-                    value={String(s.priceCents / 100)}
-                    onChange={(e) =>
-                      updateService(s.id, { priceCents: Math.round((Number(e.target.value) || 0) * 100) })
-                    }
+              {visitTypes.map((v) => (
+                <div key={v.id} className="rounded-2xl border border-ink-100 p-4">
+                  <Checkbox
+                    label={<span className="font-semibold text-ink-900">{v.name}</span>}
+                    checked={chosen.includes(v.id)}
+                    onChange={(on) => toggleVisitType(v.id, on)}
                   />
-                  <div className="flex h-14 items-center gap-3">
-                    <Toggle
-                      ariaLabel={`${SERVICE_LABELS[s.type]} offered`}
-                      checked={s.active}
-                      onChange={(active) => updateService(s.id, { active })}
-                    />
-                    {!savedServiceIds.has(s.id) && (
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        aria-label={`Remove ${SERVICE_LABELS[s.type]}`}
-                        onClick={() => setServices((all) => all.filter((x) => x.id !== s.id))}
-                      >
-                        <Trash2 size={16} aria-hidden />
-                      </Button>
-                    )}
-                  </div>
+                  <p className="mt-1.5 pl-8 text-sm text-ink-600">
+                    {v.durationMinutes} minutes · {servicePrice(v)} · {VISIT_MODE_LABELS[v.mode]}
+                    {v.paymentNote && <span className="block text-xs text-ink-500">{v.paymentNote}</span>}
+                  </p>
                 </div>
               ))}
             </CardBody>

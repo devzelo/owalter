@@ -27,6 +27,7 @@ import { startMemoryDb } from "../src/dev/memory-db.js";
 import { loadEnv } from "../src/env.js";
 import type { MailMessage } from "../src/lib/mailer.js";
 import { createSecretBox } from "../src/lib/secret-box.js";
+import { createTestVisitTypes } from "./visit-types.js";
 
 const ORIGIN = "http://localhost:3000";
 const ADMIN_ORIGIN = "http://localhost:3001";
@@ -91,6 +92,7 @@ async function book(hour: number, cookie = patient) {
 beforeAll(async () => {
   memory = await startMemoryDb("test-notifications");
   await connectDb(memory.uri("owalter-test-notifications"));
+  await createTestVisitTypes();
   await Promise.all([AuditLog, RateLimit, WebSession, User, AdminUser, TherapistProfile, Appointment, Notification].map((m) => m.init()));
   const make = (email: string, name: string, userType: "patient" | "doctor") =>
     hashPassword(PASSWORD).then((password) => User.create({ name, email, password, userType, status: "approved", isVerified: true }));
@@ -104,7 +106,7 @@ beforeAll(async () => {
     location: "Synthetic Clinic",
     timeZone: ZONE,
     availability: [1, 2, 3, 4, 5].map((day) => ({ day, from: "09:00", to: "17:00" })),
-    services: [{ id: "in-person-45", type: "in_person", durationMinutes: 45, priceCents: 9500, active: true }],
+    visitTypeIds: ["in-person-45"],
   });
   await createAdminAccount({ ...ADMIN, totpSecret: ADMIN.secret, box: createSecretBox(env.MFA_ENCRYPTION_KEY) });
 });

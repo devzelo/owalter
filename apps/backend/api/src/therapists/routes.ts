@@ -19,6 +19,7 @@ import { requireRole } from "../auth/middleware.js";
 import { validationHook } from "../auth/validation.js";
 import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
+import { visitTypes, withVisitTypes, withVisitTypesOne } from "../visit-types/routes.js";
 import { fail } from "../lib/http.js";
 
 const NEXT_AVAILABLE_SEARCH_DAYS = 21;
@@ -40,7 +41,10 @@ export type PlainProfile = {
   /** Missing on profiles saved before the practice could unlist anyone: listed. */
   listed?: boolean | null;
   availability: { day: number; from: string; to: string }[];
-  services: { id: string; type: string; durationMinutes: number; priceCents: number; active?: boolean | null }[];
+  /** The practice's visit types they offer. */
+  visitTypeIds?: string[] | null;
+  /** What patients can book: filled from the visit types by withVisitTypes before use. */
+  services: { id: string; type: string; name?: string | null; durationMinutes: number; priceCents: number; priceFrom?: boolean | null; active?: boolean | null }[];
 };
 
 export const availabilityOf = (p: PlainProfile): AvailabilityWindow[] =>
@@ -50,8 +54,10 @@ const servicesOf = (p: PlainProfile): TherapistService[] =>
   p.services.map((s) => ({
     id: s.id,
     type: s.type as ServiceType,
+    ...(s.name ? { name: s.name } : {}),
     durationMinutes: s.durationMinutes,
     priceCents: s.priceCents,
+    ...(s.priceFrom ? { priceFrom: true } : {}),
     active: s.active ?? true,
   }));
 
@@ -110,6 +116,7 @@ export function toDto(user: { _id: unknown; name?: string | null }, p: PlainProf
     acceptingPatients: p.acceptingPatients,
     availability: availabilityOf(p),
     services: servicesOf(p),
+    visitTypeIds: p.visitTypeIds ?? [],
     listed: p.listed !== false,
     updatedAt: (p as { updatedAt?: Date | null }).updatedAt?.toISOString() ?? null,
   };
@@ -158,14 +165,14 @@ export function therapistRoutes() {
       .select("name")
       .limit(MAX_LISTED)
       .lean();
-    const profiles = await TherapistProfile.find({ userId: { $in: users.map((u) => u._id) } }).lean();
+    const profiles = await withVisitTypes(await TherapistProfile.find({ userId: { $in: users.map((u) => u._id) } }).lean());
     const byUser = new Map(profiles.map((p) => [String(p.userId), p]));
 
     const therapists: TherapistListing[] = [];
     for (const user of users) {
       const p = byUser.get(String(user._id));
       if (!p || !isListable(p)) continue;
-      const { registrationNumber: _r, availability: _a, listed: _l, updatedAt: _u, ...rest } = toDto(user, p);
+      const { registrationNumber: _r, availability: _a, listed: _l, updatedAt: _u, visitTypeIds: _v, ...rest } = toDto(user, p);
       therapists.push({
         ...rest,
         services: rest.services.filter((s) => s.active),
@@ -192,22 +199,23 @@ export function therapistRoutes() {
       const user = await User.findOne({ _id: id, userType: "doctor", status: "approved", isVerified: true })
         .select("_id")
         .lean();
-      const profile = user ? await TherapistProfile.findOne({ userId: user._id }).lean() : null;
+      const profile = user ? await withVisitTypesOne(await TherapistProfile.findOne({ userId: user._id }).lean()) : null;
       if (!user || !profile) fail(404, "not_found", "Therapist not found.");
 
       // Only the requester's own appointment can be treated as free.
       const ownerField = viewer.role === "patient" ? "patientId" : "therapistId";
       const own =
         excludeAppointment && mongoose.isValidObjectId(excludeAppointment)
-          ? await Appointment.findOne({ _id: excludeAppointment, [ownerField]: viewer.id }).select("serviceId").lean()
+          ? await Appointment.findOne({ _id: excludeAppointment, [ownerField]: viewer.id }).select("serviceId durationMinutes").lean()
           : null;
       const excludeId = own ? excludeAppointment : undefined;
 
-      // A retired service takes no new bookings; an existing booking for it can still move.
-      const service = profile.services.find((s) => s.id === serviceId && (s.active || own?.serviceId === serviceId));
-      if (!service) fail(404, "not_found", "That service isn't available.");
+      // A visit type no longer offered takes no new bookings; an existing booking for it can still move, at its own length.
+      const service = profile.services.find((s) => s.id === serviceId && s.active);
+      const durationMinutes = service?.durationMinutes ?? (own?.serviceId === serviceId ? own.durationMinutes : undefined);
+      if (!durationMinutes) fail(404, "not_found", "That service isn't available.");
 
-      const result = await openSlots(user._id, profile, service.durationMinutes, from, days, excludeId);
+      const result = await openSlots(user._id, profile, durationMinutes, from, days, excludeId);
       return c.json(result);
     },
   );
@@ -220,7 +228,8 @@ export function therapistRoutes() {
     const profile =
       (await TherapistProfile.findOne({ userId }).lean()) ??
       (await TherapistProfile.findOneAndUpdate({ userId }, { $setOnInsert: { userId } }, { upsert: true, new: true, setDefaultsOnInsert: true }).lean());
-    const body: TherapistProfileResponse = { profile: toDto({ _id: viewer.id, name: viewer.name }, profile) };
+    const [filled, offered] = await Promise.all([withVisitTypesOne(profile), visitTypes()]);
+    const body: TherapistProfileResponse = { profile: toDto({ _id: viewer.id, name: viewer.name }, filled!), visitTypes: offered };
     return c.json(body);
   });
 
@@ -239,13 +248,23 @@ export function therapistRoutes() {
           fail(409, "invalid_state", "The practice changed your profile after you opened this page. Reload to see their change, then make yours again.");
         }
       }
+      // Only the practice's visit types; one it has switched off can stay chosen but not be added.
+      const [offered, stored] = await Promise.all([visitTypes({ all: true }), TherapistProfile.findOne({ userId }).select("visitTypeIds").lean()]);
+      const known = new Map(offered.map((v) => [v.id, v.active]));
+      const had = new Set(stored?.visitTypeIds ?? []);
+      if (input.visitTypeIds.some((id) => !known.has(id) || (!known.get(id) && !had.has(id)))) {
+        fail(400, "invalid_input", "That visit type isn't offered any more. Reload and choose again.");
+      }
       const profile = await TherapistProfile.findOneAndUpdate(
         { userId },
         { $set: input },
         { upsert: true, new: true, setDefaultsOnInsert: true },
       ).lean();
       await audit(c, { action: "therapist.profile_update", outcome: "success" });
-      const body: TherapistProfileResponse = { profile: toDto({ _id: viewer.id, name: viewer.name }, profile) };
+      const body: TherapistProfileResponse = {
+        profile: toDto({ _id: viewer.id, name: viewer.name }, (await withVisitTypesOne(profile))!),
+        visitTypes: offered.filter((v) => v.active),
+      };
       return c.json(body);
     },
   );

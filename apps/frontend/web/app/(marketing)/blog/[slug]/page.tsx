@@ -14,6 +14,7 @@ import { getArticle, getPosts, relatedPosts } from "@/lib/content/posts";
 import { PRACTICE } from "@/lib/data/site";
 import { absoluteUrl, SITE_URL } from "@/lib/site-url";
 import { JsonLd, breadcrumbLd } from "@/components/marketing/JsonLd";
+import { BRAND } from "@owalter/contracts";
 
 // Built ahead for what's published now; an article published later renders on its first visit.
 export async function generateStaticParams() {
@@ -65,7 +66,7 @@ export default async function ArticlePage({
           description: post.excerpt,
           datePublished: post.isoDate,
           author: { "@type": "Person", name: post.author, jobTitle: PRACTICE.practitioner.title },
-          publisher: { "@type": "MedicalBusiness", name: "Owalter — Orlando Walters, DPT", url: SITE_URL },
+          publisher: { "@type": "MedicalBusiness", name: `${BRAND} — Orlando Walters, DPT`, url: SITE_URL },
           mainEntityOfPage: absoluteUrl(`/blog/${post.slug}`),
           ...(post.image ? { image: absoluteUrl(post.image) } : {}),
         }}

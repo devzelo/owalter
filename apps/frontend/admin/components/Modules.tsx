@@ -1,9 +1,11 @@
 import Link from "next/link";
 import {
+  CalendarClock,
   CalendarDays,
   Dumbbell,
   FileText,
   HelpCircle,
+  Info,
   Image as ImageIcon,
   Inbox,
   LayoutTemplate,
@@ -27,6 +29,7 @@ type Module = { title: string; body: string; icon: LucideIcon; href?: string; we
 export const MODULES: Module[] = [
   { title: "Users", body: "Approve therapists, suspend and reactivate accounts", icon: Users, href: "/users" },
   { title: "Website messages", body: "Read and handle messages from the contact form", icon: Inbox, href: "/messages" },
+  { title: "Practice details", body: "Phone, hours, service area, payment, experience and services offered", icon: Info, href: "/practice", website: true },
   { title: "Blog", body: "Create, edit, schedule, publish and unpublish articles", icon: FileText, href: "/blog", website: true },
   { title: "Reviews", body: "The patient reviews the website shows, and their order", icon: MessageSquareQuote, href: "/reviews", website: true },
   { title: "FAQs", body: "The questions and answers on the home page", icon: HelpCircle, href: "/faqs", website: true },
@@ -38,6 +41,7 @@ export const MODULES: Module[] = [
   { title: "Media library", body: "Images and other uploaded media", icon: ImageIcon, website: true },
   { title: "Programs & exercises", body: "The exercise library therapists build home programs from", icon: Dumbbell, href: "/exercises" },
   { title: "Appointments", body: "Every booking across the practice; cancel for the practice", icon: CalendarDays, href: "/appointments" },
+  { title: "Visit types", body: "What patients can book, with its length and price", icon: CalendarClock, href: "/visit-types" },
   { title: "Admin team", body: "Invite admins, reset an authenticator, remove access", icon: ShieldCheck, href: "/team" },
 ];
 

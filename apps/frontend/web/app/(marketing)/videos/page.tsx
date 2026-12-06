@@ -13,6 +13,7 @@ import { VideoPresenter } from "@/components/resources/VideoPresenter";
 import { getVideoCategories } from "@/lib/content/media";
 import { YOUTUBE_CHANNEL } from "@/lib/data/media";
 import { getPageText } from "@/lib/content/pages";
+import { BRAND } from "@owalter/contracts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const text = await getPageText("videos");
@@ -22,9 +23,9 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description:
-        "Guided stretches, clinic clips, Pilates and interviews on movement and recovery.",
+        "Guided stretches, short clips, Pilates and interviews on movement and recovery.",
       type: "website",
     },
   };

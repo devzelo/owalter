@@ -26,6 +26,7 @@ import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { api } from "@/lib/api";
 import { getTestimonials } from "@/lib/content/site-lists";
 import { getPageText } from "@/lib/content/pages";
+import { BRAND } from "@owalter/contracts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const text = await getPageText("for-patients");
@@ -35,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: text["seo.description"],
     openGraph: {
       images: OG_IMAGES,
-      title: `${text["seo.title"]} · Owalter`,
+      title: `${text["seo.title"]} · ${BRAND}`,
       description: "How appointments work, and what the patient portal gives you between visits.",
       type: "website",
     },
@@ -58,7 +59,7 @@ const JOURNEY = [
   {
     icon: <CalendarCheck size={26} aria-hidden />,
     title: "Book a time",
-    body: "Request a time on the website, or call the practice. In the clinic, at home, or by video where it's offered.",
+    body: "Request a time on the website, or call the practice. Visits are in your home, or by video.",
   },
   {
     icon: <ClipboardCheck size={26} aria-hidden />,
@@ -128,7 +129,7 @@ export default async function ForPatientsPage() {
           <Reveal className="max-w-2xl">
             <Headline light="Your program," strong="between visits" />
             <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
-              The web version of the Owalter app. Everything your care needs, in one place.
+              The web version of the {BRAND} app. Everything your care needs, in one place.
               {api && " Appointments work today; the other tools are on the way, and marked as such."}
             </p>
           </Reveal>

@@ -8,7 +8,8 @@ import { Logo, LogoMark } from "@owalter/ui/brand/Logo";
 import { Avatar } from "@owalter/ui/components/Avatar";
 import { Eyebrow } from "@/components/marketing/Section";
 import { api } from "@/lib/api";
-import { PRACTICE } from "@/lib/data/site";
+import { badgeParts, telHref, type PracticeDetails } from "@owalter/contracts";
+import { usePractice } from "@/components/practice/PracticeProvider";
 
 type PanelCopy = { eyebrow: string; title: string; body: string };
 
@@ -17,12 +18,17 @@ type Panel = PanelCopy & {
   stats?: { value: string; label: string }[];
 };
 
-/** Live mode shows only what the practice itself publishes (lib/data/site). */
-const PRACTICE_STATS = [
-  { value: "15+", label: "Years licensed" },
-  { value: "1:1", label: "Every session" },
-  { value: "Mon–Fri", label: "8 AM – 7 PM" },
-];
+/** Live mode shows only what the practice itself publishes (admin portal, Practice details). */
+const practiceStats = (practice: PracticeDetails) => {
+  const badge = badgeParts(practice.experience.badge);
+  const [days = practice.hoursShort, ...time] = practice.hoursShort.split(" ");
+  return [
+    { value: badge.figure, label: badge.words },
+    // "1:1" waits for the practice's choice of wording (client feedback 2026-12-03, 1.7).
+    { value: "1:1", label: "Every session" },
+    { value: days, label: time.join(" ") },
+  ];
+};
 
 /**
  * Split auth layout: a brand-dark panel with the homepage hero's depth, and a
@@ -41,6 +47,7 @@ export function AuthShell({
   panel?: Panel;
   livePanel?: PanelCopy;
 }) {
+  const practice = usePractice();
   // The first review the practice shows on its site (admin portal, plan §7.1); none if it shows none.
   const [review, setReview] = useState<Testimonial | null>(null);
   const showsLivePanel = Boolean(api && livePanel);
@@ -59,7 +66,7 @@ export function AuthShell({
   const panel: Panel | undefined = api
     ? livePanel && {
         ...livePanel,
-        stats: PRACTICE_STATS,
+        stats: practiceStats(practice),
         quote: review
           ? {
               text: review.translation ?? review.quote,
@@ -143,8 +150,8 @@ export function AuthShell({
             <p className="mt-10 flex items-center gap-2 text-xs text-blue-100">
               <Phone size={13} aria-hidden />
               Questions about your account? Call{" "}
-              <a href={PRACTICE.phoneHref} className="font-semibold text-white underline-offset-2 hover:underline">
-                {PRACTICE.phone}
+              <a href={telHref(practice.phone)} className="font-semibold text-white underline-offset-2 hover:underline">
+                {practice.phone}
               </a>
             </p>
           ) : (

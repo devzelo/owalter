@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import {
+  CalendarClock,
   CalendarDays,
   Dumbbell,
   Globe,
@@ -24,6 +25,7 @@ import { Badge } from "@owalter/ui/components/Badge";
 import { cn } from "@owalter/ui/lib/utils";
 import { useAdminSession } from "@/components/AdminGate";
 import { MODULES } from "@/components/Modules";
+import { BRAND } from "@owalter/contracts";
 
 type NavItem = {
   label: string;
@@ -51,6 +53,7 @@ const GROUPS: NavGroup[] = [
       { label: "Appointments", short: "Sessions", href: "/appointments", icon: CalendarDays },
       { label: "Messages", href: "/messages", icon: Inbox },
       { label: "Exercises", href: "/exercises", icon: Dumbbell },
+      { label: "Visit types", href: "/visit-types", icon: CalendarClock },
     ],
   },
   { title: "Website", items: [{ label: "All content", href: "/website", icon: Globe }, ...WEBSITE_ITEMS] },
@@ -120,7 +123,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const sidebar = (narrow: boolean) => (
     <div className="flex h-full flex-col">
       <div className={cn("flex h-18 shrink-0 items-center border-b border-ink-100", narrow ? "justify-center px-2" : "px-5")}>
-        <Link href="/" aria-label="Owalter admin home">
+        <Link href="/" aria-label={`${BRAND} admin home`}>
           {narrow ? (
             <LogoMark className="h-7 w-auto" idSuffix="-admin-side-c" />
           ) : (
@@ -252,7 +255,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {collapsed ? <PanelLeft size={19} /> : <PanelLeftClose size={19} />}
           </button>
           {/* Phones: the rail is hidden, so the logo sits in the bar */}
-          <Link href="/" aria-label="Owalter admin home" className="lg:hidden">
+          <Link href="/" aria-label={`${BRAND} admin home`} className="lg:hidden">
             <LogoMark className="h-7 w-auto" idSuffix="-admin-top" />
           </Link>
 

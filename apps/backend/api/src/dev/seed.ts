@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 import { Appointment, Exercise, TherapistProfile, User, hashPassword } from "@owalter/db";
 import { cellsFor } from "../appointments/slots.js";
 import type { SecretBox } from "../lib/secret-box.js";
+import { ensureDefaultVisitTypes } from "../visit-types/routes.js";
 
 /**
  * Synthetic data for local development and demos. These people don't exist:
@@ -10,13 +11,16 @@ import type { SecretBox } from "../lib/secret-box.js";
  */
 export const SYNTHETIC_ACCOUNTS = {
   patient: { name: "Jordan Meyer", email: "patient.demo@example.com", password: "Demo-Patient-2026" },
-  therapist: { name: "Dr. Alex Morgan", email: "therapist.demo@example.com", password: "Demo-Therapist-2026" },
+  /** The practice's own provider, Dr. Walters (client feedback 2026-12-03, 1.9): his public details only, a synthetic login. */
+  therapist: { name: "Dr. Orlando Walters", email: "therapist.demo@example.com", password: "Demo-Therapist-2026" },
+  /** A second therapist for access checks (another therapist can't see the first one's patients). Never listed. */
   therapist2: { name: "Dr. Sam Rivera", email: "therapist2.demo@example.com", password: "Demo-Therapist-2026" },
   pendingTherapist: { name: "Taylor Brooks", email: "pending.demo@example.com", password: "Demo-Therapist-2026" },
 } as const;
 
 const ZONE = "America/New_York";
-const WEEKDAYS = [1, 2, 3, 4, 5].map((day) => ({ day, from: "09:00", to: "17:00" }));
+/** The practice's hours, Monday to Saturday 7 AM to 7 PM (client feedback 2026-12-03, 1.4). */
+const PRACTICE_HOURS = [1, 2, 3, 4, 5, 6].map((day) => ({ day, from: "07:00", to: "19:00" }));
 
 /** The nth weekday from today at a clinic-local hour (negative = in the past). */
 function weekdayAt(offset: number, hour: number) {
@@ -61,8 +65,13 @@ export async function seedDevData(dataBox: SecretBox, opts: { password?: string 
 
   const patientId = await ensureUser(own(SYNTHETIC_ACCOUNTS.patient), "patient", "approved");
   const therapistId = await ensureUser(own(SYNTHETIC_ACCOUNTS.therapist), "doctor", "approved");
+  // A database seeded before he was the practice's provider had a demo name here.
+  await User.updateOne({ _id: therapistId }, { $set: { name: SYNTHETIC_ACCOUNTS.therapist.name } });
   const therapist2Id = await ensureUser(own(SYNTHETIC_ACCOUNTS.therapist2), "doctor", "approved");
   const pendingId = await ensureUser(own(SYNTHETIC_ACCOUNTS.pendingTherapist), "doctor", "pending");
+
+  // The practice's visit types (admin portal), which the therapists offer.
+  const visitTypeIds = await ensureDefaultVisitTypes();
 
   await TherapistProfile.updateOne(
     { userId: therapistId },
@@ -71,20 +80,17 @@ export async function seedDevData(dataBox: SecretBox, opts: { password?: string 
         discipline: "Physical Therapy",
         registrationNumber: "PT-DEMO-1001",
         title: "Doctor of Physical Therapy",
-        bio: "Synthetic demo profile. Hands-on rehabilitation with clear, measurable goals.",
-        location: "Pembroke Pines, FL",
+        bio: "Concierge, in-home physical therapy with video visits and home programs. Licensed physical therapist since 2009 and licensed massage therapist since 2004, with more than 20 years of hands-on care helping people get out of pain and back to what they love.",
+        location: "Pinecrest to Parkland, FL",
         languages: ["English", "Spanish"],
-        focusAreas: ["Back Pain & Sciatica", "Knee & Hip", "Head & Neck"],
-        experienceYears: 12,
+        focusAreas: ["Back Pain & Sciatica", "Knee & Hip", "Head & Neck", "Shoulder, Elbow, Wrist & Hand", "Foot & Ankle"],
+        experienceYears: 20,
         education: "Doctor of Physical Therapy",
         timeZone: ZONE,
         acceptingPatients: true,
-        availability: WEEKDAYS,
-        services: [
-          { id: "in-person-45", type: "in_person", durationMinutes: 45, priceCents: 9500, active: true },
-          { id: "video-30", type: "video", durationMinutes: 30, priceCents: 7000, active: true },
-          { id: "assessment-60", type: "assessment", durationMinutes: 60, priceCents: 13000, active: true },
-        ],
+        listed: true,
+        availability: PRACTICE_HOURS,
+        visitTypeIds,
       },
     },
     { upsert: true },
@@ -93,22 +99,21 @@ export async function seedDevData(dataBox: SecretBox, opts: { password?: string 
     { userId: therapist2Id },
     {
       $set: {
-        discipline: "Occupational Therapy",
-        registrationNumber: "OT-DEMO-2002",
-        title: "Occupational Therapist",
-        bio: "Synthetic demo profile. Practical support for everyday movement at home and at work.",
+        discipline: "Physical Therapy",
+        registrationNumber: "PT-DEMO-2002",
+        title: "Physical Therapist",
+        bio: "Synthetic test account for access checks. Out of the practice's directory, so patients never see it.",
         location: "Fort Lauderdale, FL",
         languages: ["English"],
         focusAreas: ["Shoulder, Elbow, Wrist & Hand", "Foot & Ankle"],
         experienceYears: 7,
-        education: "Master of Occupational Therapy",
+        education: "Doctor of Physical Therapy",
         timeZone: ZONE,
         acceptingPatients: true,
+        // Dr. Walters is the only bookable provider at launch (client feedback 2026-12-03, 1.9).
+        listed: false,
         availability: [1, 3, 5].map((day) => ({ day, from: "10:00", to: "16:00" })),
-        services: [
-          { id: "video-45", type: "video", durationMinutes: 45, priceCents: 8000, active: true },
-          { id: "home-60", type: "home_visit", durationMinutes: 60, priceCents: 14000, active: true },
-        ],
+        visitTypeIds,
       },
     },
     { upsert: true },
@@ -142,14 +147,16 @@ export async function seedDevData(dataBox: SecretBox, opts: { password?: string 
   const book = (startsAt: Date, status: "confirmed" | "requested" | "completed", reason: string) => ({
     patientId,
     therapistId,
-    serviceId: "in-person-45",
-    serviceType: "in_person",
-    durationMinutes: 45,
-    priceCents: 9500,
-    location: "Pembroke Pines, FL",
+    // The practice's in-home visit (VISIT_TYPE_DEFAULTS[0]).
+    serviceId: visitTypeIds[0]!,
+    serviceType: "home_visit",
+    serviceName: "In-home visit",
+    durationMinutes: 60,
+    priceCents: 20000,
+    location: "Patient's home",
     startsAt,
-    endsAt: new Date(startsAt.getTime() + 45 * 60_000),
-    slotKeys: cellsFor(startsAt, 45),
+    endsAt: new Date(startsAt.getTime() + 60 * 60_000),
+    slotKeys: cellsFor(startsAt, 60),
     active: status !== "completed",
     status,
     reasonEnc: dataBox.seal(reason),

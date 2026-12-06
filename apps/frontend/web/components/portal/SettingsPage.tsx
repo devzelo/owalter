@@ -26,10 +26,11 @@ import { TextInput, PasswordInput, SelectInput, Toggle } from "@owalter/ui/compo
 import { Table, Tr, Td } from "@owalter/ui/components/Table";
 import { useToast } from "@owalter/ui/components/Toast";
 import { cn } from "@owalter/ui/lib/utils";
+import { BRAND } from "@owalter/contracts";
 
 const SESSIONS = [
   { device: "MacBook Pro · Chrome", location: "Pembroke Pines, FL", when: "Active now", current: true },
-  { device: "iPhone 15 · Owalter app", location: "Pembroke Pines, FL", when: "2 hours ago", current: false },
+  { device: `iPhone 15 · ${BRAND} app`, location: "Pembroke Pines, FL", when: "2 hours ago", current: false },
   { device: "iPad Air · Safari", location: "Miami, FL", when: "4 days ago", current: false },
 ];
 

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { AtSign, Bell, Copy, Hash, KeyRound, Laptop, Lock, LogOut, ShieldCheck, Smartphone } from "lucide-react";
 import { ApiError } from "@owalter/api-client";
 import {
+  BRAND,
   changePasswordInputSchema,
   emailChangeConfirmInputSchema,
   emailChangeStartInputSchema,
@@ -467,7 +468,7 @@ function TwoStepCard({ role, fill }: { role: Portal; fill: "magenta" | "primary"
             {setup && (
               <form onSubmit={submit} noValidate className="space-y-4">
                 <div>
-                  <p className="text-[0.8125rem] font-bold text-ink-800">1. Add Owalter to your authenticator app</p>
+                  <p className="text-[0.8125rem] font-bold text-ink-800">1. Add {BRAND} to your authenticator app</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-500">
                     Scan this with Google Authenticator, Microsoft Authenticator, 1Password or a similar app.
                   </p>
@@ -677,7 +678,7 @@ function EmailsCard() {
         <CardHeader title="What we never email" icon={<ShieldCheck size={17} />} />
         <CardBody>
           <p className="text-sm leading-relaxed text-ink-600">
-            Emails from Owalter are notices only. They never include your health details, who you&apos;re seeing, the reason
+            Emails from {BRAND} are notices only. They never include your health details, who you&apos;re seeing, the reason
             for a visit or its time. Everything else stays in your account, behind your sign-in.
           </p>
         </CardBody>

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { PatientShell } from "@/components/portal/PatientShell";
+import { BRAND } from "@owalter/contracts";
 
 export const metadata: Metadata = {
-  title: { default: "Patient Portal", template: "%s · Owalter Patient" },
+  title: { default: "Patient Portal", template: `%s · ${BRAND} Patient` },
   // Signed-in pages never belong in search results.
   robots: { index: false, follow: false },
 };

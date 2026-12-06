@@ -3,7 +3,8 @@
 import { ArrowLeft, Hammer, Phone } from "lucide-react";
 import { Button } from "@owalter/ui/components/Button";
 import { Card } from "@owalter/ui/components/Card";
-import { PRACTICE } from "@/lib/data/site";
+import { telHref } from "@owalter/contracts";
+import { usePractice } from "@/components/practice/PracticeProvider";
 
 /**
  * Shown in live mode in place of a portal screen that isn't connected to real
@@ -17,6 +18,7 @@ export function ComingSoon({
   feature: string;
   role: "patient" | "therapist";
 }) {
+  const practice = usePractice();
   return (
     <Card className="mx-auto mt-4 max-w-2xl">
       <div className="flex flex-col items-center px-6 py-14 text-center sm:px-10">
@@ -38,9 +40,9 @@ export function ComingSoon({
             Back to dashboard
           </Button>
           {role === "patient" && (
-            <Button href={PRACTICE.phoneHref} size="md">
+            <Button href={telHref(practice.phone)} size="md">
               <Phone size={16} aria-hidden />
-              Call {PRACTICE.phone}
+              Call {practice.phone}
             </Button>
           )}
         </div>

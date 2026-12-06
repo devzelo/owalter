@@ -1,4 +1,5 @@
 import {
+  BRAND,
   accountResponseSchema,
   accountSessionsResponseSchema,
   adminAppointmentResponseSchema,
@@ -43,6 +44,9 @@ import {
   publicTestimonialsResponseSchema,
   pageTextResponseSchema,
   resourceHubResponseSchema,
+  practiceDetailsResponseSchema,
+  visitTypeResponseSchema,
+  visitTypesResponseSchema,
   programResponseSchema,
   programsResponseSchema,
   publicBookingResponseSchema,
@@ -66,6 +70,8 @@ import {
   type PageTextInput,
   type ProviderProfileInput,
   type ResourceHubInput,
+  type PracticeDetails,
+  type VisitTypeInput,
   type ReorderInput,
   type TestimonialInput,
   type VideoCategoryInput,
@@ -158,7 +164,7 @@ export function createApiClient(baseUrl: string) {
     } catch {
       throw new ApiError(
         "network",
-        "We can't reach Owalter right now. Check your connection and try again.",
+        `We can't reach ${BRAND} right now. Check your connection and try again.`,
         0,
       );
     }
@@ -403,6 +409,17 @@ export function createApiClient(baseUrl: string) {
     /** What the Programs and Exercises pages link to (admins). */
     adminResourceHub: () => request("/admin/resource-hub", resourceHubResponseSchema),
     adminUpdateResourceHub: (input: ResourceHubInput) => request("/admin/resource-hub", resourceHubResponseSchema, { method: "PUT", body: input }),
+
+    /** The practice's details: hours, service area, payment, experience, disciplines (admins). */
+    adminPractice: () => request("/admin/practice", practiceDetailsResponseSchema),
+    adminUpdatePractice: (input: PracticeDetails) => request("/admin/practice", practiceDetailsResponseSchema, { method: "PUT", body: input }),
+
+    /** The practice's visit types, switched-off ones included (admins). */
+    adminVisitTypes: () => request("/admin/visit-types", visitTypesResponseSchema),
+    adminCreateVisitType: (input: VisitTypeInput) => request("/admin/visit-types", visitTypeResponseSchema, { method: "POST", body: input }),
+    adminUpdateVisitType: (id: string, input: VisitTypeInput) =>
+      request(`/admin/visit-types/${encodeURIComponent(id)}`, visitTypeResponseSchema, { method: "PUT", body: input }),
+    adminReorderVisitTypes: (ids: string[]) => request("/admin/visit-types/order", visitTypesResponseSchema, { method: "PUT", body: { ids } }),
 
     /** The practice's exercise library (admins), retired ones included. */
     adminExercises: () => request("/admin/exercises", exercisesResponseSchema),

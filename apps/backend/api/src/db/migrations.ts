@@ -1,3 +1,4 @@
+import { VISIT_TYPE_DEFAULTS } from "@owalter/contracts";
 import { dropIndexIfPresent, type Migration } from "./migrate.js";
 
 /**
@@ -33,6 +34,23 @@ export const MIGRATIONS: Migration[] = [
           reason ? { $set: { reasonEnc: dataBox.seal(reason) }, $unset: { reason: 1 } } : { $unset: { reason: 1 } },
         );
       }
+    },
+  },
+  {
+    id: "2026-12-06-visit-types",
+    description: "Start the practice's visit types (client feedback 2026-12-03, 2.1-2.2) and let existing therapists offer them",
+    async up(db) {
+      const types = db.collection("visit_types");
+      if ((await types.countDocuments()) === 0) {
+        const now = new Date();
+        await types.insertMany(VISIT_TYPE_DEFAULTS.map((v, order) => ({ ...v, order, createdAt: now, updatedAt: now })));
+      }
+      await types.createIndex({ order: 1 });
+      const ids = (await types.find({ active: true }).sort({ order: 1 }).project({ _id: 1 }).toArray()).map((d) => String(d._id));
+      // Therapists who haven't chosen yet offer every visit type, so nobody bookable stops being bookable.
+      await db
+        .collection("therapist_profiles")
+        .updateMany({ $or: [{ visitTypeIds: { $exists: false } }, { visitTypeIds: { $size: 0 } }] }, { $set: { visitTypeIds: ids } });
     },
   },
 ];

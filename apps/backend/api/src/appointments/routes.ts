@@ -25,6 +25,7 @@ import type { Env } from "../env.js";
 import type { AppEnv } from "../types.js";
 import { audit } from "../lib/audit.js";
 import { fail } from "../lib/http.js";
+import { withVisitTypesOne } from "../visit-types/routes.js";
 import type { Mailer } from "../lib/mailer.js";
 import { notifyAppointment } from "../notifications/notify.js";
 import * as limiter from "../lib/rate-limit.js";
@@ -95,6 +96,7 @@ export async function appointmentDtos(docs: Lean[], dataBox: SecretBox): Promise
       status: d.status,
       serviceId: d.serviceId,
       serviceType: d.serviceType as ServiceType,
+      ...(d.serviceName ? { serviceName: d.serviceName } : {}),
       durationMinutes: d.durationMinutes,
       priceCents: d.priceCents,
       startsAt: d.startsAt.toISOString(),
@@ -305,7 +307,7 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
     })
       .select("email notificationPrefs")
       .lean();
-    const profile = therapist ? await TherapistProfile.findOne({ userId: therapist._id }).lean() : null;
+    const profile = therapist ? await withVisitTypesOne(await TherapistProfile.findOne({ userId: therapist._id }).lean()) : null;
     if (!therapist || !profile || !isListable(profile)) fail(404, "not_found", "Therapist not found.");
     if (!profile.acceptingPatients) fail(409, "invalid_state", "This therapist isn't taking new bookings right now.");
 
@@ -331,6 +333,7 @@ export function appointmentRoutes(env: Env, mailer: Mailer, dataBox: SecretBox) 
         therapistId: therapist._id,
         serviceId: service.id,
         serviceType: service.type,
+        serviceName: (service as { name?: string }).name ?? "",
         durationMinutes: service.durationMinutes,
         priceCents: service.priceCents,
         location: locationFor(service.type, profile),

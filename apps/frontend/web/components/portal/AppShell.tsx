@@ -35,11 +35,12 @@ import { Badge } from "@owalter/ui/components/Badge";
 import { Dropdown, MenuItem, MenuDivider } from "@owalter/ui/components/Bits";
 import { Button } from "@owalter/ui/components/Button";
 import type { Notification } from "@/lib/data/clinical";
-import { PRACTICE } from "@/lib/data/site";
 import { cn } from "@owalter/ui/lib/utils";
 import { ComingSoon } from "./ComingSoon";
 import { LiveNotificationBell } from "./LiveNotificationBell";
 import { useUnreadMessages } from "@/lib/use-unread-messages";
+import { BRAND, telHref } from "@owalter/contracts";
+import { usePractice } from "@/components/practice/PracticeProvider";
 
 export type NavItem = {
   label: string;
@@ -122,6 +123,7 @@ export function AppShell({
   /** Shown above the page: e.g. an account awaiting approval. */
   notice?: ReactNode;
 }) {
+  const practice = usePractice();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -204,7 +206,7 @@ export function AppShell({
           collapsed ? "justify-center px-2" : "px-5",
         )}
       >
-        <Link href="/" aria-label="Owalter home">
+        <Link href="/" aria-label={`${BRAND} home`}>
           {collapsed ? (
             /* The mark is ~1.85:1, so the collapsed 76px rail caps it at h-7. */
             <LogoMark className="h-7 w-auto" idSuffix="-side-c" />
@@ -287,14 +289,14 @@ export function AppShell({
               <span className="font-light">Questions about</span> <span className="font-bold">your care?</span>
             </p>
             <p className="mt-1 text-xs leading-relaxed text-blue-100">
-              Call the practice, {PRACTICE.hours[0].days}, {PRACTICE.hours[0].time}.
+              Call the practice, {practice.hoursShort}.
             </p>
             <a
-              href={PRACTICE.phoneHref}
+              href={telHref(practice.phone)}
               className="mt-3 flex min-h-10 items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 text-[0.8125rem] font-semibold text-white transition-colors hover:border-white/50 hover:bg-white/20"
             >
               <Phone size={14} aria-hidden />
-              {PRACTICE.phone}
+              {practice.phone}
             </a>
           </div>
         </div>

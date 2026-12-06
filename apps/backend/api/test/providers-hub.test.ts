@@ -34,6 +34,7 @@ import { startMemoryDb } from "../src/dev/memory-db.js";
 import { loadEnv } from "../src/env.js";
 import { backgroundSettled } from "../src/lib/background.js";
 import { createSecretBox } from "../src/lib/secret-box.js";
+import { createTestVisitTypes } from "./visit-types.js";
 
 const ORIGIN = "http://localhost:3000";
 const ADMIN_ORIGIN = "http://localhost:3001";
@@ -84,6 +85,7 @@ const events = async (who: keyof typeof PEOPLE) =>
 beforeAll(async () => {
   memory = await startMemoryDb("test-providers-hub");
   await connectDb(memory.uri("owalter-test-providers-hub"));
+  await createTestVisitTypes();
   await Promise.all([AuditLog.init(), RateLimit.init(), WebSession.init(), AdminUser.init(), User.init(), TherapistProfile.init(), SiteSetting.init()]);
   await createAdminAccount({ ...ADMIN, totpSecret: ADMIN.secret, box: createSecretBox(env.MFA_ENCRYPTION_KEY) });
 });
@@ -119,7 +121,7 @@ beforeEach(async () => {
     discipline: "Physical therapy",
     timeZone: "America/New_York",
     availability: [{ day: 1, from: "09:00", to: "17:00" }],
-    services: [{ id: "in-person-45", type: "in_person", durationMinutes: 45, priceCents: 12000, active: true }],
+    visitTypeIds: ["in-person-45"],
   });
   for (const key of Object.keys(PEOPLE) as (keyof typeof PEOPLE)[]) {
     cookies[key] = cookieFrom(await send("POST", "/auth/login", { email: PEOPLE[key], password: PASSWORD }), "ow_session");
@@ -162,8 +164,8 @@ describe("providers in the admin portal (plan §7.1)", () => {
     await new Promise((r) => setTimeout(r, 5));
 
     // The therapist stops taking new patients...
-    const { availability, services, timeZone, title, bio, location, languages, focusAreas, experienceYears, education } = theirs;
-    const mine = { availability, services, timeZone, title, bio, location, languages, focusAreas, experienceYears, education };
+    const { availability, visitTypeIds, timeZone, title, bio, location, languages, focusAreas, experienceYears, education } = theirs;
+    const mine = { availability, visitTypeIds, timeZone, title, bio, location, languages, focusAreas, experienceYears, education };
     const paused = await send("PUT", "/therapist/profile", { ...mine, acceptingPatients: false, since: theirs.updatedAt }, cookies.doc);
     expect(paused.status).toBe(200);
 

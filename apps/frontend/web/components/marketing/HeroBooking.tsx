@@ -23,7 +23,7 @@ import {
 import { ApiError } from "@owalter/api-client";
 import {
   MAX_ADVANCE_DAYS,
-  SERVICE_LABELS,
+  serviceName,
   type PublicBookingResponse,
   type ServiceType,
   type SessionUser,
@@ -39,6 +39,8 @@ import { cachedBookingInfo, loadBookingInfo, loadSlots, peekSlots } from "@/lib/
 import { CONDITIONS, PRACTICE } from "@/lib/data/site";
 import { addDays, dayLabel, daysFrom, DAYS_SHOWN, localDate, slotRange } from "@/lib/slot-days";
 import { HeroBookingForm } from "./HeroBookingForm";
+import { telHref } from "@owalter/contracts";
+import { usePractice } from "@/components/practice/PracticeProvider";
 
 const STEPS = ["Visit", "Time", "Details"] as const;
 
@@ -50,7 +52,7 @@ const SERVICE_ICON: Record<ServiceType, LucideIcon> = {
 };
 
 const SERVICE_HINT: Record<ServiceType, string> = {
-  in_person: "At the clinic",
+  in_person: "In person",
   assessment: "First evaluation",
   home_visit: "We come to you",
   video: "From anywhere",
@@ -81,6 +83,7 @@ export function HeroBooking({ className }: { className?: string }) {
 }
 
 function LiveHeroBooking({ className }: { className?: string }) {
+  const practice = usePractice();
   const client = api!;
   const router = useRouter();
   const [info, setInfo] = useState<PublicBookingResponse | null>(null);
@@ -229,7 +232,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
           serviceId,
           startsAt: slot,
           therapistName: therapist.name,
-          serviceLabel: `${SERVICE_LABELS[service.type]} · ${service.durationMinutes} min`,
+          serviceLabel: `${serviceName(service)} · ${service.durationMinutes} min`,
           area: conditionName,
           ...(withContact
             ? { contact: { name: contact.name.trim(), email: contact.email.trim(), phone: contact.phone.trim() } }
@@ -287,20 +290,20 @@ function LiveHeroBooking({ className }: { className?: string }) {
       <div className={cn(CARD, className)}>
         <Header subtitle={loadFailed ? "We couldn't load open times just now." : "Online booking is opening soon."} />
         <p className="mt-5 text-[0.9375rem] leading-relaxed text-ink-700">
-          Call and we&apos;ll find a time together, in the clinic or at your home. If we miss you, we call back the same
+          Call and we&apos;ll find a time together, at your home or by video. If we miss you, we call back the same
           day.
         </p>
         <div className="mt-6 grid gap-3">
-          <Button href={PRACTICE.phoneHref} size="lg" pill fullWidth>
+          <Button href={telHref(practice.phone)} size="lg" pill fullWidth>
             <Phone size={18} aria-hidden />
-            Call {PRACTICE.phone}
+            Call {practice.phone}
           </Button>
           {loadFailed ? (
             <Button variant="outline" size="lg" pill fullWidth onClick={() => setAttempt((n) => n + 1)}>
               Try again
             </Button>
           ) : (
-            <Button href={PRACTICE.emailHref} variant="outline" size="lg" pill fullWidth>
+            <Button href={`mailto:${practice.email}`} variant="outline" size="lg" pill fullWidth>
               <Mail size={18} aria-hidden />
               Email the practice
             </Button>
@@ -323,7 +326,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
           Time requested
         </h2>
         <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink-700">
-          {SERVICE_LABELS[service.type]} on {formatDay(at)} at {formatTime(at)}. {therapist?.name} confirms it before
+          {serviceName(service)} on {formatDay(at)} at {formatTime(at)}. {therapist?.name} confirms it before
           it&apos;s final; you can follow it in your portal.
         </p>
         <Button href="/patient/appointments" size="lg" pill fullWidth className="mt-6">
@@ -418,7 +421,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
                           <Icon size={18} aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-bold text-ink-900">{SERVICE_LABELS[s.type]}</span>
+                          <span className="block text-sm font-bold text-ink-900">{serviceName(s)}</span>
                           <span className="block text-xs text-ink-600">{SERVICE_HINT[s.type]}</span>
                         </span>
                         <span className="shrink-0 rounded-full bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-700 group-has-[:checked]:bg-white">
@@ -585,7 +588,7 @@ function LiveHeroBooking({ className }: { className?: string }) {
                   {formatDay(at)} · {formatTime(at)}
                 </p>
                 <p className="truncate text-ink-600">
-                  {SERVICE_LABELS[service.type]} · {service.durationMinutes} min
+                  {serviceName(service)} · {service.durationMinutes} min
                   {conditionName && ` · ${conditionName}`}
                 </p>
               </div>

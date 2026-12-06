@@ -9,6 +9,7 @@ import {
   Clock,
   FileText,
   Hand,
+  Languages,
   Home as HomeIcon,
   MapPin,
   Mic,
@@ -34,7 +35,9 @@ import { StepTimeline } from "@/components/marketing/StepTimeline";
 import { TeamSection } from "@/components/marketing/TeamSection";
 import { Eyebrow, Headline, Section } from "@/components/marketing/Section";
 import { CONDITION_IMAGE, IMAGE_BRIEFS, SERVICE_IMAGE } from "@/lib/data/images";
-import { APPROACH, CONDITIONS, PAYMENT, PRACTICE, SERVICES } from "@/lib/data/site";
+import { badgeParts, serviceAreaSentence, telHref, type PracticeDetails } from "@owalter/contracts";
+import { APPROACH, CONDITIONS, PRACTICE, SERVICES } from "@/lib/data/site";
+import { getPractice } from "@/lib/content/practice";
 import { getPosts } from "@/lib/content/posts";
 import { getFaqs, getTestimonials } from "@/lib/content/site-lists";
 import { getPageText } from "@/lib/content/pages";
@@ -48,13 +51,16 @@ import { PODCAST, seasonsOf } from "@/lib/data/media";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
-/** True facts only: each one is on the practice's own site. */
-const FACTS = [
-  { icon: BadgeCheck, value: "15+ years", label: "Licensed health care provider" },
-  { icon: Hand, value: "One-to-one", label: "Every session, start to finish" },
-  { icon: HomeIcon, value: "Home visits", label: "Care where you live" },
-  { icon: Clock, value: "Mon–Fri 8–7", label: "Weekends by appointment" },
-];
+/** True facts only, from the practice's details (admin portal, Practice details). */
+const factsOf = (practice: PracticeDetails) => {
+  const badge = badgeParts(practice.experience.badge);
+  return [
+    { icon: BadgeCheck, value: badge.first, label: badge.rest || "Licensed physical therapist" },
+    { icon: HomeIcon, value: "In your home", label: "Concierge visits, plus video visits" },
+    { icon: Languages, value: practice.languages.split(" · ").at(-1) ?? practice.languages, label: practice.languages },
+    { icon: Clock, value: practice.hoursShort, label: practice.payment.summary },
+  ];
+};
 
 const STEPS = [
   {
@@ -79,7 +85,7 @@ const BENTO = ["lg:col-span-2 lg:row-span-2", "lg:row-span-2", "", "", "lg:col-s
 
 export default async function HomePage() {
   // The blog, reviews and questions are the practice's to edit (admin portal, plan §7.1).
-  const [posts, reviews, faqs, episodes, videoSeries, text] = await Promise.all([
+  const [posts, reviews, faqs, episodes, videoSeries, text, practice] = await Promise.all([
     getPosts(),
     getTestimonials(),
     getFaqs(),
@@ -87,7 +93,10 @@ export default async function HomePage() {
     getVideoCategories(),
     // The hero's words, as the practice keeps them (admin portal, Website › Pages).
     getPageText("home"),
+    // Phone, hours, service area, payment (admin portal, Practice details).
+    getPractice(),
   ]);
+  const badge = badgeParts(practice.experience.badge);
   const seasons = seasonsOf(episodes).length;
   const latestPosts = posts.slice(0, 3);
   const latestEpisodes = episodes.slice(0, 3);
@@ -126,9 +135,9 @@ export default async function HomePage() {
             <Reveal instant delay={220}>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                 <GoogleReviewsBadge tone="dark" />
-                <a href={PRACTICE.phoneHref} className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-bold text-white underline-offset-4 hover:underline">
+                <a href={telHref(practice.phone)} className="inline-flex min-h-11 items-center gap-2 text-[0.9375rem] font-bold text-white underline-offset-4 hover:underline">
                   <Phone size={17} className="text-flame-400" aria-hidden />
-                  {PRACTICE.phone}
+                  {practice.phone}
                 </a>
               </div>
             </Reveal>
@@ -136,11 +145,15 @@ export default async function HomePage() {
               <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-3 border-t border-white/10 pt-6 text-sm text-blue-100">
                 <li className="flex items-center gap-2.5">
                   <MapPin size={16} className="shrink-0 text-flame-400" aria-hidden />
-                  {PRACTICE.serviceAreas.join(" · ")}
+                  {practice.area.short}
                 </li>
                 <li className="flex items-center gap-2.5">
                   <Clock size={16} className="shrink-0 text-flame-400" aria-hidden />
-                  Mon–Fri 8–7, weekends by appointment
+                  {practice.hoursShort}
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <Languages size={16} className="shrink-0 text-flame-400" aria-hidden />
+                  {practice.languages}
                 </li>
               </ul>
             </Reveal>
@@ -157,7 +170,7 @@ export default async function HomePage() {
       {/* =========================== TRUST STRIP ========================== */}
       <section aria-label="At a glance" className="border-b border-ink-100 bg-white">
         <ul className="mx-auto grid max-w-[84rem] grid-cols-2 gap-px bg-ink-100 lg:grid-cols-4">
-          {FACTS.map((f, i) => (
+          {factsOf(practice).map((f, i) => (
             <Reveal as="li" key={f.value} delay={i * 70} className="flex flex-col items-start gap-3 bg-white px-5 py-5 sm:flex-row sm:items-center sm:gap-4 sm:px-8 sm:py-6">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
                 <f.icon size={19} aria-hidden />
@@ -223,8 +236,8 @@ export default async function HomePage() {
             {/* Bottom left, clear of his face; the session photo takes the bottom right. */}
             <Parallax speed={-0.06} className="absolute bottom-6 -left-3 sm:-left-6 lg:bottom-2">
               <div className="rounded-[1.25rem] bg-blue-950 px-6 py-5 text-white shadow-[var(--shadow-lift)]">
-                <p className="font-display text-4xl font-bold">15+</p>
-                <p className="mt-1 text-sm text-blue-100">years licensed</p>
+                <p className="font-display text-4xl font-bold">{badge.figure}</p>
+                <p className="mt-1 text-sm text-blue-100">{badge.words}</p>
               </div>
             </Parallax>
           </Reveal>
@@ -232,8 +245,8 @@ export default async function HomePage() {
             <Eyebrow>Your physical therapist</Eyebrow>
             <Headline light="Meet" strong={PRACTICE.practitioner.name} className="mt-5" />
             <p className="mt-6 text-[1.0625rem] leading-relaxed text-ink-600">
-              {PRACTICE.practitioner.experience}. Every patient works one-to-one with their therapist, from the first
-              assessment to the last session, with a plan written for them alone.
+              {practice.experience.short} Visits are in your home, from the first assessment to the last session,
+              with a plan written for you alone, and video visits and home programs in between.
             </p>
             {/* The mission itself is the band below, so it isn't quoted twice. */}
             <ul className="mt-8 grid gap-3 sm:grid-cols-2">
@@ -347,11 +360,11 @@ export default async function HomePage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-display text-[1.0625rem] font-bold">Rather talk it through first?</p>
-                    <p className="mt-0.5 text-sm text-blue-100">Call the practice, Mon–Fri 8–7.</p>
+                    <p className="mt-0.5 text-sm text-blue-100">Call the practice, {practice.hoursShort}.</p>
                   </div>
                   <a
-                    href={PRACTICE.phoneHref}
-                    aria-label={`Call ${PRACTICE.phone}`}
+                    href={telHref(practice.phone)}
+                    aria-label={`Call ${practice.phone}`}
                     className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-flame-550 text-white transition-transform duration-200 hover:scale-105 focus-visible:ring-3 focus-visible:ring-white focus-visible:outline-none motion-reduce:hover:scale-100"
                   >
                     <Phone size={19} aria-hidden />
@@ -393,14 +406,14 @@ export default async function HomePage() {
             <div className="p-8 sm:p-12 lg:p-14">
               <Headline light="Care that" strong="comes to you" />
               <p className="mt-5 text-[1.0625rem] leading-relaxed text-ink-600">
-                Can&apos;t easily travel? Dr. Walters offers home health visits around Pembroke Pines and Fort
-                Lauderdale, bringing the same one-to-one care to where you live. Call to check your address.
+                {serviceAreaSentence(practice.area)} {practice.area.outside}
               </p>
               <ul className="mt-9 space-y-6">
                 {[
-                  { icon: MapPin, title: "Practice areas", body: PRACTICE.serviceAreas.join(" · ") },
-                  { icon: Clock, title: "Hours", body: PRACTICE.hours.map((h) => `${h.days}: ${h.time}`).join(" · ") },
-                  { icon: Wallet, title: PAYMENT.summary, body: PAYMENT.detail },
+                  { icon: MapPin, title: "Service area", body: practice.area.short },
+                  { icon: Clock, title: "Hours", body: practice.hours.map((h) => `${h.days}: ${h.time}`).join(" · ") },
+                  { icon: Wallet, title: practice.payment.summary, body: practice.payment.detail },
+                  { icon: Languages, title: "Languages", body: practice.languages },
                 ].map((row) => (
                   <li key={row.title} className="flex gap-4">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-flame-50 text-flame-600">
@@ -418,7 +431,7 @@ export default async function HomePage() {
                   Ask about a home visit
                   <ArrowRight size={17} aria-hidden />
                 </Button>
-                <Button href={PRACTICE.phoneHref} variant="outline" size="lg" pill>
+                <Button href={telHref(practice.phone)} variant="outline" size="lg" pill>
                   <Phone size={17} aria-hidden />
                   Call
                 </Button>
@@ -534,9 +547,9 @@ export default async function HomePage() {
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[1.25rem] bg-white p-5">
                 <p className="text-[0.9375rem] font-semibold text-ink-900">Have a different question?</p>
-                <Button href={PRACTICE.phoneHref} variant="blue" size="md" pill>
+                <Button href={telHref(practice.phone)} variant="blue" size="md" pill>
                   <Phone size={16} aria-hidden />
-                  Call {PRACTICE.phone}
+                  Call {practice.phone}
                 </Button>
               </div>
             </Reveal>

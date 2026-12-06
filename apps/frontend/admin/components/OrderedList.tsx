@@ -20,7 +20,31 @@ export type ListService<T extends Item, I> = {
   create: (input: I) => Promise<unknown>;
   update: (id: string, input: I) => Promise<unknown>;
   reorder: (ids: string[]) => Promise<T[]>;
-  remove: (id: string) => Promise<unknown>;
+  /** Absent for lists whose items are only ever switched off (visit types). */
+  remove?: (id: string) => Promise<unknown>;
+};
+
+/** How the list talks about an item being shown; the website's words by default. */
+export type ListWords = {
+  on: string;
+  off: string;
+  toggle: string;
+  toggleHint: string;
+  count: (shown: number, total: number) => string;
+  savedOn: string;
+  savedOff: string;
+  empty: (noun: string) => string;
+};
+
+const WEBSITE_WORDS: ListWords = {
+  on: "On the website",
+  off: "Hidden",
+  toggle: "Show on the website",
+  toggleHint: "Hidden ones stay here, ready to show again.",
+  count: (shown, total) => `${shown} of ${total} on the website, in this order.`,
+  savedOn: "The website shows it within moments.",
+  savedOff: "Hidden: only admins see it.",
+  empty: (noun) => `The website leaves this section out until there's a ${noun} to show.`,
 };
 
 /**
@@ -42,6 +66,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
   renderFields,
   rowAction,
   editorSubtitle,
+  words = WEBSITE_WORDS,
 }: {
   title: string;
   subtitle: string;
@@ -60,6 +85,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
   /** Another action on a row, beside Edit. */
   rowAction?: (item: T) => ReactNode;
   editorSubtitle?: string;
+  words?: ListWords;
 }) {
   const { toast } = useToast();
   const [items, setItems] = useState<T[]>([]);
@@ -117,7 +143,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
       else await service.create(checked.input);
       toast({
         title: editing.item ? "Saved" : `${noun[0]!.toUpperCase()}${noun.slice(1)} added`,
-        body: editing.form.published ? "The website shows it within moments." : "Hidden: only admins see it.",
+        body: editing.form.published ? words.savedOn : words.savedOff,
         tone: "success",
       });
       setEditing(null);
@@ -131,7 +157,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
   };
 
   const remove = async () => {
-    if (!service || !editing?.item) return;
+    if (!service?.remove || !editing?.item) return;
     setBusy(true);
     try {
       await service.remove(editing.item.id);
@@ -193,7 +219,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
       <Card>
         {!loading && !error && items.length > 0 && (
           <p className="border-b border-ink-100 px-4 py-3 text-xs text-ink-500 sm:px-5">
-            {shown} of {items.length} on the website, in this order.
+            {words.count(shown, items.length)}
           </p>
         )}
         {error ? (
@@ -201,7 +227,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
         ) : loading ? (
           <p className="p-6 text-sm text-ink-500">Loading…</p>
         ) : items.length === 0 ? (
-          <EmptyState icon={icon} title={`No ${noun}s yet`} body={`The website leaves this section out until there's a ${noun} to show.`} />
+          <EmptyState icon={icon} title={`No ${noun}s yet`} body={words.empty(noun)} />
         ) : (
           <ul className="divide-y divide-ink-100">
             {items.map((item, i) => (
@@ -209,7 +235,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
                 <div className="min-w-0 flex-1 basis-full sm:basis-auto">{renderItem(item)}</div>
                 <div className="flex min-w-0 flex-wrap items-center gap-1 sm:shrink-0 sm:flex-nowrap">
                   <Badge tone={item.published ? "mint" : "neutral"} dot>
-                    {item.published ? "On the website" : "Hidden"}
+                    {item.published ? words.on : words.off}
                   </Badge>
                   <button type="button" className={arrow} disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${label(item)} up`}>
                     <ArrowUp size={16} aria-hidden />
@@ -240,7 +266,7 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
         subtitle={editorSubtitle}
         footer={
           <>
-            {editing?.item && (
+            {editing?.item && service?.remove && (
               <Button
                 variant={confirmDelete ? "danger" : "ghost"}
                 size="md"
@@ -265,8 +291,8 @@ export function OrderedList<T extends Item, F extends { published: boolean }, I>
             {renderFields(editing.form, set, errors, editing.item)}
             <div className="border-t border-ink-100">
               <Toggle
-                label="Show on the website"
-                description="Hidden ones stay here, ready to show again."
+                label={words.toggle}
+                description={words.toggleHint}
                 checked={editing.form.published}
                 onChange={(published) => set({ published } as Partial<F>)}
               />

@@ -23,6 +23,7 @@ import { consumeCode, issueCode } from "./one-time-code.js";
 import { roleForUserType } from "./roles.js";
 import { SESSION_COOKIE, createSession, sessionCookieOptions } from "./session.js";
 import { validationHook } from "./validation.js";
+import { practiceDetails } from "../content/practice.js";
 
 export const SIGNUP_RULES = {
   codeMinutes: 30,
@@ -65,6 +66,10 @@ export function signupRoutes(env: Env, mailer: Mailer, hasher: Hasher) {
   r.post("/", zValidator("json", signupInputSchema, validationHook), async (c) => {
     const input = c.req.valid("json");
     const account = hasher.emailHandle(input.email);
+    // Only the disciplines the practice offers (Practice details; client feedback 2026-12-03, 1.10).
+    if (input.role === "therapist" && input.discipline && !(await practiceDetails()).practice.disciplines.includes(input.discipline)) {
+      fail(400, "invalid_input", "The practice doesn't offer that discipline at the moment.");
+    }
     if (input.role === "patient" && !env.patientDataEnabled) {
       fail(
         403,

@@ -67,13 +67,21 @@ const mailSince = async (mark, pattern) => {
 const logMark = () => fs.readFileSync(LOG, "utf8").length;
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
 
+/** Chooses "Patient" on sign-up, again if the page wasn't ready for the first click (a busy dev server). */
+async function choosePatient(page) {
+  for (let i = 0; i < 10; i++) {
+    await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Patient"))?.click());
+    if (await page.waitForSelector('input[name="name"]', { timeout: 3000 }).then(() => true, () => false)) return;
+  }
+  await page.waitForSelector('input[name="name"]');
+}
+
 // ---------- 1. Patient signs up ----------
 const stamp = Date.now();
 const patient = await session();
 const newEmail = `riley.${stamp}@example.com`;
 await patient.goto(`${WEB}/signup`, { waitUntil: "networkidle2" });
-await clickWithin(patient, "Client", "Patient") || await patient.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Patient"))?.click());
-await patient.waitForSelector('input[name="name"]');
+await choosePatient(patient);
 await axe(patient, "sign-up form");
 await patient.click('button[type="submit"]');
 check("sign-up: empty form shows field errors", await waitText(patient, "Enter your full name"));
@@ -118,8 +126,7 @@ check("dashboard: new patient has no appointments", await waitText(patient, "No 
 // A taken address gets the same answer.
 const stranger = await session();
 await stranger.goto(`${WEB}/signup`, { waitUntil: "networkidle2" });
-await stranger.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.includes("Patient"))?.click());
-await stranger.waitForSelector('input[name="name"]');
+await choosePatient(stranger);
 await fill(stranger, 'input[name="name"]', "Someone Else");
 await fill(stranger, 'input[name="email"]', newEmail);
 await fill(stranger, 'input[name="phone"]', "(954) 555-0100");
@@ -130,15 +137,16 @@ await stranger.click('[role="checkbox"]');
 mark = logMark();
 await stranger.click('button[type="submit"]');
 check("sign-up: a taken email looks the same to the visitor", await waitUrl(stranger, (u) => u.endsWith("/verify-email")));
-check("sign-up: its owner is told instead", Boolean(await mailSince(mark, /already have an Owalter account/)));
+check("sign-up: its owner is told instead", Boolean(await mailSince(mark, /already have an Owalters account/)));
 
 // ---------- 2. Patient books ----------
 await patient.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });
-check("directory lists approved therapists", (await waitText(patient, "Dr. Alex Morgan")) && (await waitText(patient, "Dr. Sam Rivera")));
+check("book a visit: Dr. Walters and the practice's visit types", (await waitText(patient, "Dr. Orlando Walters")) && (await waitText(patient, "In-home visit")));
+check("book a visit: no directory, no other therapist, no price filter", !(await hasText(patient, "Dr. Sam Rivera")) && !(await hasText(patient, "Max session fee")));
 check("directory hides the therapist awaiting approval", !(await hasText(patient, "Taylor Brooks")));
 check("directory shows no made-up reviews", !(await hasText(patient, "Omar H.")));
 await axe(patient, "find therapist");
-await clickWithin(patient, "Dr. Alex Morgan", "Book Appointment");
+await patient.click('button[aria-label="Book In-home visit"]');
 check("booking: real open times load", await waitText(patient, "Available times"));
 await patient.waitForSelector('input[name="booking-slot"]', { timeout: 15000 });
 await axe(patient, "booking dialog");
@@ -161,7 +169,7 @@ await sleep(200);
 await clickText(patient, "Request appointment");
 check("booking: lands on appointments", await waitUrl(patient, (u) => u.endsWith("/patient/appointments")), patient.url());
 check("booking: shows the new request", (await waitText(patient, "Synthetic knee pain when climbing stairs")) && (await waitText(patient, "Requested")));
-check("booking: fee comes from the server", await hasText(patient, "$95"));
+check("booking: fee comes from the server", await hasText(patient, "$200"));
 check("booking: shows the chosen time", await hasText(patient, pickedTime), pickedTime);
 await axe(patient, "patient appointments");
 await shot(patient, "patient-appointments");
@@ -186,7 +194,7 @@ check("patient sees it confirmed", (await waitText(patient, "Confirmed")) && !(a
 
 // Notifications (plan §6.2): each side is told, in their own words, with the appointment as it is now.
 await patient.goto(`${WEB}/patient/notifications`, { waitUntil: "networkidle2" });
-check("notifications: the patient is told it's confirmed", (await waitText(patient, "Appointment confirmed")) && (await waitText(patient, "Dr. Alex Morgan")));
+check("notifications: the patient is told it's confirmed", (await waitText(patient, "Appointment confirmed")) && (await waitText(patient, "Dr. Orlando Walters")));
 await axe(patient, "patient notifications");
 await shot(patient, "patient-notifications");
 await therapist.goto(`${WEB}/therapist/notifications`, { waitUntil: "networkidle2" });
@@ -223,16 +231,15 @@ check("notifications: the therapist is told of the move and the cancellation", (
 // ---------- 5. Therapist edits their profile ----------
 await therapist.goto(`${WEB}/therapist/profile`, { waitUntil: "networkidle2" });
 check("profile: live editor loads saved data", await waitText(therapist, "Weekly hours"));
-await therapist.waitForFunction(() => [...document.querySelectorAll("input")].some((i) => i.value === "Pembroke Pines, FL"), { timeout: 15000 });
+await therapist.waitForFunction(() => [...document.querySelectorAll("input")].some((i) => i.value === "Pinecrest to Parkland, FL"), { timeout: 15000 });
 await axe(therapist, "therapist profile");
 await shot(therapist, "therapist-profile");
 await therapist.evaluate(() => {
-  const input = [...document.querySelectorAll("input")].find((i) => i.value === "Pembroke Pines, FL");
+  const input = [...document.querySelectorAll("input")].find((i) => i.value === "Pinecrest to Parkland, FL");
   input.focus(); input.select();
 });
 await therapist.keyboard.type("Hollywood, FL");
-await clickText(therapist, "Add service");
-await sleep(150);
+check("profile: offers the practice's visit types", (await waitText(therapist, "Visit types I offer")) && (await waitText(therapist, "In-home visit")));
 await clickText(therapist, "Save changes");
 check("profile: saved", await waitText(therapist, "Profile saved"));
 await therapist.reload({ waitUntil: "networkidle2" });
@@ -393,9 +400,9 @@ await phone.goto(`${WEB}/patient/appointments`, { waitUntil: "networkidle2" });
 await waitText(phone, "Knee rehab");
 await overflow(phone, "patient appointments");
 await phone.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });
-await waitText(phone, "Dr. Alex Morgan");
+await waitText(phone, "Dr. Orlando Walters");
 await overflow(phone, "find therapist");
-await clickWithin(phone, "Dr. Alex Morgan", "Book Appointment");
+await phone.click('button[aria-label="Book In-home visit"]');
 await phone.waitForSelector('input[name="booking-slot"]', { timeout: 15000 });
 await overflow(phone, "booking dialog");
 await shot(phone, "phone-booking");
@@ -422,7 +429,7 @@ await overflow(phoneAdmin, "verify email");
 // ---------- Booking from the website, before having an account ----------
 const visitor = await session();
 await visitor.goto(`${WEB}/`, { waitUntil: "networkidle2" });
-check("home: booking widget offers real services", Boolean(await visitor.waitForSelector('input[name="hb-service"]', { timeout: 20000 }).catch(() => null)) && (await hasText(visitor, "In-person session")));
+check("home: booking widget offers real services", Boolean(await visitor.waitForSelector('input[name="hb-service"]', { timeout: 20000 }).catch(() => null)) && (await hasText(visitor, "In-home visit")));
 await axe(visitor, "home with booking widget");
 await clickText(visitor, "Back", "label");
 await clickText(visitor, "See open times");

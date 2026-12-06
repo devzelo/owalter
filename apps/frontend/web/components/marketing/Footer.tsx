@@ -13,6 +13,8 @@ import { Logo } from "@owalter/ui/brand/Logo";
 import { TikTok } from "@/components/brand/TikTokIcon";
 import { LEGAL_DOCS } from "@/lib/data/legal";
 import { PRACTICE } from "@/lib/data/site";
+import { telHref } from "@owalter/contracts";
+import { getPractice } from "@/lib/content/practice";
 
 const COLUMNS = [
   {
@@ -64,7 +66,8 @@ const SOCIAL = [
   { icon: TikTok, href: PRACTICE.social.tiktok, label: "TikTok" },
 ];
 
-export function Footer() {
+export async function Footer() {
+  const practice = await getPractice();
   return (
     <footer className="overflow-hidden bg-blue-950 text-ink-300 [contain-intrinsic-size:auto_40rem] [content-visibility:auto]">
       <div className="mx-auto max-w-[84rem] px-5 pt-16 pb-10 sm:px-8">
@@ -81,31 +84,31 @@ export function Footer() {
 
             <div className="mt-6 space-y-2.5 text-sm pointer-coarse:space-y-0">
               <a
-                href={PRACTICE.phoneHref}
+                href={telHref(practice.phone)}
                 className="flex items-center gap-2.5 text-ink-300 transition-colors hover:text-white pointer-coarse:min-h-11"
               >
                 <Phone size={15} className="shrink-0 text-flame-400" />
-                {PRACTICE.phone}
+                {practice.phone}
               </a>
               <a
-                href={PRACTICE.emailHref}
+                href={`mailto:${practice.email}`}
                 className="flex items-center gap-2.5 break-all text-ink-300 transition-colors hover:text-white pointer-coarse:min-h-11"
               >
                 <Mail size={15} className="shrink-0 text-flame-400" />
-                {PRACTICE.email}
+                {practice.email}
               </a>
               <p className="flex items-center gap-2.5 text-ink-300 pointer-coarse:min-h-11">
                 <MapPin size={15} className="shrink-0 text-flame-400" />
-                {PRACTICE.location}
+                {practice.area.short}
               </p>
             </div>
 
             <div className="mt-5 space-y-1 border-t border-white/10 pt-5">
               <p className="flex items-center gap-2 text-xs font-bold text-white">
                 <Clock size={13} className="text-flame-400" />
-                Office hours
+                Hours
               </p>
-              {PRACTICE.hours.map((h) => (
+              {practice.hours.map((h) => (
                 <p key={h.days} className="text-xs text-ink-300">
                   <span className="text-white">{h.days}</span> · {h.time}
                 </p>

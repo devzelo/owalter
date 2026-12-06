@@ -1,4 +1,5 @@
 import type { Mailer } from "./mailer.js";
+import { BRAND } from "@owalter/contracts";
 
 /**
  * Every email the platform sends. Notice-only by rule (BAA Schedule A): a code
@@ -6,7 +7,7 @@ import type { Mailer } from "./mailer.js";
  */
 export const NOTICES = {
   passwordResetCode: (code: string, minutes: number) => ({
-    subject: "Your Owalter password reset code",
+    subject: `Your ${BRAND} password reset code`,
     text: [
       `Your password reset code is ${code}.`,
       `It expires in ${minutes} minutes and can only be used once.`,
@@ -15,27 +16,27 @@ export const NOTICES = {
     ].join("\n"),
   }),
   verifyEmailCode: (code: string, minutes: number) => ({
-    subject: "Confirm your Owalter email",
+    subject: `Confirm your ${BRAND} email`,
     text: [
       `Your confirmation code is ${code}.`,
       `It expires in ${minutes} minutes and can only be used once.`,
       "",
-      "If you didn't create an Owalter account, you can ignore this email.",
+      `If you didn't create an ${BRAND} account, you can ignore this email.`,
     ].join("\n"),
   }),
   accountExists: () => ({
-    subject: "You already have an Owalter account",
+    subject: `You already have an ${BRAND} account`,
     text: [
-      "Someone tried to create an Owalter account with this email address, but it already has one.",
+      `Someone tried to create an ${BRAND} account with this email address, but it already has one.`,
       "",
       "If that was you, sign in, or use \"Forgot Password\" if you've lost your password.",
       "If it wasn't you, you can ignore this email. Your account hasn't changed.",
     ].join("\n"),
   }),
   adminInvite: (link: string, hours: number) => ({
-    subject: "You're invited to the Owalter admin portal",
+    subject: `You're invited to the ${BRAND} admin portal`,
     text: [
-      "You've been invited to help run the Owalter admin portal.",
+      `You've been invited to help run the ${BRAND} admin portal.`,
       "",
       `Set up your sign-in here: ${link}`,
       `The link works for ${hours} hours and only once. You'll choose a password and set up an authenticator app.`,
@@ -44,9 +45,9 @@ export const NOTICES = {
     ].join("\n"),
   }),
   adminAuthenticatorReset: (link: string, hours: number) => ({
-    subject: "Set up your Owalter authenticator again",
+    subject: `Set up your ${BRAND} authenticator again`,
     text: [
-      "Another admin reset the authenticator on your Owalter admin account. Until you set up a new one, you can't sign in.",
+      `Another admin reset the authenticator on your ${BRAND} admin account. Until you set up a new one, you can't sign in.`,
       "",
       `Set it up here: ${link}`,
       `The link works for ${hours} hours and only once. You'll need your password.`,
@@ -55,9 +56,9 @@ export const NOTICES = {
     ].join("\n"),
   }),
   adminAccessRestored: (link: string, hours: number) => ({
-    subject: "Your Owalter admin access is back",
+    subject: `Your ${BRAND} admin access is back`,
     text: [
-      "Another admin gave you access to the Owalter admin portal again. Before you can sign in, set up a new authenticator: your old one doesn't work any more.",
+      `Another admin gave you access to the ${BRAND} admin portal again. Before you can sign in, set up a new authenticator: your old one doesn't work any more.`,
       "",
       `Set it up here: ${link}`,
       `The link works for ${hours} hours and only once. You'll need your password.`,
@@ -67,95 +68,95 @@ export const NOTICES = {
   }),
   /** To the other admins when someone is invited or finishes setting up: who can sign in has changed. */
   adminTeamChange: (what: string) => ({
-    subject: "A change to who can sign in to the Owalter admin portal",
+    subject: `A change to who can sign in to the ${BRAND} admin portal`,
     text: [what, "", "You can see everyone with access under Team in the admin portal. If this wasn't expected, look into it straight away."].join("\n"),
   }),
   adminPasswordChanged: () => ({
-    subject: "Your Owalter admin password was changed",
+    subject: `Your ${BRAND} admin password was changed`,
     text: [
-      "The password for your Owalter admin account was just changed, and every other browser signed in to it was signed out.",
+      `The password for your ${BRAND} admin account was just changed, and every other browser signed in to it was signed out.`,
       "",
       "If you didn't do this, ask another admin to remove your access straight away.",
     ].join("\n"),
   }),
   websiteMessage: () => ({
-    subject: "New message from the Owalter website",
+    subject: `New message from the ${BRAND} website`,
     text: [
-      "Someone sent a message through the contact form on the Owalter website.",
+      `Someone sent a message through the contact form on the ${BRAND} website.`,
       "",
       "Sign in to the admin portal and open Website messages to read it and reply.",
     ].join("\n"),
   }),
   appointmentUpdate: () => ({
     subject: "You have an appointment update",
-    text: "You have an appointment update on Owalter. Sign in to see the details.",
+    text: `You have an appointment update on ${BRAND}. Sign in to see the details.`,
   }),
   newMessage: () => ({
     subject: "You have a new message",
-    text: "You have a new message on Owalter. Sign in to read it.",
+    text: `You have a new message on ${BRAND}. Sign in to read it.`,
   }),
   mfaTurnedOn: () => ({
-    subject: "Two-step sign-in is on for your Owalter account",
+    subject: `Two-step sign-in is on for your ${BRAND} account`,
     text: [
-      "Two-step sign-in was just turned on for your Owalter account. From now on, signing in asks for a code from your authenticator app.",
+      `Two-step sign-in was just turned on for your ${BRAND} account. From now on, signing in asks for a code from your authenticator app.`,
       "",
       "If you didn't do this, contact the practice straight away.",
     ].join("\n"),
   }),
   mfaTurnedOff: () => ({
-    subject: "Two-step sign-in is off for your Owalter account",
+    subject: `Two-step sign-in is off for your ${BRAND} account`,
     text: [
-      "Two-step sign-in was just turned off for your Owalter account.",
+      `Two-step sign-in was just turned off for your ${BRAND} account.`,
       "",
       "If you didn't do this, reset your password and contact the practice straight away.",
     ].join("\n"),
   }),
   mfaRemovedByPractice: () => ({
-    subject: "Your Owalter authenticator was removed",
+    subject: `Your ${BRAND} authenticator was removed`,
     text: [
-      "The practice removed the authenticator from your Owalter account, as you asked. You were signed out everywhere.",
+      `The practice removed the authenticator from your ${BRAND} account, as you asked. You were signed out everywhere.`,
       "Sign in with your password, then set up two-step sign-in again in Settings.",
       "",
       "If you didn't ask for this, contact the practice straight away.",
     ].join("\n"),
   }),
   emailChangeCode: (code: string, minutes: number) => ({
-    subject: "Confirm your new Owalter email",
+    subject: `Confirm your new ${BRAND} email`,
     text: [
       `Your code: ${code}`,
       "",
-      `Enter it in Owalter to sign in with this address from now on. It works for ${minutes} minutes.`,
+      `Enter it in ${BRAND} to sign in with this address from now on. It works for ${minutes} minutes.`,
       "",
       "If you didn't ask for this, you can ignore this email: nothing changes without the code.",
     ].join("\n"),
   }),
   /** To the new address when it already has an account: nothing changes, and the requester can't tell. */
   emailChangeInUse: () => ({
-    subject: "This address already has an Owalter account",
+    subject: `This address already has an ${BRAND} account`,
     text: [
-      "Someone asked to move an Owalter account to this email address, but it already has an Owalter account, so nothing has changed.",
+      `Someone asked to move an ${BRAND} account to this email address, but it already has an ${BRAND} account, so nothing has changed.`,
       "",
       "If that was you, sign in with this address instead. If it wasn't, you can ignore this email.",
     ].join("\n"),
   }),
   emailChanged: () => ({
-    subject: "Your Owalter sign-in email was changed",
+    subject: `Your ${BRAND} sign-in email was changed`,
     text: [
-      "The email address you sign in to Owalter with was just changed, and any other browser signed in to your account was signed out. Emails now go to the new address.",
+      `The email address you sign in to ${BRAND} with was just changed, and any other browser signed in to your account was signed out. Emails now go to the new address.`,
       "",
       "If you didn't do this, contact the practice straight away.",
     ].join("\n"),
   }),
   passwordChanged: () => ({
-    subject: "Your Owalter password was changed",
+    subject: `Your ${BRAND} password was changed`,
     text: [
-      "The password for your Owalter account was just changed. Any other browser signed in to it was signed out.",
+      `The password for your ${BRAND} account was just changed. Any other browser signed in to it was signed out.`,
       "",
       "If you didn't do this, reset your password with \"Forgot Password\" and contact the practice straight away.",
     ].join("\n"),
   }),
   therapistApproved: () => ({
-    subject: "Your Owalter account is approved",
+    subject: `Your ${BRAND} account is approved`,
     text: "Your therapist account has been approved. Sign in to finish your schedule and start taking bookings.",
   }),
 };

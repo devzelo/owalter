@@ -30,12 +30,8 @@ async function signIn(page, portal, email, password) {
 }
 const openBooking = async (page) => {
   await page.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });
-  await waitText(page, "Dr. Alex Morgan");
-  await page.evaluate(() => {
-    const btn = [...document.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Book Appointment")
-      .find((b) => { let p = b.parentElement; for (let i = 0; i < 8 && p; i++, p = p.parentElement) if (p.innerText.includes("Dr. Alex Morgan")) return true; return false; });
-    btn.click();
-  });
+  await waitText(page, "Dr. Orlando Walters");
+  await page.click('button[aria-label="Book In-home visit"]');
   await page.waitForSelector('input[name="booking-slot"]', { timeout: 15000 });
 };
 
@@ -55,7 +51,7 @@ for (const [label, tz] of [["Florida", "America/New_York"], ["Karachi", "Asia/Ka
   // Ask the API for the same slots and work out, independently, which date each belongs to in this zone.
   const report = await p.evaluate(async (api) => {
     const dir = await (await fetch(`${api}/therapists`, { credentials: "include" })).json();
-    const t = dir.therapists.find((x) => /Morgan/.test(x.name));
+    const t = dir.therapists.find((x) => /Walters/.test(x.name));
     const from = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     const res = await (await fetch(`${api}/therapists/${t.id}/slots?serviceId=${t.services[0].id}&from=${from}&days=9`, { credentials: "include" })).json();
     const fmt = (d) => d.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" });
@@ -117,7 +113,7 @@ const banned = ["Recovery score", "Pain level", "Exercise adherence", "Ahead of 
 const foundPatient = [];
 for (const b of banned) if (await hasText(pat, b)) foundPatient.push(b);
 check("patient dashboard shows no sample data or dead actions", foundPatient.length === 0, foundPatient.join(", "));
-check("patient dashboard keeps the real appointment", (await hasText(pat, "Manage appointment")) && (await hasText(pat, "Find a Therapist")));
+check("patient dashboard keeps the real appointment", (await hasText(pat, "Manage appointment")) && (await hasText(pat, "Book a visit")));
 check("patient header has no dead search box", (await pat.$('input[type="search"]')) === null);
 await pat.screenshot({ path: `${SHOTS}/after-patient-dashboard.png`, fullPage: true });
 
@@ -133,7 +129,7 @@ await pat.keyboard.press("Escape");
 await sleep(200);
 await pat.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Details")?.click());
 await waitText(pat, "Reference");
-check("details dialog shows real fields only", (await hasText(pat, "Pembroke Pines")) && !(await hasText(pat, "Message therapist")) && !(await hasText(pat, "insurance")));
+check("details dialog shows real fields only", (await hasText(pat, "Patient's home")) && !(await hasText(pat, "Message therapist")) && !(await hasText(pat, "insurance")));
 await pat.screenshot({ path: `${SHOTS}/after-details.png` });
 await pat.keyboard.press("Escape");
 
@@ -149,18 +145,11 @@ await pat.screenshot({ path: `${SHOTS}/after-general-booking.png` });
 await pat.keyboard.press("Escape");
 
 await pat.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });
-await waitText(pat, "Dr. Alex Morgan");
-const sorts = await pat.$$eval('select[aria-label="Sort therapists"] option', (o) => o.map((x) => x.textContent));
-check("directory doesn't offer sorting by reviews", !sorts.some((s) => /rated|reviewed/i.test(s)), sorts.join(" | "));
-check("directory has no save button that forgets", (await pat.$('button[aria-label="Save therapist"]')) === null && !(await hasText(pat, "All therapists")));
-await pat.evaluate(() => {
-  const btn = [...document.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Profile")
-    .find((b) => { let p = b.parentElement; for (let i = 0; i < 8 && p; i++, p = p.parentElement) if (p.innerText.includes("Dr. Alex Morgan")) return true; return false; });
-  btn?.click();
-});
-await sleep(500);
-const profileDialog = await pat.evaluate(() => document.querySelector('[role="dialog"]')?.innerText ?? "");
-check("therapist profile opens with real details", /Dr\. Alex Morgan/.test(profileDialog) && !/Recent reviews/.test(profileDialog) && !/\bMessage\b/.test(profileDialog), profileDialog.slice(0, 80).replace(/\n/g, " "));
+await waitText(pat, "Dr. Orlando Walters");
+// One provider (client feedback 2026-12-03, 1.9, 2.3): straight to his visit types, nothing to compare.
+check("book a visit: no sorting, saving or price filter", (await pat.$('select[aria-label="Sort therapists"]')) === null && (await pat.$('button[aria-label="Save therapist"]')) === null && !(await hasText(pat, "Max session fee")));
+const bookPage = await pat.evaluate(() => document.querySelector("main")?.innerText ?? "");
+check("book a visit: his details and the practice's prices", /Dr\. Orlando Walters/.test(bookPage) && /In-home visit/.test(bookPage) && /\$200/.test(bookPage) && !/Recent reviews/.test(bookPage), bookPage.slice(0, 120).replace(/\n/g, " "));
 await pat.screenshot({ path: `${SHOTS}/after-find-therapist-profile.png` });
 await pat.keyboard.press("Escape");
 await sleep(200);
@@ -336,14 +325,14 @@ check("old condition page kept at /services/back-pain", condition.status === 200
 
 // Directory: no "Verified" claim without a recorded check
 await pat.goto(`${WEB}/patient/find-therapist`, { waitUntil: "networkidle2" });
-await waitText(pat, "Dr. Alex Morgan");
+await waitText(pat, "Dr. Orlando Walters");
 check("directory: no unbacked Verified badge", !(await pat.evaluate(() => document.body.innerText.includes("Verified"))));
 
 // Sign-out that can't reach the server must not claim success
 const so = await session();
 await signIn(so, "patient", "patient.demo@example.com", "Demo-Patient-2026");
 // Wait for the dashboard to finish loading, so the click reaches a live button.
-await waitText(so, "Find a Therapist");
+await waitText(so, "Book a visit");
 await so.setRequestInterception(true);
 const blockLogout = (r) => (r.url().endsWith("/auth/logout") ? r.abort() : r.continue());
 so.on("request", blockLogout);
@@ -430,7 +419,7 @@ await phonePatient.setViewport({ width: 375, height: 800, isMobile: true, hasTou
 await signIn(phonePatient, "patient", "patient.demo@example.com", "Demo-Patient-2026");
 await waitText(phonePatient, "upcoming appointment");
 await sleep(500);
-const wrapped = await phonePatient.evaluate(() => [...document.querySelectorAll("a")].filter((a) => /^(My Appointments|Find a Therapist)$/.test(a.textContent.trim()) && a.offsetParent).map((a) => a.offsetHeight));
+const wrapped = await phonePatient.evaluate(() => [...document.querySelectorAll("a")].filter((a) => /^(My Appointments|Book a visit)$/.test(a.textContent.trim()) && a.offsetParent).map((a) => a.offsetHeight));
 check("phone: dashboard buttons don't wrap", wrapped.length >= 2 && wrapped.every((h) => h <= 56), wrapped.join(","));
 await phonePatient.screenshot({ path: `${SHOTS}/after-phone-dashboard.png`, fullPage: true });
 

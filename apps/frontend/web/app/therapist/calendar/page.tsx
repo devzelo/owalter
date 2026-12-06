@@ -26,6 +26,7 @@ import { CALENDAR_EVENTS, THERAPIST_SCHEDULE } from "@/lib/data/clinical";
 import { cn } from "@owalter/ui/lib/utils";
 import { LiveTherapistCalendar } from "@/components/portal/LiveTherapistCalendar";
 import { api } from "@/lib/api";
+import { BRAND } from "@owalter/contracts";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const HOURS = ["07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
@@ -90,7 +91,7 @@ function DemoCalendar() {
     <>
       <PageHeading
         title="Calendar"
-        subtitle="February 2026 · Owalter Physical Therapy"
+        subtitle={`February 2026 · ${BRAND} Physical Therapy`}
         crumbs={[{ label: "Therapist", href: "/therapist" }, { label: "Calendar" }]}
         action={
           <>

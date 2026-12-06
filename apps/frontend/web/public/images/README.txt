@@ -5,13 +5,11 @@ CURRENT STATE
 -------------
 orlando-walters.jpg          INTERIM. A genuine photo of Dr. Walters pulled
                              from his own live site (orlandowalters.com). It
-                             shows him treating a patient in the clinic.
+                             shows him treating a patient.
 
-clinic-core-training.jpg     Authentic clinic photography from the original
+core-training.jpg     Authentic practice photography from the original
                              site, kept as supporting imagery (not used yet).
 
-(clinic-balance-training.jpg was a byte-for-byte copy of orlando-walters.jpg
- and was removed on 2026-11-03.)
 
 Before launch, confirm in writing that the patient shown in these photos
 agreed to their use in marketing.

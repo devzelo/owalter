@@ -24,6 +24,8 @@ import { useToast } from "@owalter/ui/components/Toast";
 import { API_URL } from "@/lib/api-url";
 import { CONDITIONS, PRACTICE } from "@/lib/data/site";
 import { Reveal } from "./Reveal";
+import { telHref } from "@owalter/contracts";
+import { usePractice } from "@/components/practice/PracticeProvider";
 
 /**
  * When online messages are closed (until patient data is authorised, BAA §9.4)
@@ -31,13 +33,13 @@ import { Reveal } from "./Reveal";
  * app instead, addressed to the practice: nothing claims to have been sent
  * when it hasn't.
  */
-function emailTo(form: { name: string; email: string; phone: string; area: string; message: string }) {
+function emailTo(practiceEmail: string, form: { name: string; email: string; phone: string; area: string; message: string }) {
   const lines = [form.message.trim(), "", `Name: ${form.name.trim()}`, `Email: ${form.email.trim()}`];
   if (form.phone.trim()) lines.push(`Phone: ${form.phone.trim()}`);
   if (form.area) lines.push(`Area: ${form.area}`);
   const body = lines.join("\n");
   const subject = `Website message from ${form.name.trim()}`;
-  return `${PRACTICE.emailHref}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${practiceEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 const SOCIAL = [
@@ -54,6 +56,7 @@ const EMPTY = { name: "", email: "", phone: "", area: "", message: "" };
 
 /** The message form and the practice's details, side by side (docs/design/MASTER.md §4). */
 export function ContactForm() {
+  const practice = usePractice();
   const { toast } = useToast();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [busy, setBusy] = useState(false);
@@ -95,7 +98,7 @@ export function ContactForm() {
       const failure = err instanceof Error && err.name === "ApiError" ? (err as Error & { code: string; status: number }) : null;
       if (!failure || failure.code === "patient_data_disabled" || failure.code === "network" || failure.status >= 500) {
         setOutcome("email");
-        window.location.href = emailTo(form);
+        window.location.href = emailTo(practice.email, form);
       } else {
         toast({ title: "That didn't send", body: failure.message, tone: "error" });
       }
@@ -132,7 +135,7 @@ export function ContactForm() {
                     <>You&apos;ll get a reply within one business day, by email or phone.</>
                   ) : outcome === "email" ? (
                     <>
-                      Press send there and it goes straight to {PRACTICE.email}. If no email app opened, write to that
+                      Press send there and it goes straight to {practice.email}. If no email app opened, write to that
                       address directly.
                     </>
                   ) : (
@@ -142,7 +145,7 @@ export function ContactForm() {
                     </>
                   )}
                 </p>
-                <p className="mt-4 text-sm font-semibold text-ink-700">Need an answer sooner? Call {PRACTICE.phone}.</p>
+                <p className="mt-4 text-sm font-semibold text-ink-700">Need an answer sooner? Call {practice.phone}.</p>
                 <div className="mt-7 flex flex-wrap justify-center gap-3">
                   <Button onClick={again} variant="outline" size="md" pill>
                     Send another
@@ -229,7 +232,7 @@ export function ContactForm() {
                   </Button>
                   <p className="text-center text-xs text-ink-600">
                     {API_URL
-                      ? `Goes to the practice, encrypted. For anything urgent, call ${PRACTICE.phone}.`
+                      ? `Goes to the practice, encrypted. For anything urgent, call ${practice.phone}.`
                       : "Frontend demonstration — no data is transmitted or stored."}
                   </p>
                 </div>
@@ -246,23 +249,23 @@ export function ContactForm() {
               <h2 className="relative font-display text-lg font-bold text-white">Get in touch</h2>
               <ul className="relative mt-5 space-y-3">
                 <li>
-                  <a href={PRACTICE.phoneHref} className="group flex items-center gap-4 rounded-2xl p-2 -m-2 transition-colors hover:bg-white/[0.06]">
+                  <a href={telHref(practice.phone)} className="group flex items-center gap-4 rounded-2xl p-2 -m-2 transition-colors hover:bg-white/[0.06]">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-flame-550 text-white">
                       <Phone size={17} aria-hidden />
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-display text-lg font-bold">{PRACTICE.phone}</span>
+                      <span className="block font-display text-lg font-bold">{practice.phone}</span>
                       <span className="block text-sm text-blue-100">Call the practice</span>
                     </span>
                   </a>
                 </li>
                 <li>
-                  <a href={PRACTICE.emailHref} className="group flex items-center gap-4 rounded-2xl p-2 -m-2 transition-colors hover:bg-white/[0.06]">
+                  <a href={`mailto:${practice.email}`} className="group flex items-center gap-4 rounded-2xl p-2 -m-2 transition-colors hover:bg-white/[0.06]">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white">
                       <Mail size={17} aria-hidden />
                     </span>
                     <span className="min-w-0">
-                      <span className="block font-semibold break-all">{PRACTICE.email}</span>
+                      <span className="block font-semibold break-all">{practice.email}</span>
                       <span className="block text-sm text-blue-100">Email the practice</span>
                     </span>
                   </a>
@@ -272,8 +275,8 @@ export function ContactForm() {
                     <MapPin size={17} aria-hidden />
                   </span>
                   <span className="min-w-0">
-                    <span className="block font-semibold">{PRACTICE.location}</span>
-                    <span className="block text-sm text-blue-100">Serving {PRACTICE.serviceAreas.join(" & ")}</span>
+                    <span className="block font-semibold">{practice.area.short}</span>
+                    <span className="block text-sm text-blue-100">{practice.languages}</span>
                   </span>
                 </li>
               </ul>
@@ -282,10 +285,10 @@ export function ContactForm() {
             <div className="rounded-[1.75rem] border border-ink-100 bg-white p-7">
               <h2 className="flex items-center gap-2 font-display text-lg font-bold">
                 <Clock size={17} className="text-flame-600" aria-hidden />
-                Office hours
+                Hours
               </h2>
               <ul className="mt-4 divide-y divide-ink-100">
-                {PRACTICE.hours.map((h) => (
+                {practice.hours.map((h) => (
                   <li key={h.days} className="flex items-center justify-between gap-3 py-3">
                     <span className="text-sm font-semibold text-ink-700">{h.days}</span>
                     <span className="text-sm font-bold text-flame-700">{h.time}</span>
